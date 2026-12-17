@@ -1,2 +1,2 @@
-# SAM ZIP runtime dependencies belong here. The current Lambda handlers use
-# the Python standard library. The local mock and optimizer have separate dependencies.
+# The API storage layer uses the AWS SDK. The optimizer has separate dependencies.
+boto3==1.45.2
