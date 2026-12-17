@@ -16,6 +16,8 @@
     "gen:types": "npx --yes openapi-typescript@7.13.0 ../contracts/openapi.yaml -o src/api/types.ts"
   },
   "dependencies": {
+    "@react-native-community/netinfo": "12.0.1",
+    "@tanstack/react-query": "5.108.8",
     "expo": "~58.1.4",
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",
