@@ -29,26 +29,22 @@ Write-Host "==> Python: pytest" -ForegroundColor Cyan
 & $PytestExe
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Push-Location (Join-Path $RepoRoot "frontend")
+Push-Location (Join-Path $RepoRoot "app")
 try {
-    Write-Host "==> Frontend: eslint" -ForegroundColor Cyan
+    Write-Host "==> App: eslint" -ForegroundColor Cyan
     npm run lint
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "==> Frontend: prettier --check" -ForegroundColor Cyan
+    Write-Host "==> App: prettier --check" -ForegroundColor Cyan
     npm run format:check
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "==> Frontend: typecheck" -ForegroundColor Cyan
+    Write-Host "==> App: typecheck" -ForegroundColor Cyan
     npm run typecheck
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "==> Frontend: vitest" -ForegroundColor Cyan
+    Write-Host "==> App: vitest" -ForegroundColor Cyan
     npm run test
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-    Write-Host "==> Frontend: build" -ForegroundColor Cyan
-    npm run build
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     Pop-Location

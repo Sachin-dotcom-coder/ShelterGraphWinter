@@ -16,14 +16,16 @@ coverage/
 .coverage
 .coverage.*
 
-# Node / Frontend
+# Node / App (Expo)
 node_modules/
 *.tsbuildinfo
-frontend/dist/
-frontend/coverage/
-frontend/playwright-report/
-frontend/test-results/
-playwright/.cache/
+app/.expo/
+app/dist/
+app/web-build/
+app/coverage/
+app/ios/
+app/android/
+app/expo-env.d.ts
 
 # AWS / SAM
 .aws-sam/

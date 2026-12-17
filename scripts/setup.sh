@@ -76,13 +76,13 @@ echo "==> Installing Python dependencies from requirements-dev.txt..."
 "$REPO_ROOT/.venv/bin/python" -m pip install --upgrade pip
 "$REPO_ROOT/.venv/bin/python" -m pip install -r "$REPO_ROOT/requirements-dev.txt"
 
-# 7. Install frontend dependencies
-if [ -f "$REPO_ROOT/frontend/package-lock.json" ]; then
-  echo "==> Installing frontend dependencies (npm ci)..."
-  npm --prefix "$REPO_ROOT/frontend" ci
+# 7. Install mobile app dependencies
+if [ -f "$REPO_ROOT/app/package-lock.json" ]; then
+  echo "==> Installing app dependencies (npm ci)..."
+  npm --prefix "$REPO_ROOT/app" ci
 else
-  echo "==> Generating lockfile and installing frontend dependencies (npm install)..."
-  npm --prefix "$REPO_ROOT/frontend" install
+  echo "==> Generating lockfile and installing app dependencies (npm install)..."
+  npm --prefix "$REPO_ROOT/app" install
 fi
 
 # 8. Install pre-commit hooks
@@ -103,6 +103,6 @@ echo "==> Running verification checks..."
 
 echo ""
 echo "✅ Ready! Next commands:"
-echo "  Start mock API + frontend : ./scripts/dev.sh (or: make dev)"
+echo "  Start mock API + Expo app : ./scripts/dev.sh (or: make dev)"
 echo "  Run all lint & tests      : ./scripts/check.sh (or: make check)"
-echo "  Run Playwright E2E        : cd frontend && npx playwright test"
+echo "  Start Expo Android/iOS    : cd app && npx expo start"

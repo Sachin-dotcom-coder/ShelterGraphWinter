@@ -6,7 +6,7 @@ labels: bug
 ---
 
 ## Subsystem
-- [ ] optimizer / backend / infra / frontend / contracts
+- [ ] optimizer / backend / infra / app / contracts
 
 ## Steps to Reproduce
 1.

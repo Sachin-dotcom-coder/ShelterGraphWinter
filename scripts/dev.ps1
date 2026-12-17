@@ -16,10 +16,10 @@ $MockProc = Start-Process -FilePath $VenvPython `
     -PassThru
 
 try {
-    Write-Host "==> Starting Vite frontend dev server on http://127.0.0.1:5173..." -ForegroundColor Cyan
-    Push-Location (Join-Path $RepoRoot "frontend")
+    Write-Host "==> Starting Expo app dev server in app/..." -ForegroundColor Cyan
+    Push-Location (Join-Path $RepoRoot "app")
     try {
-        npm run dev
+        npm run start
     } finally {
         Pop-Location
     }

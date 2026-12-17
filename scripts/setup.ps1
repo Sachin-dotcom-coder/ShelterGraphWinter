@@ -114,16 +114,16 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 & $VenvPython -m pip install -r (Join-Path $RepoRoot "requirements-dev.txt")
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
-# 7. Install frontend dependencies
-$FrontendDir = Join-Path $RepoRoot "frontend"
-$LockfilePath = Join-Path $FrontendDir "package-lock.json"
-Push-Location $FrontendDir
+# 7. Install mobile app dependencies
+$AppDir = Join-Path $RepoRoot "app"
+$LockfilePath = Join-Path $AppDir "package-lock.json"
+Push-Location $AppDir
 try {
     if (Test-Path $LockfilePath) {
-        Write-Host "==> Installing frontend dependencies (npm ci)..." -ForegroundColor Cyan
+        Write-Host "==> Installing app dependencies (npm ci)..." -ForegroundColor Cyan
         npm ci
     } else {
-        Write-Host "==> Generating lockfile and installing frontend dependencies (npm install)..." -ForegroundColor Cyan
+        Write-Host "==> Generating lockfile and installing app dependencies (npm install)..." -ForegroundColor Cyan
         npm install
     }
     if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -154,6 +154,6 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Write-Host ""
 Write-Host ([char]0x2705 + " Ready! Next commands:") -ForegroundColor Green
-Write-Host "  Start mock API + frontend : powershell -ExecutionPolicy Bypass -File scripts/dev.ps1"
+Write-Host "  Start mock API + Expo app : powershell -ExecutionPolicy Bypass -File scripts/dev.ps1"
 Write-Host "  Run all lint & tests      : powershell -ExecutionPolicy Bypass -File scripts/check.ps1"
-Write-Host "  Run Playwright E2E        : cd frontend; npx playwright test"
+Write-Host "  Start Expo Android/iOS    : cd app; npx expo start"

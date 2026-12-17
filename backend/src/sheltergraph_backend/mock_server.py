@@ -1,4 +1,4 @@
-"""Tiny local mock API server serving contracts/fixtures so frontend works without AWS."""
+"""Tiny local mock API server serving contracts/fixtures so app works without AWS."""
 
 from __future__ import annotations
 
