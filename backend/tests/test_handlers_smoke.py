@@ -1,40 +1,15 @@
-"""Smoke tests for backend stub handlers and local mock fixture loading."""
+"""Smoke tests for local mock fixtures."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any
 from unittest.mock import Mock
 
-import pytest
-
-from sheltergraph_backend.handlers.close_shelter import handler as close_shelter_handler
-from sheltergraph_backend.handlers.update_assignment import handler as update_assignment_handler
 from sheltergraph_backend.mock_server import (
     MockApiHandler,
     load_fixture_json,
     load_planning_proposal,
 )
-from sheltergraph_optimizer.models import ApiError, Plan, Snapshot
-
-HandlerFn = Callable[[dict[str, Any], Any], dict[str, Any]]
-
-
-@pytest.mark.parametrize(
-    "handler_fn",
-    [
-        update_assignment_handler,
-        close_shelter_handler,
-    ],
-)
-def test_stub_handlers_return_501_with_structured_error(handler_fn: HandlerFn) -> None:
-    """Every stub Lambda handler returns HTTP 501 with an Error-schema payload."""
-    response = handler_fn({}, None)
-    assert response["statusCode"] == 501
-    assert response["headers"]["Content-Type"] == "application/json"
-    error = ApiError.model_validate_json(response["body"])
-    assert error.code == "NOT_IMPLEMENTED"
-    assert "TODO" in error.message
+from sheltergraph_optimizer.models import Plan, Snapshot
 
 
 def test_mock_server_fixtures_load_valid_models() -> None:

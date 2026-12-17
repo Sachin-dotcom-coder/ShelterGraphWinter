@@ -11,6 +11,7 @@ from sheltergraph_backend.auth.identity import Actor
 from sheltergraph_backend.models.shelters import ShelterRecord
 from sheltergraph_backend.repositories.workspace import WorkspaceRevisionStore
 from sheltergraph_backend.runtime import dynamodb, setting, workspace_repository
+from sheltergraph_backend.services.projections import assignment_view
 from sheltergraph_backend.services.requests import status_view
 from sheltergraph_backend.services.snapshot import read_snapshot
 
@@ -69,8 +70,7 @@ def coordinator_state(actor: Actor) -> dict[str, Any]:
             )
         },
     )
-    from sheltergraph_backend.services.projections import assignment_view
-
+    shelter_status = {row["id"]: row["status"] for row in snapshot["shelters"]}
     return {
         "snapshotVersion": snapshot["snapshotVersion"],
         "generatedAt": snapshot["generatedAt"],
@@ -84,5 +84,8 @@ def coordinator_state(actor: Actor) -> dict[str, Any]:
             )
             for row in snapshot["teams"]
         ],
-        "committedAssignments": [assignment_view(row) for row in snapshot["assignments"]],
+        "committedAssignments": [
+            assignment_view(row, shelter_closed=shelter_status.get(row["shelterId"]) != "OPEN")
+            for row in snapshot["assignments"]
+        ],
     }
