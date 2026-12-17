@@ -3,6 +3,7 @@ import type { components } from "./types";
 export type Shelter = components["schemas"]["Shelter"];
 export type Request = components["schemas"]["Request"];
 export type CommunityRequest = components["schemas"]["CommunityRequest"];
+export type Membership = components["schemas"]["Membership"];
 export type Team = components["schemas"]["Team"];
 export type TravelMatrix = components["schemas"]["TravelMatrix"];
 export type Assignment = components["schemas"]["Assignment"];
@@ -40,36 +41,79 @@ export class ApiClientError extends Error {
     this.status = status;
     this.payload = payload;
   }
+
+  get retryable(): boolean {
+    return this.payload && "retryable" in this.payload
+      ? this.payload.retryable
+      : this.status === 0 || this.status === 429 || this.status === 503;
+  }
 }
 
-export function createApiClient(baseUrl: string = DEFAULT_API_URL, fetchFn: typeof fetch = fetch) {
+type TransportOptions = {
+  timeoutMs?: number;
+  tokenProvider?: (forceRefresh?: boolean) => Promise<string | null>;
+};
+
+export function createApiClient(
+  baseUrl: string = DEFAULT_API_URL,
+  fetchFn: typeof fetch = fetch,
+  options: TransportOptions = {},
+) {
   const normalizedBase = baseUrl.replace(/\/+$/, "");
 
   async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetchFn(`${normalizedBase}${path}`, {
-      ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...init?.headers,
-      },
-    });
-    if (!res.ok) {
-      let errorPayload: ApiError | undefined;
+    const headers = { "Content-Type": "application/json", ...init?.headers };
+    async function send(token?: string) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 10000);
       try {
-        errorPayload = (await res.json()) as ApiError;
+        const response = await fetchFn(`${normalizedBase}${path}`, {
+          ...init,
+          headers: { ...headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          signal: controller.signal,
+        });
+        const body: unknown = await response.json().catch((error: unknown) => {
+          if (controller.signal.aborted) throw error;
+          return undefined;
+        });
+        return { response, body };
       } catch {
-        errorPayload = undefined;
+        throw new ApiClientError(
+          0,
+          controller.signal.aborted ? "The request timed out." : "Unable to reach WinterLink.",
+        );
+      } finally {
+        clearTimeout(timer);
       }
+    }
+    let result = await send();
+    if (result.response.status === 401 && options.tokenProvider) {
+      const token = await options.tokenProvider(true).catch(() => null);
+      if (token) result = await send(token);
+    }
+    const { response, body } = result;
+    if (!response.ok) {
+      const errorPayload =
+        body && typeof body === "object" && "code" in body && "message" in body
+          ? (body as ApiError)
+          : undefined;
       throw new ApiClientError(
-        res.status,
-        errorPayload?.message ?? `HTTP ${res.status} calling ${path}`,
+        response.status,
+        errorPayload?.message ?? `HTTP ${response.status} calling ${path}`,
         errorPayload,
       );
     }
-    return (await res.json()) as T;
+    if (body === undefined) {
+      throw new ApiClientError(502, "The API returned an invalid response.");
+    }
+    return body as T;
   }
 
   return {
+    getMembership: (accessToken: string) =>
+      requestJson<Membership>("/me", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
     getState: (scenario?: "sample" | "greedy_loses") =>
       requestJson<Snapshot>(scenario ? `/state?scenario=${scenario}` : "/state"),
     getCoordinatorState: (accessToken: string) =>
