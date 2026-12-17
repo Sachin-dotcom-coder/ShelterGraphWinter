@@ -1,0 +1,149 @@
+{
+  "snapshotVersion": 1,
+  "generatedAt": "2026-12-17T21:00:00Z",
+  "shelters": [
+    {
+      "id": "sh-kashmere-gate",
+      "name": "Kashmere Gate Night Shelter",
+      "lat": 28.6675,
+      "lng": 77.2283,
+      "capacity": 20,
+      "occupied": 8,
+      "reserved": 2,
+      "suitability": ["general", "family"],
+      "status": "open",
+      "version": 1
+    },
+    {
+      "id": "sh-sarai-kale-khan",
+      "name": "Sarai Kale Khan Women & Medical Shelter",
+      "lat": 28.5892,
+      "lng": 77.2569,
+      "capacity": 12,
+      "occupied": 4,
+      "reserved": 0,
+      "suitability": ["women", "medical", "general"],
+      "status": "open",
+      "version": 1
+    },
+    {
+      "id": "sh-anand-vihar",
+      "name": "Anand Vihar Elderly Shelter",
+      "lat": 28.6469,
+      "lng": 77.316,
+      "capacity": 10,
+      "occupied": 10,
+      "reserved": 0,
+      "suitability": ["elderly", "general"],
+      "status": "full",
+      "version": 1
+    }
+  ],
+  "requests": [
+    {
+      "id": "req-101",
+      "lat": 28.651,
+      "lng": 77.221,
+      "groupSize": 3,
+      "requirements": ["family"],
+      "urgency": 4,
+      "createdAt": "2026-12-17T20:40:00Z",
+      "status": "requested",
+      "version": 1
+    },
+    {
+      "id": "req-102",
+      "lat": 28.602,
+      "lng": 77.243,
+      "groupSize": 2,
+      "requirements": ["women", "medical"],
+      "urgency": 5,
+      "createdAt": "2026-12-17T20:45:00Z",
+      "status": "requested",
+      "version": 1
+    },
+    {
+      "id": "req-103",
+      "lat": 28.635,
+      "lng": 77.285,
+      "groupSize": 4,
+      "requirements": ["general"],
+      "urgency": 2,
+      "createdAt": "2026-12-17T20:50:00Z",
+      "status": "requested",
+      "version": 1
+    }
+  ],
+  "teams": [
+    {
+      "id": "team-north-1",
+      "lat": 28.658,
+      "lng": 77.215,
+      "seats": 6,
+      "available": true,
+      "version": 1
+    },
+    {
+      "id": "team-south-1",
+      "lat": 28.595,
+      "lng": 77.235,
+      "seats": 4,
+      "available": true,
+      "version": 1
+    }
+  ],
+  "committedAssignments": [],
+  "travel": {
+    "entries": [
+      {
+        "fromId": "req-101",
+        "toId": "sh-kashmere-gate",
+        "minutes": 9,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "req-101",
+        "toId": "sh-sarai-kale-khan",
+        "minutes": 24,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "req-102",
+        "toId": "sh-sarai-kale-khan",
+        "minutes": 8,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "req-103",
+        "toId": "sh-kashmere-gate",
+        "minutes": 21,
+        "reachable": true,
+        "source": "distance_fallback"
+      },
+      {
+        "fromId": "req-103",
+        "toId": "sh-sarai-kale-khan",
+        "minutes": 18,
+        "reachable": true,
+        "source": "distance_fallback"
+      },
+      {
+        "fromId": "team-north-1",
+        "toId": "req-101",
+        "minutes": 6,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "team-south-1",
+        "toId": "req-102",
+        "minutes": 5,
+        "reachable": true,
+        "source": "amazon_location"
+      }
+    ]
+  }
+}

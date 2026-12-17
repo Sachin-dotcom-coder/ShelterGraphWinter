@@ -1,0 +1,31 @@
+{
+  "id": "plan-greedy-loses-optimal",
+  "snapshotVersion": 1,
+  "assignments": [
+    {
+      "id": "asg-opt-1",
+      "requestId": "request-1",
+      "shelterId": "shelter-B",
+      "teamId": "team-1",
+      "stage": "proposed",
+      "version": 1
+    },
+    {
+      "id": "asg-opt-2",
+      "requestId": "request-2",
+      "shelterId": "shelter-A",
+      "teamId": null,
+      "stage": "proposed",
+      "version": 1
+    }
+  ],
+  "unassigned": [],
+  "costBreakdown": {
+    "weightedUnmatchedPeople": 0,
+    "travelMinutes": 29,
+    "churn": 0
+  },
+  "solverStatus": "optimal",
+  "solver": "cpsat",
+  "runtimeMs": 4
+}
