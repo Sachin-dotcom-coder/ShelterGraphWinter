@@ -8,5 +8,4 @@ s3_prefix = "sheltergraph-dev"
 region = "ap-south-1"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
-parameter_overrides = "EnvironmentName=\"dev\" LogRetentionDays=14"
-image_repositories = []
+parameter_overrides = "EnvironmentName=\"dev\" LogRetentionDays=14 EnableOperationalRoutes=\"false\""

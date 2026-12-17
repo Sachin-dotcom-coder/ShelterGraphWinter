@@ -33,12 +33,28 @@ accounts are provisioned by an administrator. API Gateway requires the
 will enforce role, workspace, and object permissions separately.
 
 ## Deploy
-1. Copy `infra/samconfig.toml.example` to `infra/samconfig.toml` (gitignored).
-2. Replace any placeholder values for your AWS account/environment.
-3. Deploy:
+1. Run `aws sts get-caller-identity` with the intended development profile and check the account and region. Keep credentials in the AWS credential chain.
+2. Review the proposed CloudFormation changes, including IAM roles, Cognito, the API, log retention, on-demand DynamoDB tables and the private S3 bucket. Check the budget alert. Service usage and stored data can incur costs.
+3. Copy `infra/samconfig.toml.example` to `infra/samconfig.toml` (gitignored) and configure the development stack. Build and deploy from the repository root. Confirm only the reviewed change set:
 ```bash
-sam deploy --config-file infra/samconfig.toml
+sam build --template-file infra/template.yaml
+sam deploy --template-file .aws-sam/build/template.yaml --config-file ../../infra/samconfig.toml
 ```
+
+### Verify the development stack
+
+Read the `HttpApiUrl` stack output including the stage. Pass it to the
+smoke script after deployment:
+
+```powershell
+powershell -File scripts/smoke-api.ps1 -BaseUrl 'https://example.execute-api.ap-south-1.amazonaws.com/dev'
+```
+
+The suite expects health to return HTTP 200 and rejects missing and invalid
+access tokens on `/me` with HTTP 401. A 404 indicates a routing or stage
+problem. A 501 for an anonymous call means the request reached the membership
+stub and the protection check failed. The Python suite skips these live tests
+when `WINTERLINK_API_BASE_URL` is unset.
 
 ## Billing & Budget Alert (Required Before Hackathon Load Tests)
 Set a zero-surprise AWS Budgets alert in the AWS Billing console (e.g., USD 5 / USD 10 monthly threshold with email notification) before deploying or running load tests.
