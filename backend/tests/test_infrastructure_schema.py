@@ -15,6 +15,13 @@ OPERATIONAL_TABLES = (
     "PlansTable",
     "AssignmentsTable",
 )
+AUXILIARY_TABLES = (
+    ("UsersTable", "id", None, False),
+    ("PrivatePickupTable", "workspaceId", "requestId", True),
+    ("WorkspaceStateTable", "workspaceId", None, False),
+    ("ReceiptsTable", "workspaceId", "actorKey", True),
+    ("EventsTable", "workspaceId", "eventKey", False),
+)
 
 
 @pytest.fixture(scope="module")
@@ -45,3 +52,41 @@ def test_operational_table_supports_workspace_query(
         "workspaceId": "S",
         "id": "S",
     }
+
+
+@pytest.mark.parametrize(("table_name", "partition", "sort", "ttl"), AUXILIARY_TABLES)
+def test_auxiliary_table_keys_and_expiry(
+    template: dict[str, Any], table_name: str, partition: str, sort: str | None, ttl: bool
+) -> None:
+    resource = template["Resources"][table_name]
+    props = resource["Properties"]
+    expected_keys = [{"AttributeName": partition, "KeyType": "HASH"}]
+    if sort is not None:
+        expected_keys.append({"AttributeName": sort, "KeyType": "RANGE"})
+
+    assert resource["Type"] == "AWS::DynamoDB::Table"
+    assert props["BillingMode"] == "PAY_PER_REQUEST"
+    assert props["KeySchema"] == expected_keys
+    assert props["AttributeDefinitions"] == [
+        {"AttributeName": key["AttributeName"], "AttributeType": "S"} for key in expected_keys
+    ]
+    assert props.get("TimeToLiveSpecification") == (
+        {"AttributeName": "expiresAt", "Enabled": "true"} if ttl else None
+    )
+
+
+def test_identity_and_revision_reads_have_scoped_permissions(template: dict[str, Any]) -> None:
+    resources = template["Resources"]
+    health = resources["HealthFunction"]["Properties"]
+    assert "Policies" not in health and "Role" not in health
+
+    for function, variable, table in (
+        ("GetMembershipFunction", "USERS_TABLE", "UsersTable"),
+        ("GetStateFunction", "WORKSPACE_STATE_TABLE", "WorkspaceStateTable"),
+    ):
+        props = resources[function]["Properties"]
+        assert props["Environment"]["Variables"][variable] == table
+        assert props["Policies"][0]["Statement"] == [
+            {"Effect": "Allow", "Action": "dynamodb:GetItem", "Resource": f"{table}.Arn"}
+        ]
+        assert "PrivatePickupTable" not in str(props["Policies"])

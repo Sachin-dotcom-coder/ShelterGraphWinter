@@ -72,6 +72,23 @@ transfer records to replacement tables. Deleting the stack deletes the
 current operational tables. Tables retained by an earlier replacement are
 managed separately.
 
+## Identity, privacy, and consistency tables
+
+| Table | Primary key | Purpose |
+|---|---|---|
+| Users | `id` (Cognito subject) | Role and workspace membership |
+| PrivatePickup | `workspaceId` + `requestId` | Restricted exact coordinates and consent |
+| WorkspaceState | `workspaceId` | Revision for consistent snapshots and stale-plan checks |
+| Receipts | `workspaceId` + `actorKey` | Idempotency key, payload hash, and safe result reference |
+| Events | `workspaceId` + `eventKey` | Append-only audit metadata |
+
+Store `expiresAt` as epoch seconds on pickup and receipt records. DynamoDB
+TTL deletes expired records asynchronously, so the application must check
+expiry before returning a pickup or acting on a receipt. Health has no
+data-table permissions. Membership and state have only the supporting
+reads they need today. Add pickup and transaction permissions per function
+when implementing those workloads.
+
 ## Billing & Budget Alert (Required Before Hackathon Load Tests)
 Set a zero-surprise AWS Budgets alert in the AWS Billing console (e.g., USD 5 / USD 10 monthly threshold with email notification) before deploying or running load tests.
 
