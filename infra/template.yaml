@@ -247,10 +247,16 @@ Resources:
 
   CreateRequestFunction:
     Type: AWS::Serverless::Function
-    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_request.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
+          PRIVATE_PICKUPS_TABLE: !Ref PrivatePickupTable
       Events:
         CreateRequest:
           Type: HttpApi
@@ -259,15 +265,108 @@ Resources:
             Path: /requests
             Method: POST
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref RequestsTable
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt PrivatePickupTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt EventsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource:
+                - !GetAtt WorkspaceStateTable.Arn
 
   CreateRequestLogGroup:
     Type: AWS::Logs::LogGroup
-    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CreateRequestFunction}"
       RetentionInDays: !Ref LogRetentionDays
+
+  GetRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.get_request.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt TeamsTable.Arn
+                - !GetAtt AssignmentsTable.Arn
+      Events:
+        GetRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /requests/{id}
+            Method: GET
+  GetRequestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${GetRequestFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+
+  VerifyRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.verify_request.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt EventsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource:
+                - !GetAtt WorkspaceStateTable.Arn
+      Events:
+        VerifyRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /requests/{id}/verify
+            Method: POST
+  VerifyRequestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${VerifyRequestFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
 
   CreatePlanFunction:
     Type: AWS::Serverless::Function

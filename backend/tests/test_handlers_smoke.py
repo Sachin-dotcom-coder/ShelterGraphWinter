@@ -8,14 +8,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from sheltergraph_backend.handlers import (
-    approve_plan_handler,
-    close_shelter_handler,
-    create_plan_handler,
-    create_request_handler,
-    get_state_handler,
-    update_assignment_handler,
-)
+from sheltergraph_backend.handlers.approve_plan import handler as approve_plan_handler
+from sheltergraph_backend.handlers.close_shelter import handler as close_shelter_handler
+from sheltergraph_backend.handlers.create_plan import handler as create_plan_handler
+from sheltergraph_backend.handlers.get_state import handler as get_state_handler
+from sheltergraph_backend.handlers.update_assignment import handler as update_assignment_handler
 from sheltergraph_backend.mock_server import (
     MockApiHandler,
     load_fixture_json,
@@ -30,7 +27,6 @@ HandlerFn = Callable[[dict[str, Any], Any], dict[str, Any]]
     "handler_fn",
     [
         get_state_handler,
-        create_request_handler,
         create_plan_handler,
         approve_plan_handler,
         update_assignment_handler,

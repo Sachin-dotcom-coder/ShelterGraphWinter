@@ -20,9 +20,8 @@ import json
 import sys
 
 sys.path.insert(0, sys.argv[1])
-from sheltergraph_backend.handlers import get_state_handler, health_handler
+from sheltergraph_backend.handlers.health import handler as health_handler
 
-assert get_state_handler({}, None)["statusCode"] == 501
 health = health_handler({}, None)
 assert health["statusCode"] == 200 and json.loads(health["body"]) == {"status": "ok"}
 """
