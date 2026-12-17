@@ -35,7 +35,8 @@ def main(argv: list[str] | None = None) -> int:
     """
     args = parse_args(argv)
     raise NotImplementedError(
-        f"TODO: implement benchmark runner (seed={args.seed}, n_scenarios={args.n_scenarios}, out={args.out})"
+        f"TODO: implement benchmark runner "
+        f"(seed={args.seed}, n_scenarios={args.n_scenarios}, out={args.out})"
     )
 
 
