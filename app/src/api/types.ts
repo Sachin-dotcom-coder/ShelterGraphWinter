@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check API liveness */
+        get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shelters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List public shelters in the configured demo workspace */
+        get: operations["listShelters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the caller's server-resolved workspace and role */
+        get: operations["getMembership"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/state": {
         parameters: {
             query?: never;
@@ -30,8 +81,58 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a new outreach request */
+        /**
+         * Submit a request for coordinator verification
+         * @description Requires an active community membership. The server assigns the ID, workspace,
+         *     owner, and PENDING_VERIFICATION status. Reduce coarseCoordinates to the
+         *     configured precision before storing them. Store consented exact pickup data
+         *     separately and omit it from the response.
+         */
         post: operations["createRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a request through the owner or authorized staff projection
+         * @description Return 404 for resources outside the caller's authorized workspace or ownership scope.
+         */
+        get: operations["getRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a pending request and assign urgency
+         * @description Requires a coordinator in the request's workspace.
+         */
+        post: operations["verifyRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -233,14 +334,85 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
-        CreateRequestInput: {
-            /** Format: double */
+        Coordinates: {
             lat: number;
-            /** Format: double */
             lng: number;
+        };
+        /** @enum {string} */
+        CommunityRequestStatus: "PENDING_VERIFICATION" | "VERIFIED" | "RESERVED" | "PICKED_UP" | "ADMITTED" | "CANCELLED";
+        /** @enum {string} */
+        TransportMode: "ASSISTED" | "SELF_TRAVEL";
+        PickupInput: {
+            preciseCoordinates: components["schemas"]["Coordinates"];
+            accuracyMeters?: number;
+            /** Format: date-time */
+            capturedAt: string;
+            /**
+             * Format: date-time
+             * @description Timestamp of the user's explicit consent to share their exact pickup location.
+             */
+            consentAt: string;
+        };
+        CreateRequestInput: components["schemas"]["CreateSelfRequestInput"] | components["schemas"]["CreateCommunityReportInput"];
+        CreateSelfRequestInput: {
+            /** @enum {string} */
+            source: "SELF";
             groupSize: number;
             requirements: components["schemas"]["SuitabilityCategory"][];
+            coarseCoordinates: components["schemas"]["Coordinates"];
+            transportPreference?: components["schemas"]["TransportMode"];
+            pickup?: components["schemas"]["PickupInput"];
+        };
+        CreateCommunityReportInput: {
+            /** @enum {string} */
+            source: "COMMUNITY";
+            groupSize: number;
+            requirements: components["schemas"]["SuitabilityCategory"][];
+            coarseCoordinates: components["schemas"]["Coordinates"];
+        };
+        CommunityRequest: {
+            id: string;
+            /** @enum {string} */
+            source: "SELF" | "COMMUNITY";
+            groupSize: number;
+            requirements: components["schemas"]["SuitabilityCategory"][];
+            status: components["schemas"]["CommunityRequestStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+            /** @description Coordinator-assigned, returned only to authorized staff after verification. */
+            urgency?: number;
+            approvedMode?: components["schemas"]["TransportMode"];
+        };
+        VerifyRequestInput: {
             urgency: number;
+            approvedMode: components["schemas"]["TransportMode"];
+            expectedVersion: number;
+        };
+        PublicShelter: {
+            id: string;
+            name: string;
+            coordinates: components["schemas"]["Coordinates"];
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            suitability: components["schemas"]["SuitabilityCategory"][];
+            /** @description Zero for closed shelters. Availability is informational until approval. */
+            availableBeds: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        Membership: {
+            id: string;
+            workspaceId: string;
+            /** @enum {string} */
+            role: "COMMUNITY" | "COORDINATOR" | "RESPONDER";
+        };
+        CommunityError: {
+            code: string;
+            message: string;
+            /** @description Correlation ID for the HTTP request. */
+            requestId: string;
+            retryable: boolean;
         };
         CreatePlanInput: {
             solver?: components["schemas"]["SolverType"];
@@ -258,6 +430,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Structured application error. Gateway-generated errors can use a different body. */
+        CommunityErrorResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CommunityError"];
+            };
+        };
         /** @description Structured error response */
         ErrorResponse: {
             headers: {
@@ -277,13 +458,83 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        RequestId: string;
+        /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+        IdempotencyKey: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Health handler responded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "ok";
+                    };
+                };
+            };
+        };
+    };
+    listShelters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public shelter availability */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicShelter"][];
+                };
+            };
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    getMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active membership */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+        };
+    };
     getState: {
         parameters: {
             query?: never;
@@ -309,7 +560,10 @@ export interface operations {
     createRequest: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -319,17 +573,91 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Request created */
+            /** @description Request created in PENDING_VERIFICATION */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Request"];
+                    "application/json": components["schemas"]["CommunityRequest"];
                 };
             };
-            400: components["responses"]["ErrorResponse"];
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            409: components["responses"]["CommunityErrorResponse"];
+            429: components["responses"]["CommunityErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    getRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request status without private pickup coordinates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRequest"];
+                };
+            };
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    verifyRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Request verified */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRequest"];
+                };
+            };
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
+            /** @description Stale version, invalid state transition, or idempotency key reused for different input */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityError"];
+                };
+            };
+            503: components["responses"]["CommunityErrorResponse"];
         };
     };
     createPlan: {
