@@ -1,0 +1,53 @@
+{
+  "shelters": [
+    {
+      "id": "demo-shelter-a",
+      "name": "Synthetic WinterLink Shelter",
+      "coordinates": {
+        "lat": 28.65,
+        "lng": 77.22
+      },
+      "capacity": 10,
+      "occupied": 7,
+      "reserved": 0,
+      "available": 3,
+      "status": "OPEN",
+      "suitability": [
+        "general",
+        "family"
+      ],
+      "updatedAt": "2026-12-17T10:00:00Z",
+      "version": 1
+    }
+  ],
+  "teams": [
+    {
+      "id": "demo-team-a",
+      "seats": 4,
+      "availability": "AVAILABLE",
+      "location": {
+        "lat": 28.64,
+        "lng": 77.21
+      },
+      "memberIds": [
+        "synthetic-responder"
+      ],
+      "version": 1
+    }
+  ],
+  "users": [
+    {
+      "id": "synthetic-community",
+      "role": "COMMUNITY"
+    },
+    {
+      "id": "synthetic-coordinator",
+      "role": "COORDINATOR"
+    },
+    {
+      "id": "synthetic-responder",
+      "role": "RESPONDER",
+      "teamId": "demo-team-a"
+    }
+  ]
+}

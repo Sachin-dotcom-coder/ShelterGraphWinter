@@ -1,2 +1,3 @@
 # The API storage layer uses the AWS SDK. The optimizer has separate dependencies.
 boto3==1.45.2
+pydantic==2.14.4
