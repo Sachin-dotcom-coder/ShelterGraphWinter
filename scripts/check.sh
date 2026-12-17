@@ -21,19 +21,16 @@ echo "==> Python: mypy"
 echo "==> Python: pytest"
 "$REPO_ROOT/.venv/bin/pytest"
 
-echo "==> Frontend: eslint"
-npm --prefix "$REPO_ROOT/frontend" run lint
+echo "==> App: eslint"
+npm --prefix "$REPO_ROOT/app" run lint
 
-echo "==> Frontend: prettier --check"
-npm --prefix "$REPO_ROOT/frontend" run format:check
+echo "==> App: prettier --check"
+npm --prefix "$REPO_ROOT/app" run format:check
 
-echo "==> Frontend: typecheck"
-npm --prefix "$REPO_ROOT/frontend" run typecheck
+echo "==> App: typecheck"
+npm --prefix "$REPO_ROOT/app" run typecheck
 
-echo "==> Frontend: vitest"
-npm --prefix "$REPO_ROOT/frontend" run test
-
-echo "==> Frontend: build"
-npm --prefix "$REPO_ROOT/frontend" run build
+echo "==> App: vitest"
+npm --prefix "$REPO_ROOT/app" run test
 
 echo "All checks passed."

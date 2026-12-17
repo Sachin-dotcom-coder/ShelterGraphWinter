@@ -1,10 +1,10 @@
 # ShelterGraphWinter
 
-**Cold-wave shelter placement, rescue dispatch, and dynamic replanning console** (Team CrunchHack — AWS × WeMakeDevs Winter Hacks).
+**Cold-wave shelter placement, rescue dispatch, and dynamic replanning mobile app** (Team CrunchHack — AWS × WeMakeDevs Winter Hacks).
 
 ## Overview
 ShelterGraph helps municipal coordinators and NGOs match outreach requests to night shelters and rescue teams during cold waves:
-1. Coordinators view incoming outreach requests, shelter occupancy, and team locations on a geospatial console.
+1. Coordinators view incoming outreach requests, shelter occupancy, and team locations in the mobile app.
 2. An optimization engine (`sheltergraph_optimizer`, OR-Tools CP-SAT) proposes feasible placements and team dispatches without splitting family groups.
 3. Humans approve plans (backed by optimistic-locking DynamoDB transactions), responders update pickup/admission stages on mobile, and sudden shelter closures trigger replanning of uncommitted assignments.
 
@@ -21,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 | Optimization engine & benchmarks | `optimizer/` | Sachin | Python 3.12, Pydantic v2, OR-Tools CP-SAT, pytest |
 | API handlers & state consistency | `backend/` | Shresth | Python 3.12, boto3, AWS Lambda |
 | Cloud infrastructure | `infra/` | Shresth | AWS SAM (`ap-south-1` Mumbai), DynamoDB, S3, CloudWatch |
-| Geospatial console & responder PWA | `frontend/` | Vishal | React, TypeScript, Vite, Tailwind, MapLibre GL, Vitest, Playwright |
+| Mobile coordinator & responder app | `app/` | Vishal | React Native, Expo, TypeScript, Vitest |
 | Shared API & fixture contracts | `contracts/` | All three | OpenAPI 3.0, JSON Schema, synthetic fixtures |
 
 ## Repository Docs

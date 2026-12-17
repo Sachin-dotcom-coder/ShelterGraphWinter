@@ -15,8 +15,8 @@ export type UpdateAssignmentInput = components["schemas"]["UpdateAssignmentInput
 export type CloseShelterInput = components["schemas"]["CloseShelterInput"];
 
 const envUrl =
-  typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL
-    ? String(import.meta.env.VITE_API_URL)
+  typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL
+    ? String(process.env.EXPO_PUBLIC_API_URL)
     : undefined;
 
 export const DEFAULT_API_URL = (envUrl ?? "http://127.0.0.1:8000").replace(/\/+$/, "");

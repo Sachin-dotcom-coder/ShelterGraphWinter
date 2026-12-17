@@ -21,5 +21,5 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-echo "==> Starting Vite frontend dev server on http://127.0.0.1:5173..."
-npm --prefix "$REPO_ROOT/frontend" run dev
+echo "==> Starting Expo app dev server in app/..."
+npm --prefix "$REPO_ROOT/app" run start

@@ -9,7 +9,7 @@
 Use Conventional Commits so individual ownership and milestones stay clear:
 - `feat(optimizer): ...`
 - `feat(backend): ...`
-- `feat(frontend): ...`
+- `feat(app): ...`
 - `fix(infra): ...`
 - `test(e2e): ...`
 - `chore: ...`
@@ -30,8 +30,8 @@ Use Conventional Commits so individual ownership and milestones stay clear:
   make check
   # or: ./scripts/check.sh
   ```
-- **Playwright E2E tests:**
+- **Run Expo mobile app dev server (after starting mock API or `scripts/dev.ps1`):**
   ```bash
-  cd frontend
-  npx playwright test
+  cd app
+  npx expo start
   ```
