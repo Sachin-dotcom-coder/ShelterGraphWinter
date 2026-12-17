@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  WinterLink API and operational infrastructure. Deployment exposes health by default.
+  WinterLink API and operational infrastructure. Health is the public route.
 
 Parameters:
   EnvironmentName:
@@ -16,6 +16,14 @@ Parameters:
     Default: "false"
     AllowedValues: ["false", "true"]
     Description: Enable scaffold routes only when their handlers and authorization are ready.
+  MobileCallbackUrl:
+    Type: String
+    Default: sheltergraph://auth/callback
+    Description: OAuth redirect URI registered by the Android app.
+  MobileLogoutUrl:
+    Type: String
+    Default: sheltergraph://auth/logout
+    Description: Redirect URI registered for Cognito sign-out.
 
 Conditions:
   OperationalRoutesEnabled: !Equals [!Ref EnableOperationalRoutes, "true"]
@@ -38,10 +46,61 @@ Globals:
         ARTIFACTS_BUCKET: !Ref ArtifactsBucket
 
 Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub winterlink-${EnvironmentName}
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub winterlink-${AWS::AccountId}-${EnvironmentName}
+      UserPoolId: !Ref UserPool
+
+  ApiResourceServer:
+    Type: AWS::Cognito::UserPoolResourceServer
+    Properties:
+      UserPoolId: !Ref UserPool
+      Identifier: winterlink
+      Name: WinterLink API
+      Scopes:
+        - ScopeName: api
+          ScopeDescription: Access authenticated WinterLink API routes
+
+  MobileUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: ApiResourceServer
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub winterlink-mobile-${EnvironmentName}
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, winterlink/api]
+      CallbackURLs: [!Ref MobileCallbackUrl]
+      LogoutURLs: [!Ref MobileLogoutUrl]
+      SupportedIdentityProviders: [COGNITO]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      EnableTokenRevocation: true
+      PreventUserExistenceErrors: ENABLED
+
   ShelterGraphHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: !Ref EnvironmentName
+      Auth:
+        DefaultAuthorizer: CognitoAccessToken
+        Authorizers:
+          CognitoAccessToken:
+            IdentitySource: "$request.header.Authorization"
+            AuthorizationScopes: [winterlink/api]
+            JwtConfiguration:
+              issuer: !GetAtt UserPool.ProviderURL
+              audience: [!Ref MobileUserPoolClient]
       CorsConfiguration:
         AllowOrigins:
           - "*"
@@ -53,6 +112,7 @@ Resources:
         AllowHeaders:
           - Content-Type
           - Authorization
+          - Idempotency-Key
 
   # ---------------------------------------------------------------------------
   # API ZIP functions use backend/src/requirements.txt. The optimizer is built separately.
@@ -70,11 +130,33 @@ Resources:
             Path: /health
             Method: GET
             PayloadFormatVersion: "2.0"
+            Auth:
+              Authorizer: NONE
 
   HealthLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub "/aws/lambda/${HealthFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  GetMembershipFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.get_membership.handler
+      Events:
+        GetMembership:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /me
+            Method: GET
+            PayloadFormatVersion: "2.0"
+
+  GetMembershipLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${GetMembershipFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   GetStateFunction:
@@ -357,6 +439,15 @@ Resources:
         RestrictPublicBuckets: true
 
 Outputs:
+  CognitoIssuer:
+    Description: Token issuer for the user pool
+    Value: !GetAtt UserPool.ProviderURL
+  CognitoClientId:
+    Description: Public mobile OAuth client ID
+    Value: !Ref MobileUserPoolClient
+  CognitoAuthBaseUrl:
+    Description: Managed login URL for the mobile OAuth flow
+    Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
   HttpApiUrl:
     Description: Base URL for ShelterGraph HTTP API
     Value: !Sub "https://${ShelterGraphHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"

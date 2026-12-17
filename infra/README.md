@@ -16,8 +16,21 @@ sam build --template-file infra/template.yaml
 SAM builds the ZIP functions from `backend/src/` and installs runtime packages
 listed in `backend/src/requirements.txt`. The current Lambda handlers use the
 standard library. The optimizer and local mock have separate dependency paths.
-By default the HTTP API exposes only `GET /health`. Keep
-`EnableOperationalRoutes=false` until the operational handlers are ready.
+By default the HTTP API exposes public `GET /health` and a protected `GET /me`
+scaffold. Keep `EnableOperationalRoutes=false` until the remaining handlers
+are ready. A valid access token can reach the `/me` stub, which returns 501
+until membership lookup is implemented.
+
+## Identity
+
+The Cognito mobile client is public and uses the authorization code flow.
+Mobile sign-in must use PKCE and request the `openid winterlink/api` scopes.
+Use the `CognitoAuthBaseUrl`, `CognitoClientId`, and `CognitoIssuer` stack
+outputs as public app configuration. The callback and logout URIs must match
+the native app configuration and the template parameters. Staff and demo
+accounts are provisioned by an administrator. API Gateway requires the
+`winterlink/api` access-token scope on protected routes. Backend handlers
+will enforce role, workspace, and object permissions separately.
 
 ## Deploy
 1. Copy `infra/samconfig.toml.example` to `infra/samconfig.toml` (gitignored).
