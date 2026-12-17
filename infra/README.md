@@ -18,7 +18,7 @@ listed in `backend/src/requirements.txt`. The storage layer pins boto3. The
 health handler uses the standard library. The optimizer and local mock have
 separate dependency paths.
 By default the HTTP API exposes public `GET /health` and `GET /shelters`,
-plus the protected membership lookup `GET /me`. Set `PublicWorkspaceId` to
+plus protected membership lookup and community request APIs. Set `PublicWorkspaceId` to
 the synthetic workspace to list. The default is `demo-public`. Keep
 `EnableOperationalRoutes=false` until the remaining handlers are ready.
 

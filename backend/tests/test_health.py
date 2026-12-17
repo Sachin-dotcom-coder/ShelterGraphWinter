@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sheltergraph_backend.handlers import health_handler
+from sheltergraph_backend.handlers.health import handler as health_handler
 
 
 def test_health_returns_minimal_http_api_response() -> None:
