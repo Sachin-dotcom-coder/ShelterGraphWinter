@@ -45,7 +45,6 @@ def test_greedy_loses_counterexample_fixture_shape() -> None:
     assert "women" not in shelter_b.suitability
 
 
-@pytest.mark.skip(reason="TODO(Sachin): implement solve_greedy and solve_placement")
 def test_solver_beats_greedy_on_counterexample() -> None:
     """Stub: CP-SAT must serve more weighted people than greedy on snapshot_greedy_loses."""
     snap_path = FIXTURES_DIR / "snapshot_greedy_loses.json"
