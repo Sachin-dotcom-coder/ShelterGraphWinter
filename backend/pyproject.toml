@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sheltergraph_backend"
+version = "0.1.0"
+description = "AWS Lambda API handlers and local mock server for ShelterGraph"
+requires-python = ">=3.12"
+dependencies = [
+  "boto3==1.45.2",
+  "pydantic>=2.14.4,<3.0",
+  "sheltergraph_optimizer",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
