@@ -8,12 +8,22 @@ export type TravelMatrix = components["schemas"]["TravelMatrix"];
 export type Assignment = components["schemas"]["Assignment"];
 export type Snapshot = components["schemas"]["Snapshot"];
 export type Plan = components["schemas"]["Plan"];
+export type PlanningProposal = components["schemas"]["PlanningProposal"];
+export type ApprovalResult = components["schemas"]["ApprovalResult"];
+export type CommittedAssignment = components["schemas"]["CommittedAssignment"];
+export type ShelterClosureResult = components["schemas"]["ShelterClosureResult"];
 export type ApiError = components["schemas"]["Error"] | components["schemas"]["CommunityError"];
 export type CreateRequestInput = components["schemas"]["CreateRequestInput"];
 export type CreatePlanInput = components["schemas"]["CreatePlanInput"];
 export type ApprovePlanInput = components["schemas"]["ApprovePlanInput"];
 export type UpdateAssignmentInput = components["schemas"]["UpdateAssignmentInput"];
 export type CloseShelterInput = components["schemas"]["CloseShelterInput"];
+
+type MutationContext = { accessToken: string; idempotencyKey: string };
+
+function mutationHeaders({ accessToken, idempotencyKey }: MutationContext) {
+  return { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": idempotencyKey };
+}
 
 const envUrl =
   typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL
@@ -64,33 +74,38 @@ export function createApiClient(baseUrl: string = DEFAULT_API_URL, fetchFn: type
   return {
     getState: (scenario?: "sample" | "greedy_loses") =>
       requestJson<Snapshot>(scenario ? `/state?scenario=${scenario}` : "/state"),
-    createRequest: (
-      body: CreateRequestInput,
-      { accessToken, idempotencyKey }: { accessToken: string; idempotencyKey: string },
-    ) =>
+    createRequest: (body: CreateRequestInput, context: MutationContext) =>
       requestJson<CommunityRequest>("/requests", {
         method: "POST",
-        headers: { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": idempotencyKey },
+        headers: mutationHeaders(context),
         body: JSON.stringify(body),
       }),
-    createPlan: (body: CreatePlanInput = {}) =>
-      requestJson<Plan>("/plans", {
+    createPlan: (body: CreatePlanInput, context: MutationContext) =>
+      requestJson<PlanningProposal>("/plans", {
         method: "POST",
+        headers: mutationHeaders(context),
         body: JSON.stringify(body),
       }),
-    approvePlan: (id: string, body: ApprovePlanInput = {}) =>
-      requestJson<Plan>(`/plans/${encodeURIComponent(id)}/approve`, {
+    approvePlan: (id: string, body: ApprovePlanInput, context: MutationContext) =>
+      requestJson<ApprovalResult>(`/plans/${encodeURIComponent(id)}/approve`, {
         method: "POST",
+        headers: mutationHeaders(context),
         body: JSON.stringify(body),
       }),
-    updateAssignment: (id: string, body: UpdateAssignmentInput) =>
-      requestJson<Assignment>(`/assignments/${encodeURIComponent(id)}`, {
+    getMyAssignments: (accessToken: string) =>
+      requestJson<CommittedAssignment[]>("/assignments/me", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+    updateAssignment: (id: string, body: UpdateAssignmentInput, context: MutationContext) =>
+      requestJson<CommittedAssignment>(`/assignments/${encodeURIComponent(id)}`, {
         method: "PATCH",
+        headers: mutationHeaders(context),
         body: JSON.stringify(body),
       }),
-    closeShelter: (id: string, body: CloseShelterInput = {}) =>
-      requestJson<Plan>(`/shelters/${encodeURIComponent(id)}/closure`, {
+    closeShelter: (id: string, body: CloseShelterInput, context: MutationContext) =>
+      requestJson<ShelterClosureResult>(`/shelters/${encodeURIComponent(id)}/closure`, {
         method: "POST",
+        headers: mutationHeaders(context),
         body: JSON.stringify(body),
       }),
   };

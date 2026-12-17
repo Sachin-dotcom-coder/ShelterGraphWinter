@@ -148,7 +148,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Compute a proposed placement and dispatch plan */
+        /**
+         * Compute a proposed placement and dispatch plan
+         * @description Coordinator only. A proposal uses a specific workspace revision and consumes no capacity.
+         */
         post: operations["createPlan"];
         delete?: never;
         options?: never;
@@ -165,8 +168,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve a proposed plan and atomically reserve shelter capacity */
+        /**
+         * Approve a proposed plan and atomically reserve shelter capacity
+         * @description Coordinator only. The MVP accepts one proposal assignment ID per call.
+         *     Approval increments the workspace revision. If other candidates remain,
+         *     generate a fresh proposal before approving them. An identical retry
+         *     returns the original committed result.
+         */
         post: operations["approvePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assignments/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List current assignments for the authenticated responder's team */
+        get: operations["listMyAssignments"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -186,7 +212,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update responder assignment progress stage */
+        /**
+         * Apply an authorized transition to a committed assignment
+         * @description Assigned responders may confirm assisted pickup and admission.
+         *     A coordinator may confirm self-travel admission or cancel unused
+         *     reservations. Picked-up groups require human resolution if disrupted.
+         */
         patch: operations["updateAssignment"];
         trace?: never;
     };
@@ -199,7 +230,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark a shelter closed and trigger replanning for uncommitted assignments */
+        /**
+         * Close a shelter and identify commitments requiring review
+         * @description Coordinator only. Closure prevents new reservations and preserves
+         *     existing commitments. Generate a fresh plan separately through POST /plans.
+         */
         post: operations["closeShelter"];
         delete?: never;
         options?: never;
@@ -416,17 +451,119 @@ export interface components {
         };
         CreatePlanInput: {
             solver?: components["schemas"]["SolverType"];
+            expectedSnapshotVersion?: number;
         };
         ApprovePlanInput: {
-            snapshotVersion?: number;
+            snapshotVersion: number;
+            expectedPlanVersion: number;
+            assignmentIds: string[];
         };
         UpdateAssignmentInput: {
-            stage: components["schemas"]["AssignmentStage"];
-            version: number;
+            /** @enum {string} */
+            status: "PICKED_UP" | "ADMITTED" | "CANCELLED";
+            expectedVersion: number;
         };
         CloseShelterInput: {
-            version?: number;
+            expectedVersion: number;
             reason?: string;
+        };
+        /** @description Assisted travel requires a team. Self-travel requires prior authorization. */
+        TransportSelection: {
+            /** @enum {string} */
+            mode: "ASSISTED";
+            teamId: string;
+        } | {
+            /** @enum {string} */
+            mode: "SELF_TRAVEL";
+            /** @enum {string|null} */
+            teamId: null;
+        };
+        ProposalAssignment: components["schemas"]["TransportSelection"] & {
+            /** @description Candidate ID scoped to the plan. It cannot be used as a committed assignment ID. */
+            id: string;
+            requestId: string;
+            shelterId: string;
+            mode: components["schemas"]["TransportMode"];
+            teamId: string | null;
+            explanation?: components["schemas"]["AssignmentExplanation"];
+        };
+        /** @enum {string} */
+        PlanningRouteSource: "amazon_location" | "distance_fallback" | "synthetic_fixture";
+        PlanningRouteMatrix: {
+            entries: components["schemas"]["PlanningRouteEdge"][];
+        };
+        PlanningRouteEdge: {
+            /** @enum {string} */
+            leg: "TEAM_TO_REQUEST" | "REQUEST_TO_SHELTER";
+            fromId: string;
+            toId: string;
+            /** @enum {string} */
+            availability: "REACHABLE" | "UNREACHABLE" | "PROVIDER_UNAVAILABLE";
+            minutes: number | null;
+            source: components["schemas"]["PlanningRouteSource"];
+            /** Format: date-time */
+            generatedAt: string;
+        } & ({
+            /** @enum {string} */
+            availability?: "REACHABLE";
+            minutes?: number;
+        } | {
+            /** @enum {string} */
+            availability?: "UNREACHABLE" | "PROVIDER_UNAVAILABLE";
+            /** @enum {integer|null} */
+            minutes?: null;
+        });
+        PlanningProposal: {
+            id: string;
+            snapshotVersion: number;
+            version: number;
+            /** @enum {string} */
+            status: "PROPOSED" | "PARTIALLY_APPROVED" | "APPROVED" | "STALE" | "FAILED";
+            assignments: components["schemas"]["ProposalAssignment"][];
+            unassigned: components["schemas"]["UnassignedItem"][];
+            solver: components["schemas"]["SolverType"];
+            /**
+             * @description Optimality applies only to the solved model. Greedy outcomes are feasible or explicitly marked as a fallback.
+             * @enum {string}
+             */
+            solverStatus: "OPTIMAL" | "FEASIBLE" | "TIMEOUT_FALLBACK" | "UNKNOWN" | "INFEASIBLE" | "MODEL_INVALID" | "ERROR";
+            runtimeMs: number;
+            costBreakdown: components["schemas"]["CostBreakdown"];
+            /** @description Sources used for selected edges. Synthetic fixtures are limited to local mocks and isolated demos. */
+            routeSources: components["schemas"]["PlanningRouteSource"][];
+        };
+        CommittedAssignment: components["schemas"]["TransportSelection"] & {
+            id: string;
+            planId: string;
+            requestId: string;
+            shelterId: string;
+            mode: components["schemas"]["TransportMode"];
+            teamId: string | null;
+            groupSize: number;
+            /** @enum {string} */
+            status: "RESERVED" | "PICKED_UP" | "ADMITTED" | "CANCELLED" | "NEEDS_REVIEW";
+            /**
+             * @description Original status when an active commitment is flagged for review.
+             * @enum {string}
+             */
+            previousStatus?: "RESERVED" | "PICKED_UP";
+            version: number;
+        };
+        ApprovalResult: {
+            planId: string;
+            planVersion: number;
+            /** @enum {string} */
+            status: "PARTIALLY_APPROVED" | "APPROVED";
+            committedAssignmentIds: string[];
+            workspaceRevision: number;
+        };
+        ShelterClosureResult: {
+            shelterId: string;
+            /** @enum {string} */
+            status: "CLOSED";
+            version: number;
+            workspaceRevision: number;
+            affectedAssignmentIds: string[];
         };
     };
     responses: {
@@ -460,6 +597,7 @@ export interface components {
     };
     parameters: {
         RequestId: string;
+        ResourceId: string;
         /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
         IdempotencyKey: string;
     };
@@ -663,7 +801,10 @@ export interface operations {
     createPlan: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -679,48 +820,85 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Plan"];
+                    "application/json": components["schemas"]["PlanningProposal"];
                 };
             };
-            409: components["responses"]["ErrorResponse"];
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            409: components["responses"]["CommunityErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
         };
     };
     approvePlan: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                id: string;
+                id: components["parameters"]["ResourceId"];
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["ApprovePlanInput"];
             };
         };
         responses: {
-            /** @description Approved plan with reserved assignments */
+            /** @description Committed reservation and new workspace revision */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Plan"];
+                    "application/json": components["schemas"]["ApprovalResult"];
                 };
             };
-            404: components["responses"]["ErrorResponse"];
-            409: components["responses"]["ErrorResponse"];
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
+            409: components["responses"]["CommunityErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    listMyAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team-scoped active assignments. This projection omits private pickup data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommittedAssignment"][];
+                };
+            };
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
         };
     };
     updateAssignment: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                id: string;
+                id: components["parameters"]["ResourceId"];
             };
             cookie?: never;
         };
@@ -736,41 +914,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Assignment"];
+                    "application/json": components["schemas"]["CommittedAssignment"];
                 };
             };
-            404: components["responses"]["ErrorResponse"];
-            409: components["responses"]["ErrorResponse"];
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
+            409: components["responses"]["CommunityErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
         };
     };
     closeShelter: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Reuse for retries of the same operation. A different payload with the same key returns 409. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                id: string;
+                id: components["parameters"]["ResourceId"];
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["CloseShelterInput"];
             };
         };
         responses: {
-            /** @description Replanned output after shelter closure */
+            /** @description Shelter closure and affected active assignments */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Plan"];
+                    "application/json": components["schemas"]["ShelterClosureResult"];
                 };
             };
-            404: components["responses"]["ErrorResponse"];
-            409: components["responses"]["ErrorResponse"];
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
+            409: components["responses"]["CommunityErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
         };
     };
 }

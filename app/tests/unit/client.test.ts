@@ -36,7 +36,9 @@ describe("apiClient", () => {
     );
 
     const client = createApiClient("http://127.0.0.1:8000", mockFetch);
-    await expect(client.createPlan({})).rejects.toBeInstanceOf(ApiClientError);
+    await expect(
+      client.createPlan({}, { accessToken: "test-token", idempotencyKey: "plan-1" }),
+    ).rejects.toBeInstanceOf(ApiClientError);
   });
 
   it("submits a community request with authentication and its operation key", async () => {
@@ -67,6 +69,36 @@ describe("apiClient", () => {
         "Content-Type": "application/json",
         Authorization: "Bearer test-token",
         "Idempotency-Key": "operation-1",
+      },
+      body: JSON.stringify(body),
+    });
+  });
+
+  it("sends a versioned approval and surfaces the stale-plan conflict", async () => {
+    const problem = {
+      code: "STALE_PLAN",
+      message: "Generate a fresh plan.",
+      requestId: "correlation-1",
+      retryable: false,
+    };
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json(problem, { status: 409 }));
+    const client = createApiClient("http://127.0.0.1:8000", mockFetch);
+    const body = { assignmentIds: ["candidate-1"], expectedPlanVersion: 1, snapshotVersion: 8 };
+
+    await expect(
+      client.approvePlan("plan/1", body, {
+        accessToken: "test-token",
+        idempotencyKey: "approval-1",
+      }),
+    ).rejects.toMatchObject({ status: 409, payload: problem });
+    expect(mockFetch).toHaveBeenCalledWith("http://127.0.0.1:8000/plans/plan%2F1/approve", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer test-token",
+        "Idempotency-Key": "approval-1",
       },
       body: JSON.stringify(body),
     });

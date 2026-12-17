@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from sheltergraph_optimizer.models import ApiError, Plan, Snapshot
+from sheltergraph_optimizer.models import ApiError, Snapshot
 
 
 def find_fixtures_dir() -> Path:
@@ -31,10 +31,24 @@ def load_fixture_json(filename: str) -> dict[str, Any]:
     return data
 
 
+def load_planning_proposal() -> dict[str, Any]:
+    """Load the synthetic public proposal without running the optimizer."""
+    path = find_fixtures_dir().parent / "examples" / "planning-proposal.json"
+    proposal: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return proposal
+
+
 class MockApiHandler(BaseHTTPRequestHandler):
     """HTTP handler serving ShelterGraph contract fixtures and 501 stubs."""
 
     server_version = "ShelterGraphMock/0.1"
+
+    def _send_cors_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+        self.send_header(
+            "Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key"
+        )
 
     def _send_json(self, status_code: int, payload: dict[str, Any] | str) -> None:
         body_bytes = (
@@ -45,17 +59,13 @@ class MockApiHandler(BaseHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body_bytes)))
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self._send_cors_headers()
         self.end_headers()
         self.wfile.write(body_bytes)
 
     def do_OPTIONS(self) -> None:  # noqa: N802
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self._send_cors_headers()
         self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
@@ -80,8 +90,7 @@ class MockApiHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         if parsed.path == "/plans":
-            plan = Plan.model_validate(load_fixture_json("plan_sample.json"))
-            self._send_json(201, plan.model_dump_json())
+            self._send_json(201, load_planning_proposal())
             return
         err = ApiError(
             code="NOT_IMPLEMENTED",
