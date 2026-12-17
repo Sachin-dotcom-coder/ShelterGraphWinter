@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 
-def json_response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
+def json_response(status_code: int, payload: Any) -> dict[str, Any]:
     """Wrap a JSON payload in an API Gateway Lambda proxy response."""
     return {
         "statusCode": status_code,

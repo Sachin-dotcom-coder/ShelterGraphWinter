@@ -17,10 +17,10 @@ SAM builds the ZIP functions from `backend/src/` and installs runtime packages
 listed in `backend/src/requirements.txt`. The storage layer pins boto3. The
 health handler uses the standard library. The optimizer and local mock have
 separate dependency paths.
-By default the HTTP API exposes public `GET /health` and a protected `GET /me`
-scaffold. Keep `EnableOperationalRoutes=false` until the remaining handlers
-are ready. A valid access token can reach the `/me` stub, which returns 501
-until membership lookup is implemented.
+By default the HTTP API exposes public `GET /health` and `GET /shelters`,
+plus the protected membership lookup `GET /me`. Set `PublicWorkspaceId` to
+the synthetic workspace to list. The default is `demo-public`. Keep
+`EnableOperationalRoutes=false` until the remaining handlers are ready.
 
 ## Identity
 
