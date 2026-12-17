@@ -56,6 +56,22 @@ problem. A 501 for an anonymous call means the request reached the membership
 stub and the protection check failed. The Python suite skips these live tests
 when `WINTERLINK_API_BASE_URL` is unset.
 
+## Operational tables
+
+Shelters, requests, teams, plans, and assignments use `workspaceId` as the
+partition key and `id` as the sort key. The API can query a bounded workspace
+using the base table and address individual entities by both keys. The first
+release keeps this access pattern simple and defers secondary indexes until
+an owner, team, or shelter query needs one at scale.
+
+The named tables carry a `-v2` suffix because changing the primary key requires
+replacement if an earlier stack exists. The template requests retention of
+replaced tables. Review the change set, check for existing data, and plan
+backup and migration before updating an existing stack. The template does not
+transfer records to replacement tables. Deleting the stack deletes the
+current operational tables. Tables retained by an earlier replacement are
+managed separately.
+
 ## Billing & Budget Alert (Required Before Hackathon Load Tests)
 Set a zero-surprise AWS Budgets alert in the AWS Billing console (e.g., USD 5 / USD 10 monthly threshold with email notification) before deploying or running load tests.
 

@@ -347,80 +347,110 @@ Resources:
 
   # ---------------------------------------------------------------------------
   # DynamoDB Tables
-  # Note: All items carry a required integer `version` attribute for optimistic
-  # locking (ConditionExpression: "version = :expected_version").
+  # Query an operational workspace by its partition key and address entities by id.
+  # A reserved name suffix permits creation alongside any old id-only tables.
   # ---------------------------------------------------------------------------
   SheltersTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: !Sub "sheltergraph-${EnvironmentName}-shelters"
+      TableName: !Sub "sheltergraph-${EnvironmentName}-shelters-v2"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
         - AttributeName: id
           AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: workspaceId
           KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
       Tags:
         - Key: OptimisticLockAttribute
           Value: version
 
   RequestsTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: !Sub "sheltergraph-${EnvironmentName}-requests"
+      TableName: !Sub "sheltergraph-${EnvironmentName}-requests-v2"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
         - AttributeName: id
           AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: workspaceId
           KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
       Tags:
         - Key: OptimisticLockAttribute
           Value: version
 
   TeamsTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: !Sub "sheltergraph-${EnvironmentName}-teams"
+      TableName: !Sub "sheltergraph-${EnvironmentName}-teams-v2"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
         - AttributeName: id
           AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: workspaceId
           KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
       Tags:
         - Key: OptimisticLockAttribute
           Value: version
 
   PlansTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: !Sub "sheltergraph-${EnvironmentName}-plans"
+      TableName: !Sub "sheltergraph-${EnvironmentName}-plans-v2"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
         - AttributeName: id
           AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: workspaceId
           KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
       Tags:
         - Key: OptimisticLockAttribute
           Value: version
 
   AssignmentsTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
     Properties:
-      TableName: !Sub "sheltergraph-${EnvironmentName}-assignments"
+      TableName: !Sub "sheltergraph-${EnvironmentName}-assignments-v2"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
         - AttributeName: id
           AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: workspaceId
           KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
       Tags:
         - Key: OptimisticLockAttribute
           Value: version
