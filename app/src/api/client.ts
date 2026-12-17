@@ -19,6 +19,7 @@ export type ShelterClosureResult = components["schemas"]["ShelterClosureResult"]
 export type ApiError = components["schemas"]["Error"] | components["schemas"]["CommunityError"];
 export type CreateRequestInput = components["schemas"]["CreateRequestInput"];
 export type CreatePlanInput = components["schemas"]["CreatePlanInput"];
+export type PlanningJob = components["schemas"]["PlanningJob"];
 export type ApprovePlanInput = components["schemas"]["ApprovePlanInput"];
 export type UpdateAssignmentInput = components["schemas"]["UpdateAssignmentInput"];
 export type CloseShelterInput = components["schemas"]["CloseShelterInput"];
@@ -143,7 +144,17 @@ export function createApiClient(
       requestJson<PlanningProposal>("/plans", {
         method: "POST",
         headers: mutationHeaders(context),
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...body, execution: "SYNC" }),
+      }),
+    queuePlan: (body: CreatePlanInput, context: MutationContext) =>
+      requestJson<components["schemas"]["PlanningJobAccepted"]>("/plans", {
+        method: "POST",
+        headers: mutationHeaders(context),
+        body: JSON.stringify({ ...body, execution: "ASYNC" }),
+      }),
+    getPlanningJob: (id: string, accessToken: string) =>
+      requestJson<PlanningJob>(`/jobs/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
       }),
     approvePlan: (id: string, body: ApprovePlanInput, context: MutationContext) =>
       requestJson<ApprovalResult>(`/plans/${encodeURIComponent(id)}/approve`, {

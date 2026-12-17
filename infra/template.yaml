@@ -29,9 +29,17 @@ Parameters:
     Default: "false"
     AllowedValues: ["false", "true"]
     Description: Enable the optimizer after its image has been packaged in ECR.
+  EnableBackgroundPlanning:
+    Type: String
+    Default: "false"
+    AllowedValues: ["false", "true"]
+    Description: Enable the durable planning job pipeline with the optimizer.
 
 Conditions:
   OptimizerEnabled: !Equals [!Ref EnableOptimizer, "true"]
+  BackgroundPlanningEnabled: !And
+    - !Condition OptimizerEnabled
+    - !Equals [!Ref EnableBackgroundPlanning, "true"]
 
 Globals:
   Function:
@@ -394,6 +402,8 @@ Resources:
           RECEIPTS_TABLE: !Ref ReceiptsTable
           EVENTS_TABLE: !Ref EventsTable
           OPTIMIZER_FUNCTION: !Ref OptimizerFunction
+          PLANNING_JOBS_TABLE: !If [BackgroundPlanningEnabled, !Ref PlanningJobsTable, !Ref "AWS::NoValue"]
+          PLANNING_OUTBOX_TABLE: !If [BackgroundPlanningEnabled, !Ref PlanningOutboxTable, !Ref "AWS::NoValue"]
       Events:
         CreatePlan:
           Type: HttpApi
@@ -422,6 +432,16 @@ Resources:
             - Effect: Allow
               Action: lambda:InvokeFunction
               Resource: !GetAtt OptimizerFunction.Arn
+        - !If
+          - BackgroundPlanningEnabled
+          - Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource:
+                  - !GetAtt PlanningJobsTable.Arn
+                  - !GetAtt PlanningOutboxTable.Arn
+          - !Ref AWS::NoValue
         - DynamoDBReadPolicy:
             TableName: !Ref SheltersTable
         - DynamoDBReadPolicy:
@@ -430,6 +450,179 @@ Resources:
             TableName: !Ref TeamsTable
         - DynamoDBReadPolicy:
             TableName: !Ref AssignmentsTable
+
+  GetPlanningJobFunction:
+    Type: AWS::Serverless::Function
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      CodeUri: ../backend/src/
+      Runtime: python3.12
+      Handler: sheltergraph_backend.handlers.get_job.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          PLANNING_JOBS_TABLE: !Ref PlanningJobsTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt PlanningJobsTable.Arn
+                - !GetAtt PlansTable.Arn
+      Events:
+        GetJob:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /jobs/{id}
+            Method: GET
+
+  OutboxForwarderFunction:
+    Type: AWS::Serverless::Function
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      CodeUri: ../backend/src/
+      Runtime: python3.12
+      Handler: sheltergraph_backend.handlers.outbox_forwarder.handler
+      Environment:
+        Variables:
+          PLANNING_QUEUE_URL: !Ref PlanningQueue
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource:
+                - !GetAtt PlanningQueue.Arn
+                - !GetAtt PlanningDeadLetterQueue.Arn
+      Events:
+        Outbox:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt PlanningOutboxTable.StreamArn
+            StartingPosition: TRIM_HORIZON
+            BatchSize: 10
+            MaximumRetryAttempts: 4
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            DestinationConfig:
+              OnFailure:
+                Type: SQS
+                Destination: !GetAtt PlanningDeadLetterQueue.Arn
+
+  PlanningWorkerFunction:
+    Type: AWS::Serverless::Function
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      CodeUri: ../backend/src/
+      Runtime: python3.12
+      Handler: sheltergraph_backend.handlers.solve_job.handler
+      Timeout: 30
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
+          OPTIMIZER_FUNCTION: !Ref OptimizerFunction
+          PLANNING_JOBS_TABLE: !Ref PlanningJobsTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt PlanningJobsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt PlanningJobsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:ConditionCheckItem
+              Resource: !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource:
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt SheltersTable.Arn
+                - !GetAtt TeamsTable.Arn
+                - !GetAtt AssignmentsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt PlansTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt EventsTable.Arn
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt OptimizerFunction.Arn
+      Events:
+        PlanningJobs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt PlanningQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes: [ReportBatchItemFailures]
+
+  PlanningDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+
+  PlanningQueue:
+    Type: AWS::SQS::Queue
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 240
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PlanningDeadLetterQueue.Arn
+        maxReceiveCount: 4
+
+  PlanningJobsTable:
+    Type: AWS::DynamoDB::Table
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspaceId
+          KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  PlanningOutboxTable:
+    Type: AWS::DynamoDB::Table
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspaceId
+          KeyType: HASH
+        - AttributeName: id
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
 
   OptimizerFunction:
     Type: AWS::Serverless::Function

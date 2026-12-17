@@ -43,6 +43,17 @@ The backend currently provides labeled straight-line distance estimates
 for synthetic demo workspaces. Live Amazon Location routing depends on
 Vishal's adapter.
 
+### Background planning
+
+Background planning is off by default. Enable it with
+`EnableBackgroundPlanning=true` and `EnableOptimizer=true` together.
+`POST /plans` with `execution: ASYNC` returns a job ID. The submitting
+coordinator can poll `GET /jobs/{id}`. The job and outbox row commit
+together. Streams forward the job ID to SQS. The worker uses a fenced
+lease and the original job ID as its durable planning key. Retryable
+failures go back to the source queue. Exhausted failures go to the
+dead-letter queue. A change to the workspace revision makes the job stale.
+
 ## Deploy
 1. Run `aws sts get-caller-identity` with the intended development profile and check the account and region. Keep credentials in the AWS credential chain.
 2. Review the proposed CloudFormation changes, including IAM roles, Cognito, the API, log retention, on-demand DynamoDB tables and the private S3 bucket. Check the budget alert. Service usage and stored data can incur costs.

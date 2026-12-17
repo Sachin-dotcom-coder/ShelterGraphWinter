@@ -162,6 +162,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a background job submitted by the current coordinator */
+        get: operations["getPlanningJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plans/{id}/approve": {
         parameters: {
             query?: never;
@@ -473,8 +490,26 @@ export interface components {
             retryable: boolean;
         };
         CreatePlanInput: {
+            /**
+             * @description Defaults to synchronous execution when omitted.
+             * @enum {string}
+             */
+            execution?: "SYNC" | "ASYNC";
             solver?: components["schemas"]["SolverType"];
             expectedSnapshotVersion?: number;
+        };
+        PlanningJobAccepted: {
+            jobId: string;
+            /** @enum {string} */
+            status: "QUEUED";
+        };
+        PlanningJob: {
+            jobId: string;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "STALE" | "FAILED";
+            snapshotVersion: number;
+            plan?: components["schemas"]["PlanningProposal"];
+            errorCode?: string;
         };
         ApprovePlanInput: {
             snapshotVersion: number;
@@ -854,11 +889,46 @@ export interface operations {
                     "application/json": components["schemas"]["PlanningProposal"];
                 };
             };
+            /** @description Background planning job accepted when enabled */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningJobAccepted"];
+                };
+            };
             400: components["responses"]["CommunityErrorResponse"];
             401: components["responses"]["CommunityErrorResponse"];
             403: components["responses"]["CommunityErrorResponse"];
             409: components["responses"]["CommunityErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    getPlanningJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current job status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningJob"];
+                };
+            };
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
             503: components["responses"]["CommunityErrorResponse"];
         };
     };
