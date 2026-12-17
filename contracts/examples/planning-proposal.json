@@ -1,0 +1,28 @@
+{
+  "id": "mock-plan-sample-1",
+  "snapshotVersion": 1,
+  "version": 1,
+  "status": "PROPOSED",
+  "assignments": [
+    {
+      "id": "candidate-1",
+      "requestId": "req-101",
+      "shelterId": "sh-kashmere-gate",
+      "mode": "ASSISTED",
+      "teamId": "team-north-1"
+    },
+    {
+      "id": "candidate-2",
+      "requestId": "req-102",
+      "shelterId": "sh-sarai-kale-khan",
+      "mode": "ASSISTED",
+      "teamId": "team-south-1"
+    }
+  ],
+  "unassigned": [{ "requestId": "req-103", "reason": "no_team" }],
+  "solver": "greedy",
+  "solverStatus": "FEASIBLE",
+  "runtimeMs": 0,
+  "costBreakdown": { "weightedUnmatchedPeople": 8, "travelMinutes": 28, "churn": 0 },
+  "routeSources": ["synthetic_fixture"]
+}

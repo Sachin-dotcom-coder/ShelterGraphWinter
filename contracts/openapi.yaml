@@ -194,6 +194,11 @@ paths:
     post:
       operationId: createPlan
       summary: Compute a proposed placement and dispatch plan
+      description: Coordinator only. A proposal uses a specific workspace revision and consumes no capacity.
+      security:
+        - AccessToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: false
         content:
@@ -206,52 +211,97 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Plan"
+                $ref: "#/components/schemas/PlanningProposal"
+        "400":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "409":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplementedResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
 
   /plans/{id}/approve:
     post:
       operationId: approvePlan
       summary: Approve a proposed plan and atomically reserve shelter capacity
+      description: |
+        Coordinator only. The MVP accepts one proposal assignment ID per call.
+        Approval increments the workspace revision. If other candidates remain,
+        generate a fresh proposal before approving them. An identical retry
+        returns the original committed result.
+      security:
+        - AccessToken: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/ResourceId"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/ApprovePlanInput"
       responses:
         "200":
-          description: Approved plan with reserved assignments
+          description: Committed reservation and new workspace revision
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Plan"
+                $ref: "#/components/schemas/ApprovalResult"
+        "400":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "404":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "409":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplementedResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
+  /assignments/me:
+    get:
+      operationId: listMyAssignments
+      summary: List current assignments for the authenticated responder's team
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Team-scoped active assignments. This projection omits private pickup data.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommittedAssignment"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
 
   /assignments/{id}:
     patch:
       operationId: updateAssignment
-      summary: Update responder assignment progress stage
+      summary: Apply an authorized transition to a committed assignment
+      description: |
+        Assigned responders may confirm assisted pickup and admission.
+        A coordinator may confirm self-travel admission or cancel unused
+        reservations. Picked-up groups require human resolution if disrupted.
+      security:
+        - AccessToken: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/ResourceId"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -264,43 +314,61 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Assignment"
+                $ref: "#/components/schemas/CommittedAssignment"
+        "400":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "404":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "409":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplementedResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
 
   /shelters/{id}/closure:
     post:
       operationId: closeShelter
-      summary: Mark a shelter closed and trigger replanning for uncommitted assignments
+      summary: Close a shelter and identify commitments requiring review
+      description: |
+        Coordinator only. Closure prevents new reservations and preserves
+        existing commitments. Generate a fresh plan separately through POST /plans.
+      security:
+        - AccessToken: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/ResourceId"
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/CloseShelterInput"
       responses:
         "200":
-          description: Replanned output after shelter closure
+          description: Shelter closure and affected active assignments
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Plan"
+                $ref: "#/components/schemas/ShelterClosureResult"
+        "400":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "404":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "409":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplementedResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
 
 components:
   securitySchemes:
@@ -312,6 +380,13 @@ components:
 
   parameters:
     RequestId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    ResourceId:
       name: id
       in: path
       required: true
@@ -894,32 +969,284 @@ components:
       properties:
         solver:
           $ref: "#/components/schemas/SolverType"
+        expectedSnapshotVersion:
+          type: integer
+          minimum: 0
 
     ApprovePlanInput:
       type: object
       additionalProperties: false
+      required: [snapshotVersion, expectedPlanVersion, assignmentIds]
       properties:
         snapshotVersion:
           type: integer
           minimum: 0
+        expectedPlanVersion:
+          type: integer
+          minimum: 1
+        assignmentIds:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: string
+            minLength: 1
 
     UpdateAssignmentInput:
       type: object
       additionalProperties: false
-      required: [stage, version]
+      required: [status, expectedVersion]
       properties:
-        stage:
-          $ref: "#/components/schemas/AssignmentStage"
-        version:
+        status:
+          type: string
+          enum: [PICKED_UP, ADMITTED, CANCELLED]
+        expectedVersion:
           type: integer
           minimum: 1
 
     CloseShelterInput:
       type: object
       additionalProperties: false
+      required: [expectedVersion]
       properties:
-        version:
+        expectedVersion:
           type: integer
           minimum: 1
         reason:
           type: string
+          maxLength: 256
+
+    TransportSelection:
+      description: Assisted travel requires a team. Self-travel requires prior authorization.
+      oneOf:
+        - type: object
+          required: [mode, teamId]
+          properties:
+            mode:
+              type: string
+              enum: [ASSISTED]
+            teamId:
+              type: string
+              minLength: 1
+        - type: object
+          required: [mode, teamId]
+          properties:
+            mode:
+              type: string
+              enum: [SELF_TRAVEL]
+            teamId:
+              type: string
+              nullable: true
+              enum: [null]
+
+    ProposalAssignment:
+      allOf:
+        - $ref: "#/components/schemas/TransportSelection"
+        - type: object
+          additionalProperties: false
+          required: [id, requestId, shelterId, mode, teamId]
+          properties:
+            id:
+              type: string
+              minLength: 1
+              description: Candidate ID scoped to the plan. It cannot be used as a committed assignment ID.
+            requestId:
+              type: string
+              minLength: 1
+            shelterId:
+              type: string
+              minLength: 1
+            mode:
+              $ref: "#/components/schemas/TransportMode"
+            teamId:
+              type: string
+              nullable: true
+            explanation:
+              $ref: "#/components/schemas/AssignmentExplanation"
+
+    PlanningRouteSource:
+      type: string
+      enum: [amazon_location, distance_fallback, synthetic_fixture]
+
+    PlanningRouteMatrix:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanningRouteEdge"
+
+    PlanningRouteEdge:
+      type: object
+      additionalProperties: false
+      required: [leg, fromId, toId, availability, minutes, source, generatedAt]
+      properties:
+        leg:
+          type: string
+          enum: [TEAM_TO_REQUEST, REQUEST_TO_SHELTER]
+        fromId:
+          type: string
+          minLength: 1
+        toId:
+          type: string
+          minLength: 1
+        availability:
+          type: string
+          enum: [REACHABLE, UNREACHABLE, PROVIDER_UNAVAILABLE]
+        minutes:
+          type: integer
+          minimum: 0
+          nullable: true
+        source:
+          $ref: "#/components/schemas/PlanningRouteSource"
+        generatedAt:
+          type: string
+          format: date-time
+      oneOf:
+        - properties:
+            availability:
+              type: string
+              enum: [REACHABLE]
+            minutes:
+              type: integer
+              minimum: 0
+        - properties:
+            availability:
+              type: string
+              enum: [UNREACHABLE, PROVIDER_UNAVAILABLE]
+            minutes:
+              type: integer
+              nullable: true
+              enum: [null]
+
+    PlanningProposal:
+      type: object
+      additionalProperties: false
+      required: [id, snapshotVersion, version, status, assignments, unassigned, solver, solverStatus, runtimeMs, costBreakdown, routeSources]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        snapshotVersion:
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [PROPOSED, PARTIALLY_APPROVED, APPROVED, STALE, FAILED]
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProposalAssignment"
+        unassigned:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnassignedItem"
+        solver:
+          $ref: "#/components/schemas/SolverType"
+        solverStatus:
+          type: string
+          enum: [OPTIMAL, FEASIBLE, TIMEOUT_FALLBACK, UNKNOWN, INFEASIBLE, MODEL_INVALID, ERROR]
+          description: Optimality applies only to the solved model. Greedy outcomes are feasible or explicitly marked as a fallback.
+        runtimeMs:
+          type: integer
+          minimum: 0
+        costBreakdown:
+          $ref: "#/components/schemas/CostBreakdown"
+        routeSources:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/PlanningRouteSource"
+          description: Sources used for selected edges. Synthetic fixtures are limited to local mocks and isolated demos.
+
+    CommittedAssignment:
+      allOf:
+        - $ref: "#/components/schemas/TransportSelection"
+        - type: object
+          additionalProperties: false
+          required: [id, planId, requestId, shelterId, mode, teamId, groupSize, status, version]
+          properties:
+            id:
+              type: string
+              minLength: 1
+            planId:
+              type: string
+              minLength: 1
+            requestId:
+              type: string
+              minLength: 1
+            shelterId:
+              type: string
+              minLength: 1
+            mode:
+              $ref: "#/components/schemas/TransportMode"
+            teamId:
+              type: string
+              nullable: true
+            groupSize:
+              type: integer
+              minimum: 1
+            status:
+              type: string
+              enum: [RESERVED, PICKED_UP, ADMITTED, CANCELLED, NEEDS_REVIEW]
+            previousStatus:
+              type: string
+              enum: [RESERVED, PICKED_UP]
+              description: Original status when an active commitment is flagged for review.
+            version:
+              type: integer
+              minimum: 1
+
+    ApprovalResult:
+      type: object
+      additionalProperties: false
+      required: [planId, planVersion, status, committedAssignmentIds, workspaceRevision]
+      properties:
+        planId:
+          type: string
+          minLength: 1
+        planVersion:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [PARTIALLY_APPROVED, APPROVED]
+        committedAssignmentIds:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items:
+            type: string
+            minLength: 1
+        workspaceRevision:
+          type: integer
+          minimum: 0
+
+    ShelterClosureResult:
+      type: object
+      additionalProperties: false
+      required: [shelterId, status, version, workspaceRevision, affectedAssignmentIds]
+      properties:
+        shelterId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [CLOSED]
+        version:
+          type: integer
+          minimum: 1
+        workspaceRevision:
+          type: integer
+          minimum: 0
+        affectedAssignmentIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
