@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheltergraph.local/schemas/Assignment.schema.json",
+  "title": "Assignment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "requestId", "shelterId", "teamId", "stage", "version"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "requestId": { "type": "string", "minLength": 1 },
+    "shelterId": { "type": "string", "minLength": 1 },
+    "teamId": { "type": ["string", "null"] },
+    "stage": {
+      "type": "string",
+      "enum": ["proposed", "approved", "reserved", "picked_up", "admitted", "cancelled"]
+    },
+    "version": { "type": "integer", "minimum": 1 }
+  }
+}

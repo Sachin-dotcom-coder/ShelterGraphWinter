@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheltergraph.local/schemas/Plan.schema.json",
+  "title": "Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "snapshotVersion",
+    "assignments",
+    "unassigned",
+    "costBreakdown",
+    "solverStatus",
+    "solver",
+    "runtimeMs"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "snapshotVersion": { "type": "integer", "minimum": 0 },
+    "assignments": {
+      "type": "array",
+      "items": { "$ref": "Assignment.schema.json" }
+    },
+    "unassigned": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "reason"],
+        "properties": {
+          "requestId": { "type": "string", "minLength": 1 },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_compatible_shelter",
+              "insufficient_capacity",
+              "no_route",
+              "outcompeted",
+              "no_team"
+            ]
+          }
+        }
+      }
+    },
+    "costBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weightedUnmatchedPeople", "travelMinutes", "churn"],
+      "properties": {
+        "weightedUnmatchedPeople": { "type": "integer", "minimum": 0 },
+        "travelMinutes": { "type": "integer", "minimum": 0 },
+        "churn": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "solverStatus": {
+      "type": "string",
+      "enum": ["optimal", "feasible", "timeout_fallback", "infeasible", "error"]
+    },
+    "solver": {
+      "type": "string",
+      "enum": ["greedy", "cpsat"]
+    },
+    "runtimeMs": { "type": "integer", "minimum": 0 }
+  }
+}
