@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import {
+  Platform,
   Text as RNText,
   type StyleProp,
   type TextProps as RNTextProps,
@@ -51,7 +52,9 @@ export function Text({
   return (
     <RNText
       maxFontSizeMultiplier={maxFontSizeMultiplier ?? getMaxFontSizeMultiplier(variant)}
-      android_hyphenationFrequency={variant === "bodyMd" ? "normal" : "none"}
+      android_hyphenationFrequency={
+        Platform.OS === "android" ? (variant === "bodyMd" ? "normal" : "none") : undefined
+      }
       style={[
         baseStyle,
         { color: TONE_COLORS[tone] },

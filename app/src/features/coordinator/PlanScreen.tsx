@@ -232,20 +232,37 @@ export function PlanScreen(): ReactElement {
           ) : null}
 
           {!isPlanSnapshotStale || !plan ? (
-            <ButtonPrimary
-              testID={TEST_IDS.planGenerateBtn}
-              label={
-                !isOnline
-                  ? "OFFLINE · CANNOT GENERATE"
-                  : generateMutation.isPending
-                    ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
-                    : "GENERATE PLAN"
-              }
-              icon="routing-2"
-              disabled={!isOnline || generateMutation.isPending}
-              loading={generateMutation.isPending}
-              onPress={handleGenerate}
-            />
+            plan && plan.assignments.length > 0 ? (
+              <ButtonSecondary
+                testID={TEST_IDS.planGenerateBtn}
+                label={
+                  !isOnline
+                    ? "OFFLINE · CANNOT GENERATE"
+                    : generateMutation.isPending
+                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
+                      : "RE-GENERATE PLAN"
+                }
+                icon="routing-2"
+                disabled={!isOnline || generateMutation.isPending}
+                loading={generateMutation.isPending}
+                onPress={handleGenerate}
+              />
+            ) : (
+              <ButtonPrimary
+                testID={TEST_IDS.planGenerateBtn}
+                label={
+                  !isOnline
+                    ? "OFFLINE · CANNOT GENERATE"
+                    : generateMutation.isPending
+                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
+                      : "GENERATE PLAN"
+                }
+                icon="routing-2"
+                disabled={!isOnline || generateMutation.isPending}
+                loading={generateMutation.isPending}
+                onPress={handleGenerate}
+              />
+            )
           ) : (
             <View style={styles.staleButtons}>
               <ButtonSecondary
