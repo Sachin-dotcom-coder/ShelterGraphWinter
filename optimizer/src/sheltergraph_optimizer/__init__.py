@@ -3,9 +3,11 @@
 from sheltergraph_optimizer.models import (
     ApiError,
     Assignment,
+    AssignmentExplanation,
     AssignmentStage,
     CostBreakdown,
     Plan,
+    RejectedCandidate,
     Request,
     RequestStatus,
     Shelter,
@@ -25,9 +27,11 @@ from sheltergraph_optimizer.models import (
 __all__ = [
     "ApiError",
     "Assignment",
+    "AssignmentExplanation",
     "AssignmentStage",
     "CostBreakdown",
     "Plan",
+    "RejectedCandidate",
     "Request",
     "RequestStatus",
     "Shelter",

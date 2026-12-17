@@ -29,6 +29,7 @@ from sheltergraph_optimizer.models import (
     UnassignedItem,
     UnassignedReason,
 )
+from sheltergraph_optimizer.validate import validate_plan
 
 _ELIGIBLE_STATUSES = frozenset({RequestStatus.REQUESTED, RequestStatus.PLANNED})
 _LIVE_STAGES = frozenset(
@@ -180,7 +181,7 @@ def solve_greedy(snapshot: Snapshot) -> Plan:
             )
         )
 
-    return Plan(
+    plan = Plan(
         id=f"plan-greedy-v{snapshot.snapshotVersion}",
         snapshotVersion=snapshot.snapshotVersion,
         assignments=assignments,
@@ -194,3 +195,7 @@ def solve_greedy(snapshot: Snapshot) -> Plan:
         solver=SolverType.GREEDY,
         runtimeMs=int((time.perf_counter() - started) * 1000),
     )
+    errors = validate_plan(snapshot, plan)
+    if errors:
+        raise RuntimeError("greedy produced an invalid plan: " + "; ".join(errors))
+    return plan
