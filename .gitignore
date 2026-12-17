@@ -18,6 +18,7 @@ coverage/
 
 # Node / Frontend
 node_modules/
+*.tsbuildinfo
 frontend/dist/
 frontend/coverage/
 frontend/playwright-report/

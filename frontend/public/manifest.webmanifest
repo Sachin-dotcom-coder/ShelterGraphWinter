@@ -1,0 +1,9 @@
+{
+  "name": "ShelterGraph Cold-Wave Operations Console",
+  "short_name": "ShelterGraph",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "description": "Cold-wave shelter placement, dispatch, and responder coordination console."
+}
