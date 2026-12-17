@@ -144,6 +144,15 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_membership.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
       Events:
         GetMembership:
           Type: HttpApi
@@ -165,6 +174,9 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_state.handler
+      Environment:
+        Variables:
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
       Events:
         GetState:
           Type: HttpApi
@@ -173,6 +185,11 @@ Resources:
             Path: /state
             Method: GET
       Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt WorkspaceStateTable.Arn
         - DynamoDBReadPolicy:
             TableName: !Ref SheltersTable
         - DynamoDBReadPolicy:
@@ -455,8 +472,86 @@ Resources:
         - Key: OptimisticLockAttribute
           Value: version
 
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-users"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  PrivatePickupTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-private-pickups"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
+        - AttributeName: requestId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspaceId
+          KeyType: HASH
+        - AttributeName: requestId
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  WorkspaceStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-workspace-state"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspaceId
+          KeyType: HASH
+
+  ReceiptsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-receipts"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
+        - AttributeName: actorKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspaceId
+          KeyType: HASH
+        - AttributeName: actorKey
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-events"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspaceId
+          AttributeType: S
+        - AttributeName: eventKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspaceId
+          KeyType: HASH
+        - AttributeName: eventKey
+          KeyType: RANGE
+
   # ---------------------------------------------------------------------------
-  # S3 Bucket for scenario snapshots, audit artifacts, and benchmark outputs
+  # S3 bucket for sanitized scenarios and benchmark outputs
   # ---------------------------------------------------------------------------
   ArtifactsBucket:
     Type: AWS::S3::Bucket
