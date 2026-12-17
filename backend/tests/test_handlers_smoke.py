@@ -8,7 +8,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from sheltergraph_backend.handlers.approve_plan import handler as approve_plan_handler
 from sheltergraph_backend.handlers.close_shelter import handler as close_shelter_handler
 from sheltergraph_backend.handlers.create_plan import handler as create_plan_handler
 from sheltergraph_backend.handlers.update_assignment import handler as update_assignment_handler
@@ -26,7 +25,6 @@ HandlerFn = Callable[[dict[str, Any], Any], dict[str, Any]]
     "handler_fn",
     [
         create_plan_handler,
-        approve_plan_handler,
         update_assignment_handler,
         close_shelter_handler,
     ],
@@ -59,9 +57,3 @@ def test_mock_plans_returns_the_synthetic_proposal() -> None:
     assert proposal["routeSources"] == ["synthetic_fixture"]
     assert proposal["status"] == "PROPOSED"
     assert all(candidate["teamId"] for candidate in proposal["assignments"])
-
-
-@pytest.mark.skip(reason="TODO(Shresth): implement DynamoDB conditional writes and approval flow")
-def test_concurrent_plan_approval_conflict() -> None:
-    """Stub: concurrent approvals on the same snapshot must never oversell beds."""
-    raise NotImplementedError

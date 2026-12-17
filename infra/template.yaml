@@ -29,13 +29,18 @@ Parameters:
     Default: demo-public
     AllowedPattern: "demo-[a-z0-9-]{1,48}"
     Description: Synthetic workspace whose shelter availability is public.
+  EnableOptimizer:
+    Type: String
+    Default: "false"
+    AllowedValues: ["false", "true"]
+    Description: Enable the optimizer after its image has been packaged in ECR.
 
 Conditions:
   OperationalRoutesEnabled: !Equals [!Ref EnableOperationalRoutes, "true"]
+  OptimizerEnabled: !Equals [!Ref EnableOptimizer, "true"]
 
 Globals:
   Function:
-    Runtime: python3.12
     Timeout: 15
     MemorySize: 512
     Architectures:
@@ -127,6 +132,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.health.handler
+      Runtime: python3.12
       Events:
         Health:
           Type: HttpApi
@@ -149,6 +155,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_shelters.handler
+      Runtime: python3.12
       Environment:
         Variables:
           PUBLIC_WORKSPACE_ID: !Ref PublicWorkspaceId
@@ -183,6 +190,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_membership.handler
+      Runtime: python3.12
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTable
@@ -212,6 +220,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_state.handler
+      Runtime: python3.12
       Environment:
         Variables:
           WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
@@ -252,6 +261,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_request.handler
+      Runtime: python3.12
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTable
@@ -300,6 +310,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_request.handler
+      Runtime: python3.12
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTable
@@ -332,6 +343,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.verify_request.handler
+      Runtime: python3.12
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTable
@@ -378,6 +390,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_plan.handler
+      Runtime: python3.12
       Timeout: 30
       MemorySize: 1024
       Events:
@@ -401,6 +414,25 @@ Resources:
         - S3WritePolicy:
             BucketName: !Ref ArtifactsBucket
 
+  OptimizerFunction:
+    Type: AWS::Serverless::Function
+    Condition: OptimizerEnabled
+    Metadata:
+      DockerContext: ..
+      Dockerfile: backend/optimizer_lambda/Dockerfile
+      DockerTag: python312
+    Properties:
+      PackageType: Image
+      Timeout: 8
+      MemorySize: 1024
+
+  OptimizerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: OptimizerEnabled
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${OptimizerFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
   CreatePlanLogGroup:
     Type: AWS::Logs::LogGroup
     Condition: OperationalRoutesEnabled
@@ -410,10 +442,16 @@ Resources:
 
   ApprovePlanFunction:
     Type: AWS::Serverless::Function
-    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.approve_plan.handler
+      Runtime: python3.12
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
       Events:
         ApprovePlan:
           Type: HttpApi
@@ -422,6 +460,22 @@ Resources:
             Path: /plans/{id}/approve
             Method: POST
       Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt EventsTable.Arn
         - DynamoDBCrudPolicy:
             TableName: !Ref SheltersTable
         - DynamoDBCrudPolicy:
@@ -435,7 +489,6 @@ Resources:
 
   ApprovePlanLogGroup:
     Type: AWS::Logs::LogGroup
-    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${ApprovePlanFunction}"
       RetentionInDays: !Ref LogRetentionDays
@@ -446,6 +499,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.update_assignment.handler
+      Runtime: python3.12
       Events:
         UpdateAssignment:
           Type: HttpApi
@@ -476,6 +530,7 @@ Resources:
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.close_shelter.handler
+      Runtime: python3.12
       Timeout: 30
       MemorySize: 1024
       Events:
