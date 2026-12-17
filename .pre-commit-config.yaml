@@ -26,3 +26,21 @@ repos:
         language: system
         files: ^app/
         pass_filenames: false
+      - id: app-lint
+        name: app eslint
+        entry: npm --prefix app run lint
+        language: system
+        files: ^app/
+        pass_filenames: false
+      - id: app-typecheck
+        name: app typecheck
+        entry: npm --prefix app run typecheck
+        language: system
+        files: ^app/
+        pass_filenames: false
+      - id: app-tokens-check
+        name: design tokens up to date
+        entry: npm --prefix app run tokens:check
+        language: system
+        files: ^(design\.md|app/src/theme/tokens\.generated\.ts)$
+        pass_filenames: false

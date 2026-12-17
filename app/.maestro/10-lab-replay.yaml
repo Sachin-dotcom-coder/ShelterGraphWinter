@@ -1,0 +1,15 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn: "COORDINATOR"
+- tapOn: "OPEN COORDINATOR WORKSPACE"
+- tapOn:
+    id: "tab-plan"
+- tapOn: "OPEN LAB"
+- assertVisible:
+    id: "simulation-persistent-banner"
+- assertVisible:
+    id: "lab-comparison-table"
+- tapOn: "STEP"
+- tapOn: "RESET"
+- tapOn: "BRANCH"

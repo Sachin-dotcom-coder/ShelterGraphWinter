@@ -1,0 +1,23 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn: "OPEN COMMUNITY WORKSPACE"
+- assertVisible:
+    id: "community-disclaimer-banner"
+- assertVisible:
+    id: "community-hero-beds"
+- tapOn:
+    id: "community-request-assistance-btn"
+- tapOn:
+    id: "location-manual-pin-btn"
+- tapOn:
+    id: "location-consent-checkbox"
+- tapOn:
+    id: "location-confirm-btn"
+- tapOn:
+    id: "request-group-plus"
+- tapOn:
+    id: "request-continue-btn"
+- tapOn:
+    id: "review-submit-btn"
+- assertVisible: "PENDING VERIFICATION"

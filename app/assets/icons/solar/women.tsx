@@ -1,0 +1,21 @@
+// AUTO-GENERATED from @iconify-json/solar — DO NOT EDIT MANUALLY.
+import type { ReactElement } from "react";
+import { G, Path, Svg } from "react-native-svg";
+
+export interface SolarIconSvgProps {
+  size: number;
+  color: string;
+  variant: "linear" | "bold";
+}
+
+export function SolarWomenIcon({ size, color, variant }: SolarIconSvgProps): ReactElement {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {variant === "bold" ? (
+        <G><Path fill={color} d="M12.7497 15.9603C16.2632 15.5862 19 12.6127 19 9C19 5.13401 15.866 2 12 2C8.13401 2 5 5.13401 5 9C5 12.6125 7.73654 15.5859 11.2497 15.9603V17.75H9.5C9.08579 17.75 8.75 18.0858 8.75 18.5C8.75 18.9142 9.08579 19.25 9.5 19.25H11.2498L11.25 22.0001C11.25 22.4143 11.5858 22.75 12.0001 22.75C12.4143 22.75 12.75 22.4142 12.75 21.9999L12.7498 19.25H14.5C14.9142 19.25 15.25 18.9142 15.25 18.5C15.25 18.0858 14.9142 17.75 14.5 17.75H12.7497V15.9603Z" /></G>
+      ) : (
+        <G><G fill="none" stroke={color} strokeLinecap="round" strokeWidth={1.5}><Path strokeLinejoin="round" d="M11.9997 16V18.5M11.9997 18.5H9.5M11.9997 18.5H14.5M11.9997 18.5L12 22" /><Path d="M19 9C19 12.866 15.866 16 12 16C8.13401 16 5 12.866 5 9C5 5.13401 8.13401 2 12 2C15.866 2 19 5.13401 19 9Z" /></G></G>
+      )}
+    </Svg>
+  );
+}

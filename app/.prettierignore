@@ -4,3 +4,5 @@ web-build/
 android/
 ios/
 src/api/types.ts
+src/theme/tokens.generated.ts
+assets/icons/solar/

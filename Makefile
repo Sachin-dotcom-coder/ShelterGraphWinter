@@ -1,4 +1,4 @@
-.PHONY: setup check test lint dev bench
+.PHONY: setup check test lint dev bench app-install app-start app-android app-lint app-typecheck app-test app-e2e tokens icons
 
 setup:
 	./scripts/setup.sh
@@ -23,3 +23,30 @@ dev:
 
 bench:
 	.venv/bin/python optimizer/benchmarks/run.py --seed 42 --n-scenarios 100
+
+app-install:
+	npm --prefix app ci
+
+app-start:
+	npm --prefix app run start
+
+app-android:
+	npm --prefix app run android
+
+app-lint:
+	npm --prefix app run lint
+
+app-typecheck:
+	npm --prefix app run typecheck
+
+app-test:
+	npm --prefix app run test
+
+app-e2e:
+	maestro test app/.maestro
+
+tokens:
+	node app/scripts/gen-tokens.ts
+
+icons:
+	node app/scripts/gen-icons.ts

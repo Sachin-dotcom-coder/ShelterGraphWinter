@@ -4,9 +4,9 @@
 
 ## Overview
 ShelterGraph helps municipal coordinators and NGOs match outreach requests to night shelters and rescue teams during cold waves:
-1. Coordinators view incoming outreach requests, shelter occupancy, and team locations in the mobile app.
-2. An optimization engine (`sheltergraph_optimizer`, OR-Tools CP-SAT) proposes feasible placements and team dispatches without splitting family groups.
-3. Humans approve plans (backed by optimistic-locking DynamoDB transactions), responders update pickup/admission stages on mobile, and sudden shelter closures trigger replanning of uncommitted assignments.
+1. **Community** users browse nearby shelter availability, confirm location with explicit consent, submit assistance requests or coarse community reports, and track truthful lifecycle status.
+2. **Coordinators** triage the verification queue, inspect coarse/consented locations, run the optimization engine (`sheltergraph_optimizer`, OR-Tools CP-SAT or Greedy baseline) with solver-backed explanations, approve capacity atomically, resolve `409` stale plans, handle sudden shelter closures, and replay scenarios in the isolated **Resilience Lab**.
+3. **Responders** view assigned pickups (protected with `FLAG_SECURE`), transition `RESERVED → PICKED_UP → ADMITTED` with confirmations, and share foreground location only on explicit opt-in.
 
 ## Quickstart
 ```bash
@@ -15,27 +15,61 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1   # macOS/Linux: ./sc
 powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./scripts/dev.sh
 ```
 
+## Mobile App Setup (`app/`)
+1. Install pinned dependencies:
+   ```bash
+   cd app
+   npm ci
+   ```
+2. Regenerate design tokens from `design.md` or Solar SVG icons if modified:
+   ```bash
+   node app/scripts/gen-tokens.ts
+   node app/scripts/gen-icons.ts
+   ```
+3. Configure `app/.env.local` (see `app/.env.example`):
+   - `EXPO_PUBLIC_USE_MOCKS=true` (run offline with deterministic fixtures & Dev Panel scenario switcher)
+   - `EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:8000` (local mock API / deployed API Gateway URL)
+   - `EXPO_PUBLIC_MAP_PROVIDER=google`
+   - `EXPO_PUBLIC_DEFAULT_REGION=28.6448,77.2167,0.08,0.08`
+4. Run checks & tests:
+   ```bash
+   cd app
+   npm run lint
+   npm run format:check
+   npm run typecheck
+   npm run test
+   ```
+5. Run on Android device (`docs/setup-android.md`):
+   ```bash
+   cd app
+   npx expo run:android --device
+   ```
+   Open `/dev/panel` (or deep-link `sheltergraph://dev/scenario?name=stale-plan`) to switch roles or inject `409`, `429`, `503`, `timeout`, `offline`, and `gps-denied` states.
+
 ## Team Ownership
 | Subsystem | Path | Owner | Stack |
 |---|---|---|---|
 | Optimization engine & benchmarks | `optimizer/` | Sachin | Python 3.12, Pydantic v2, OR-Tools CP-SAT, pytest |
 | API handlers & state consistency | `backend/` | Shresth | Python 3.12, boto3, AWS Lambda |
 | Cloud infrastructure | `infra/` | Shresth | AWS SAM (`ap-south-1` Mumbai), DynamoDB, S3, CloudWatch |
-| Mobile coordinator & responder app | `app/` | Vishal | React Native, Expo, TypeScript, Vitest |
+| Mobile community, coordinator & responder app | `app/` | Vishal | React Native, Expo, TypeScript, TanStack Query, Zustand, Vitest |
 | Shared API & fixture contracts | `contracts/` | All three | OpenAPI 3.0, JSON Schema, synthetic fixtures |
 
 ## Repository Docs
 - [Architecture](docs/architecture.md)
 - [88-Hour Timeline](docs/timeline.md)
-- [Contributing Guide](CONTRIBUTING.md)
-- [Infrastructure & Teardown](infra/README.md)
+- [Design System](design.md) & [Task Plan](tasks.md)
+- [Android Device Setup](docs/setup-android.md) & [Device Matrix](docs/device-matrix.md)
+- [ADRs](docs/adr/ADR-001-map-library.md) (`ADR-001` through `ADR-005`)
+- [Contract Gaps & Fallbacks](docs/contract-gaps.md)
+- [Accessibility & Contrast Audit](docs/a11y-audit.md)
+- [Manual Regression Sheet](docs/manual-regression.md)
+- [Demo Script](docs/demo-script.md) & [Interview Notes](docs/interview-notes.md)
+- [AI-Tool Disclosure](docs/ai-disclosure.md)
 
-## AI-Tool Disclosure
-- Initial repository scaffolding, tooling configuration, and contract boilerplate were generated with an AI coding assistant and reviewed by the team.
-- TODO(Team): Document specific AI tools used during implementation, prompt/review practices, and human verification before final submission.
-
-## Limitations & Safety Notice
+## Known Limitations & Safety Notice
 - **Prototype only:** Designed for hackathon demonstration with synthetic or authorized public shelter data; not an operational emergency dispatch service.
 - **Human-in-the-loop:** Optimizer outputs are proposals only; human coordinators must approve reservations before dispatch.
-- **Coarse location & fallback routing:** Request coordinates are coarse; when live routing is unavailable, straight-line distance estimates are explicitly labeled `distance_fallback`.
-- **Sequential decomposition:** Placement and team dispatch are decomposed in two stages in the MVP and may not achieve the joint global optimum.
+- **Coarse location & fallback routing:** Community report coordinates are snapped to coarse cells; straight-line distance fallback estimates are explicitly labeled `ESTIMATE`.
+- **Contract fallbacks:** Deferred endpoints (`GET /requests/mine`, `POST /simulation/runs`, `REPORT PROBLEM`, responder availability toggle) follow documented fallbacks in `docs/contract-gaps.md`.
+- **Attribution:** Map basemap tiles include Google / synthetic overlay attribution in the map footer.

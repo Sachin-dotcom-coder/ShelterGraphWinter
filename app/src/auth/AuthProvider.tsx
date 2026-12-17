@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { Platform } from "react-native";
 import { environment } from "../config/environment";
 import { createSession, requestTokens } from "./session";
 
@@ -33,9 +34,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       createSession(
         {
-          read: () => SecureStore.getItemAsync(refreshKey),
-          save: (token) => SecureStore.setItemAsync(refreshKey, token),
-          clear: () => SecureStore.deleteItemAsync(refreshKey),
+          read: async () =>
+            Platform.OS === "web"
+              ? (globalThis.localStorage?.getItem(refreshKey) ?? null)
+              : SecureStore.getItemAsync(refreshKey),
+          save: async (token) => {
+            if (Platform.OS === "web") {
+              globalThis.localStorage?.setItem(refreshKey, token);
+              return;
+            }
+            await SecureStore.setItemAsync(refreshKey, token);
+          },
+          clear: async () => {
+            if (Platform.OS === "web") {
+              globalThis.localStorage?.removeItem(refreshKey);
+              return;
+            }
+            await SecureStore.deleteItemAsync(refreshKey);
+          },
         },
         (refreshToken) =>
           requestTokens(discovery.tokenEndpoint, {

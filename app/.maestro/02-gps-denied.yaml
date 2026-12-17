@@ -1,0 +1,15 @@
+appId: com.crunchhack.sheltergraph
+---
+- openLink: "sheltergraph://dev/scenario?name=gps-denied"
+- launchApp
+- tapOn: "OPEN COMMUNITY WORKSPACE"
+- tapOn:
+    id: "community-request-assistance-btn"
+- assertVisible: "DROP A PIN MANUALLY"
+- tapOn:
+    id: "location-manual-pin-btn"
+- tapOn:
+    id: "location-consent-checkbox"
+- tapOn:
+    id: "location-confirm-btn"
+- assertVisible: "REQUEST SHELTER ASSISTANCE"

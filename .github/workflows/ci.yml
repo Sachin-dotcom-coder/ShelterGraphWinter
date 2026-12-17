@@ -52,6 +52,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Design tokens sync check
+        run: npm run tokens:check
+
       - name: ESLint
         run: npm run lint
 
