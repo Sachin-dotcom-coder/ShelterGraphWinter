@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { MembershipProvider, useMembership } from "../auth/MembershipProvider";
+import { OperationalQueryProvider } from "../query/OperationalQueryProvider";
 
 function Routes() {
   const { membership } = useMembership();
@@ -26,7 +27,9 @@ function MembershipRoutes() {
   // Keep the navigator mounted through startup. Drop membership on sign-out.
   return (
     <MembershipProvider key={status} enabled={status === "signed-in"}>
-      <Routes />
+      <OperationalQueryProvider>
+        <Routes />
+      </OperationalQueryProvider>
     </MembershipProvider>
   );
 }
