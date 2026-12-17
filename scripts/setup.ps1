@@ -13,21 +13,17 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 }
 Write-Host "  [ok] $(git --version)"
 
-# 2. Node 20+
+# 2. Node 24 (24.3.0 minimum for the locked mobile dependencies)
+$PinnedNodeVersion = (Get-Content -LiteralPath (Join-Path $RepoRoot '.nvmrc') -Raw).Trim()
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-    Write-Host "ERROR: Node.js 20+ is not installed or not on PATH." -ForegroundColor Red
-    Write-Host "Fix: Install Node 20 LTS from https://nodejs.org/ or via nvm-windows ('nvm install 20')." -ForegroundColor Yellow
+    Write-Host "ERROR: Node.js is not installed or not on PATH." -ForegroundColor Red
+    Write-Host "Fix: Install Node $PinnedNodeVersion from https://nodejs.org/ or run 'nvm install $PinnedNodeVersion' and 'nvm use $PinnedNodeVersion'." -ForegroundColor Yellow
     exit 1
 }
-$nodeVersionRaw = (node -v).Trim()
-if ($nodeVersionRaw -match '^v(\d+)\.') {
-    $nodeMajor = [int]$Matches[1]
-} else {
-    $nodeMajor = 0
-}
-if ($nodeMajor -lt 20) {
-    Write-Host "ERROR: Node.js $nodeVersionRaw found, but Node 20+ is required." -ForegroundColor Red
-    Write-Host "Fix: Upgrade to Node 20 LTS (https://nodejs.org/ or 'nvm install 20 && nvm use 20')." -ForegroundColor Yellow
+$nodeVersionRaw = node --version
+if ($LASTEXITCODE -ne 0 -or $nodeVersionRaw -notmatch '^v24\.([0-9]+)\.[0-9]+$' -or [int]$Matches[1] -lt 3) {
+    Write-Host "ERROR: Node.js $nodeVersionRaw found, but a stable Node 24 release (24.3.0 or newer in 24.x) is required." -ForegroundColor Red
+    Write-Host "Fix: Install Node $PinnedNodeVersion from https://nodejs.org/ or run 'nvm install $PinnedNodeVersion' and 'nvm use $PinnedNodeVersion'." -ForegroundColor Yellow
     exit 1
 }
 Write-Host "  [ok] node $nodeVersionRaw / npm $(npm -v)"

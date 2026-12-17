@@ -13,19 +13,19 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 echo "  [ok] $(git --version)"
 
-# 2. Node 20+
+# 2. Node 24 (24.3.0 minimum for the locked mobile dependencies)
 if ! command -v node >/dev/null 2>&1; then
-  echo "ERROR: Node.js 20+ is not installed." >&2
-  echo "Fix: Install Node 20 LTS via nvm ('nvm install 20') or https://nodejs.org/" >&2
+  echo "ERROR: Node.js is not installed or not on PATH." >&2
+  echo "Fix: Run 'nvm install' and 'nvm use' from the repo root, or install the version in .nvmrc." >&2
   exit 1
 fi
-NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
-if [ "$NODE_MAJOR" -lt 20 ]; then
-  echo "ERROR: Node.js $(node -v) found, but Node 20+ is required." >&2
-  echo "Fix: Upgrade to Node 20 LTS ('nvm install 20 && nvm use 20')." >&2
+NODE_VERSION="$(node --version)"
+if [[ ! "$NODE_VERSION" =~ ^v24\.([0-9]+)\.[0-9]+$ ]] || (( 10#${BASH_REMATCH[1]} < 3 )); then
+  echo "ERROR: Node.js $NODE_VERSION found, but a stable Node 24 release (24.3.0 or newer in 24.x) is required." >&2
+  echo "Fix: Run 'nvm install' and 'nvm use' from the repo root, or install the version in .nvmrc." >&2
   exit 1
 fi
-echo "  [ok] node $(node -v) / npm $(npm -v)"
+echo "  [ok] node $NODE_VERSION / npm $(npm -v)"
 
 # 3. Python 3.12
 PYTHON_BIN=""
