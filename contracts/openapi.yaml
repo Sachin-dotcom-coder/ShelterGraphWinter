@@ -223,6 +223,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanningProposal"
+        "202":
+          description: Background planning job accepted when enabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanningJobAccepted"
         "400":
           $ref: "#/components/responses/CommunityErrorResponse"
         "401":
@@ -233,6 +239,30 @@ paths:
           $ref: "#/components/responses/CommunityErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplementedResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
+  /jobs/{id}:
+    get:
+      operationId: getPlanningJob
+      summary: Read a background job submitted by the current coordinator
+      security:
+        - AccessToken: []
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: Current job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanningJob"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "404":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "503":
           $ref: "#/components/responses/CommunityErrorResponse"
 
@@ -1033,11 +1063,46 @@ components:
       type: object
       additionalProperties: false
       properties:
+        execution:
+          type: string
+          enum: [SYNC, ASYNC]
+          description: Defaults to synchronous execution when omitted.
         solver:
           $ref: "#/components/schemas/SolverType"
         expectedSnapshotVersion:
           type: integer
           minimum: 0
+
+    PlanningJobAccepted:
+      type: object
+      additionalProperties: false
+      required: [jobId, status]
+      properties:
+        jobId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [QUEUED]
+
+    PlanningJob:
+      type: object
+      additionalProperties: false
+      required: [jobId, status, snapshotVersion]
+      properties:
+        jobId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [QUEUED, RUNNING, SUCCEEDED, STALE, FAILED]
+        snapshotVersion:
+          type: integer
+          minimum: 0
+        plan:
+          $ref: "#/components/schemas/PlanningProposal"
+        errorCode:
+          type: string
 
     ApprovePlanInput:
       type: object

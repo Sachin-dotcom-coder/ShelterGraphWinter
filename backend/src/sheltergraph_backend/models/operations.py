@@ -12,6 +12,7 @@ Revision = Annotated[int, Field(strict=True, ge=0)]
 
 class CreatePlanInput(StrictInput):
     solver: Literal["greedy", "cpsat"] = "cpsat"
+    execution: Literal["SYNC", "ASYNC"] = "SYNC"
     expectedSnapshotVersion: Revision | None = None
 
 
