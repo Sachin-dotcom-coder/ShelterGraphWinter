@@ -71,6 +71,7 @@ describe("apiClient", () => {
         "Idempotency-Key": "operation-1",
       },
       body: JSON.stringify(body),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -101,6 +102,36 @@ describe("apiClient", () => {
         "Idempotency-Key": "approval-1",
       },
       body: JSON.stringify(body),
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("reuses the same operation key after a 401 refresh", async () => {
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ id: "plan-1" }));
+    const tokenProvider = vi.fn().mockResolvedValue("fresh-token");
+    const client = createApiClient("https://api.example", mockFetch, { tokenProvider });
+    await client.createPlan({}, { accessToken: "old-token", idempotencyKey: "operation" });
+    expect(tokenProvider).toHaveBeenCalledExactlyOnceWith(true);
+    expect(mockFetch.mock.calls[1][1]?.headers).toMatchObject({
+      Authorization: "Bearer fresh-token",
+      "Idempotency-Key": "operation",
+    });
+  });
+
+  it("reports a retryable network timeout without claiming success", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(
+      (_url, options) =>
+        new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+    const client = createApiClient("https://api.example", mockFetch, { timeoutMs: 5 });
+    await expect(client.getState()).rejects.toMatchObject({
+      status: 0,
+      message: "The request timed out.",
     });
   });
 });

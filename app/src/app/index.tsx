@@ -2,9 +2,13 @@ import { useState } from "react";
 import { Link } from "expo-router";
 import { Button, Text, View } from "react-native";
 import { useAuth } from "../auth/AuthProvider";
+import { useMembership } from "../auth/MembershipProvider";
+import { roleHome } from "../auth/roleRouting";
 
 export default function WelcomeScreen() {
   const auth = useAuth();
+  const { membership, unavailable } = useMembership();
+  const home = roleHome(membership?.role);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -41,6 +45,8 @@ export default function WelcomeScreen() {
         />
       )}
       {error ? <Text accessibilityRole="alert">{error}</Text> : null}
+      {auth.status === "signed-in" && unavailable && <Text>No active workspace access.</Text>}
+      {home && <Link href={home}>Open your workspace</Link>}
       <Link href="/demo">Open the synthetic demo</Link>
     </View>
   );
