@@ -8,7 +8,22 @@
       "shelterId": "sh-kashmere-gate",
       "teamId": "team-north-1",
       "stage": "proposed",
-      "version": 1
+      "version": 1,
+      "explanation": {
+        "travelMinutes": 9,
+        "freeBedsBefore": 10,
+        "urgency": 4,
+        "rejected": [
+          {
+            "shelterId": "sh-sarai-kale-khan",
+            "reason": "no_compatible_shelter"
+          },
+          {
+            "shelterId": "sh-anand-vihar",
+            "reason": "no_compatible_shelter"
+          }
+        ]
+      }
     },
     {
       "id": "asg-2",
@@ -16,7 +31,22 @@
       "shelterId": "sh-sarai-kale-khan",
       "teamId": "team-south-1",
       "stage": "proposed",
-      "version": 1
+      "version": 1,
+      "explanation": {
+        "travelMinutes": 8,
+        "freeBedsBefore": 8,
+        "urgency": 5,
+        "rejected": [
+          {
+            "shelterId": "sh-kashmere-gate",
+            "reason": "no_compatible_shelter"
+          },
+          {
+            "shelterId": "sh-anand-vihar",
+            "reason": "no_compatible_shelter"
+          }
+        ]
+      }
     },
     {
       "id": "asg-3",
@@ -24,7 +54,18 @@
       "shelterId": "sh-kashmere-gate",
       "teamId": null,
       "stage": "proposed",
-      "version": 1
+      "version": 1,
+      "explanation": {
+        "travelMinutes": 21,
+        "freeBedsBefore": 7,
+        "urgency": 2,
+        "rejected": [
+          {
+            "shelterId": "sh-anand-vihar",
+            "reason": "no_compatible_shelter"
+          }
+        ]
+      }
     }
   ],
   "unassigned": [],

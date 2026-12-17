@@ -8,7 +8,13 @@
       "shelterId": "shelter-B",
       "teamId": "team-1",
       "stage": "proposed",
-      "version": 1
+      "version": 1,
+      "explanation": {
+        "travelMinutes": 15,
+        "freeBedsBefore": 2,
+        "urgency": 5,
+        "rejected": []
+      }
     },
     {
       "id": "asg-opt-2",
@@ -16,7 +22,18 @@
       "shelterId": "shelter-A",
       "teamId": null,
       "stage": "proposed",
-      "version": 1
+      "version": 1,
+      "explanation": {
+        "travelMinutes": 10,
+        "freeBedsBefore": 2,
+        "urgency": 4,
+        "rejected": [
+          {
+            "shelterId": "shelter-B",
+            "reason": "no_compatible_shelter"
+          }
+        ]
+      }
     }
   ],
   "unassigned": [],

@@ -181,6 +181,21 @@ export interface components {
             teamId: string | null;
             stage: components["schemas"]["AssignmentStage"];
             version: number;
+            explanation?: components["schemas"]["AssignmentExplanation"];
+        };
+        RejectedCandidate: {
+            shelterId: string;
+            reason: components["schemas"]["UnassignedReason"];
+        };
+        /** @description Solver-backed reasons for an assignment, rendered by the explainability panel. */
+        AssignmentExplanation: {
+            /** @description Travel minutes from the request to the chosen shelter. */
+            travelMinutes: number;
+            /** @description Free beds at the chosen shelter when this assignment was decided. */
+            freeBedsBefore: number;
+            urgency: number;
+            /** @description Shelters considered and disqualified, with the reason for each. */
+            rejected: components["schemas"]["RejectedCandidate"][];
         };
         Snapshot: {
             snapshotVersion: number;

@@ -372,6 +372,42 @@ components:
         version:
           type: integer
           minimum: 1
+        explanation:
+          $ref: "#/components/schemas/AssignmentExplanation"
+
+    RejectedCandidate:
+      type: object
+      additionalProperties: false
+      required: [shelterId, reason]
+      properties:
+        shelterId:
+          type: string
+        reason:
+          $ref: "#/components/schemas/UnassignedReason"
+
+    AssignmentExplanation:
+      type: object
+      description: Solver-backed reasons for an assignment, rendered by the explainability panel.
+      additionalProperties: false
+      required: [travelMinutes, freeBedsBefore, urgency, rejected]
+      properties:
+        travelMinutes:
+          type: integer
+          minimum: 0
+          description: Travel minutes from the request to the chosen shelter.
+        freeBedsBefore:
+          type: integer
+          minimum: 0
+          description: Free beds at the chosen shelter when this assignment was decided.
+        urgency:
+          type: integer
+          minimum: 1
+          maximum: 5
+        rejected:
+          type: array
+          description: Shelters considered and disqualified, with the reason for each.
+          items:
+            $ref: "#/components/schemas/RejectedCandidate"
 
     Snapshot:
       type: object
