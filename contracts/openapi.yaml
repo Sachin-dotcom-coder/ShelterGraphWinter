@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ShelterGraph API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Cold-wave operations console API contract.
     Single source of truth for backend handlers, optimizer inputs/outputs, and app types.
@@ -15,6 +15,58 @@ servers:
         default: example-api-id
 
 paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check API liveness
+      responses:
+        "200":
+          description: Health handler responded
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+
+  /shelters:
+    get:
+      operationId: listShelters
+      summary: List public shelters in the configured demo workspace
+      responses:
+        "200":
+          description: Public shelter availability
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicShelter"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
+  /me:
+    get:
+      operationId: getMembership
+      summary: Get the caller's server-resolved workspace and role
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Active membership
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Membership"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
   /state:
     get:
       operationId: getState
@@ -34,7 +86,16 @@ paths:
   /requests:
     post:
       operationId: createRequest
-      summary: Submit a new outreach request
+      summary: Submit a request for coordinator verification
+      description: |
+        Requires an active community membership. The server assigns the ID, workspace,
+        owner, and PENDING_VERIFICATION status. Reduce coarseCoordinates to the
+        configured precision before storing them. Store consented exact pickup data
+        separately and omit it from the response.
+      security:
+        - AccessToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -43,15 +104,91 @@ paths:
               $ref: "#/components/schemas/CreateRequestInput"
       responses:
         "201":
-          description: Request created
+          description: Request created in PENDING_VERIFICATION
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Request"
+                $ref: "#/components/schemas/CommunityRequest"
         "400":
-          $ref: "#/components/responses/ErrorResponse"
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "409":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "429":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "501":
           $ref: "#/components/responses/NotImplementedResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
+  /requests/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getRequest
+      summary: Read a request through the owner or authorized staff projection
+      description: Return 404 for resources outside the caller's authorized workspace or ownership scope.
+      security:
+        - AccessToken: []
+      responses:
+        "200":
+          description: Request status without private pickup coordinates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityRequest"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "404":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
+  /requests/{id}/verify:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: verifyRequest
+      summary: Verify a pending request and assign urgency
+      description: Requires a coordinator in the request's workspace.
+      security:
+        - AccessToken: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyRequestInput"
+      responses:
+        "200":
+          description: Request verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityRequest"
+        "400":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "404":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "409":
+          description: Stale version, invalid state transition, or idempotency key reused for different input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityError"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
 
   /plans:
     post:
@@ -166,7 +303,38 @@ paths:
           $ref: "#/components/responses/NotImplementedResponse"
 
 components:
+  securitySchemes:
+    AccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token. Role and workspace come from server-side membership.
+
+  parameters:
+    RequestId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Reuse for retries of the same operation. A different payload with the same key returns 409.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+
   responses:
+    CommunityErrorResponse:
+      description: Structured application error. Gateway-generated errors can use a different body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/CommunityError"
     ErrorResponse:
       description: Structured error response
       content:
@@ -521,28 +689,204 @@ components:
           nullable: true
           additionalProperties: true
 
-    CreateRequestInput:
+    Coordinates:
       type: object
       additionalProperties: false
-      required: [lat, lng, groupSize, requirements, urgency]
+      required: [lat, lng]
       properties:
         lat:
           type: number
-          format: double
+          minimum: -90
+          maximum: 90
         lng:
           type: number
-          format: double
+          minimum: -180
+          maximum: 180
+
+    CommunityRequestStatus:
+      type: string
+      enum: [PENDING_VERIFICATION, VERIFIED, RESERVED, PICKED_UP, ADMITTED, CANCELLED]
+
+    TransportMode:
+      type: string
+      enum: [ASSISTED, SELF_TRAVEL]
+
+    PickupInput:
+      type: object
+      additionalProperties: false
+      required: [preciseCoordinates, capturedAt, consentAt]
+      properties:
+        preciseCoordinates:
+          $ref: "#/components/schemas/Coordinates"
+        accuracyMeters:
+          type: number
+          minimum: 0
+        capturedAt:
+          type: string
+          format: date-time
+        consentAt:
+          type: string
+          format: date-time
+          description: Timestamp of the user's explicit consent to share their exact pickup location.
+
+    CreateRequestInput:
+      oneOf:
+        - $ref: "#/components/schemas/CreateSelfRequestInput"
+        - $ref: "#/components/schemas/CreateCommunityReportInput"
+
+    CreateSelfRequestInput:
+      type: object
+      additionalProperties: false
+      required: [source, groupSize, requirements, coarseCoordinates]
+      properties:
+        source:
+          type: string
+          enum: [SELF]
         groupSize:
           type: integer
           minimum: 1
         requirements:
           type: array
+          uniqueItems: true
           items:
             $ref: "#/components/schemas/SuitabilityCategory"
+        coarseCoordinates:
+          $ref: "#/components/schemas/Coordinates"
+        transportPreference:
+          $ref: "#/components/schemas/TransportMode"
+        pickup:
+          $ref: "#/components/schemas/PickupInput"
+
+    CreateCommunityReportInput:
+      type: object
+      additionalProperties: false
+      required: [source, groupSize, requirements, coarseCoordinates]
+      properties:
+        source:
+          type: string
+          enum: [COMMUNITY]
+        groupSize:
+          type: integer
+          minimum: 1
+        requirements:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/SuitabilityCategory"
+        coarseCoordinates:
+          $ref: "#/components/schemas/Coordinates"
+
+    CommunityRequest:
+      type: object
+      additionalProperties: false
+      required: [id, source, groupSize, requirements, status, createdAt, version]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        source:
+          type: string
+          enum: [SELF, COMMUNITY]
+        groupSize:
+          type: integer
+          minimum: 1
+        requirements:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/SuitabilityCategory"
+        status:
+          $ref: "#/components/schemas/CommunityRequestStatus"
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
         urgency:
           type: integer
           minimum: 1
           maximum: 5
+          description: Coordinator-assigned, returned only to authorized staff after verification.
+        approvedMode:
+          $ref: "#/components/schemas/TransportMode"
+
+    VerifyRequestInput:
+      type: object
+      additionalProperties: false
+      required: [urgency, approvedMode, expectedVersion]
+      properties:
+        urgency:
+          type: integer
+          minimum: 1
+          maximum: 5
+        approvedMode:
+          $ref: "#/components/schemas/TransportMode"
+        expectedVersion:
+          type: integer
+          minimum: 1
+
+    PublicShelter:
+      type: object
+      additionalProperties: false
+      required: [id, name, coordinates, status, suitability, availableBeds, updatedAt]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        coordinates:
+          $ref: "#/components/schemas/Coordinates"
+        status:
+          type: string
+          enum: [OPEN, CLOSED]
+        suitability:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/SuitabilityCategory"
+        availableBeds:
+          type: integer
+          minimum: 0
+          description: Zero for closed shelters. Availability is informational until approval.
+        updatedAt:
+          type: string
+          format: date-time
+
+    Membership:
+      type: object
+      additionalProperties: false
+      required: [id, workspaceId, role]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+          minLength: 1
+        role:
+          type: string
+          enum: [COMMUNITY, COORDINATOR, RESPONDER]
+
+    CommunityError:
+      type: object
+      additionalProperties: false
+      required: [code, message, requestId, retryable]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        requestId:
+          type: string
+          minLength: 1
+          description: Correlation ID for the HTTP request.
+        retryable:
+          type: boolean
 
     CreatePlanInput:
       type: object

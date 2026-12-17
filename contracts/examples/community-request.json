@@ -1,0 +1,9 @@
+{
+  "source": "COMMUNITY",
+  "groupSize": 2,
+  "requirements": ["family"],
+  "coarseCoordinates": {
+    "lat": 28.64,
+    "lng": 77.21
+  }
+}

@@ -2,12 +2,13 @@ import type { components } from "./types";
 
 export type Shelter = components["schemas"]["Shelter"];
 export type Request = components["schemas"]["Request"];
+export type CommunityRequest = components["schemas"]["CommunityRequest"];
 export type Team = components["schemas"]["Team"];
 export type TravelMatrix = components["schemas"]["TravelMatrix"];
 export type Assignment = components["schemas"]["Assignment"];
 export type Snapshot = components["schemas"]["Snapshot"];
 export type Plan = components["schemas"]["Plan"];
-export type ApiError = components["schemas"]["Error"];
+export type ApiError = components["schemas"]["Error"] | components["schemas"]["CommunityError"];
 export type CreateRequestInput = components["schemas"]["CreateRequestInput"];
 export type CreatePlanInput = components["schemas"]["CreatePlanInput"];
 export type ApprovePlanInput = components["schemas"]["ApprovePlanInput"];
@@ -63,9 +64,13 @@ export function createApiClient(baseUrl: string = DEFAULT_API_URL, fetchFn: type
   return {
     getState: (scenario?: "sample" | "greedy_loses") =>
       requestJson<Snapshot>(scenario ? `/state?scenario=${scenario}` : "/state"),
-    createRequest: (body: CreateRequestInput) =>
-      requestJson<Request>("/requests", {
+    createRequest: (
+      body: CreateRequestInput,
+      { accessToken, idempotencyKey }: { accessToken: string; idempotencyKey: string },
+    ) =>
+      requestJson<CommunityRequest>("/requests", {
         method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": idempotencyKey },
         body: JSON.stringify(body),
       }),
     createPlan: (body: CreatePlanInput = {}) =>
