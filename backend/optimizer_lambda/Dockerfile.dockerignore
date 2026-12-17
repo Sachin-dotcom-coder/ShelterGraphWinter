@@ -1,0 +1,8 @@
+**
+!optimizer/
+!optimizer/pyproject.toml
+!optimizer/src/
+!optimizer/src/**
+!backend/
+!backend/optimizer_lambda/
+!backend/optimizer_lambda/handler.py

@@ -33,6 +33,16 @@ accounts are provisioned by an administrator. API Gateway requires the
 `winterlink/api` access-token scope on protected routes. Backend handlers
 will enforce role, workspace, and object permissions separately.
 
+## Optimizer image
+
+Build the Linux x86-64 image with `sam build OptimizerFunction --template-file
+infra/template.yaml`. The image packages Sachin's optimizer separately from
+the API ZIP. Its Lambda role has no data-table permissions. Enable the
+optimizer only after configuring the image repository for that stack.
+The backend currently provides labeled straight-line distance estimates
+for synthetic demo workspaces. Live Amazon Location routing depends on
+Vishal's adapter.
+
 ## Deploy
 1. Run `aws sts get-caller-identity` with the intended development profile and check the account and region. Keep credentials in the AWS credential chain.
 2. Review the proposed CloudFormation changes, including IAM roles, Cognito, the API, log retention, on-demand DynamoDB tables and the private S3 bucket. Check the budget alert. Service usage and stored data can incur costs.
