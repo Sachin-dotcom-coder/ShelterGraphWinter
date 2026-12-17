@@ -11,11 +11,6 @@ Parameters:
   LogRetentionDays:
     Type: Number
     Default: 14
-  EnableOperationalRoutes:
-    Type: String
-    Default: "false"
-    AllowedValues: ["false", "true"]
-    Description: Enable scaffold routes only when their handlers and authorization are ready.
   MobileCallbackUrl:
     Type: String
     Default: sheltergraph://auth/callback
@@ -36,7 +31,6 @@ Parameters:
     Description: Enable the optimizer after its image has been packaged in ECR.
 
 Conditions:
-  OperationalRoutesEnabled: !Equals [!Ref EnableOperationalRoutes, "true"]
   OptimizerEnabled: !Equals [!Ref EnableOptimizer, "true"]
 
 Globals:
@@ -552,11 +546,16 @@ Resources:
 
   UpdateAssignmentFunction:
     Type: AWS::Serverless::Function
-    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.update_assignment.handler
       Runtime: python3.12
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
       Events:
         UpdateAssignment:
           Type: HttpApi
@@ -565,6 +564,22 @@ Resources:
             Path: /assignments/{id}
             Method: PATCH
       Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt EventsTable.Arn
         - DynamoDBCrudPolicy:
             TableName: !Ref AssignmentsTable
         - DynamoDBCrudPolicy:
@@ -576,18 +591,22 @@ Resources:
 
   UpdateAssignmentLogGroup:
     Type: AWS::Logs::LogGroup
-    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${UpdateAssignmentFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   CloseShelterFunction:
     Type: AWS::Serverless::Function
-    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.close_shelter.handler
       Runtime: python3.12
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
       Timeout: 30
       MemorySize: 1024
       Events:
@@ -598,6 +617,22 @@ Resources:
             Path: /shelters/{id}/closure
             Method: POST
       Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt EventsTable.Arn
         - DynamoDBCrudPolicy:
             TableName: !Ref SheltersTable
         - DynamoDBCrudPolicy:
@@ -611,7 +646,6 @@ Resources:
 
   CloseShelterLogGroup:
     Type: AWS::Logs::LogGroup
-    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CloseShelterFunction}"
       RetentionInDays: !Ref LogRetentionDays

@@ -23,10 +23,8 @@ def my_assignments(actor: Actor) -> list[dict[str, Any]]:
     for row in rows:
         if row.get("teamId") != actor.team_id or row["status"] not in ACTIVE:
             continue
-        view = assignment_view(row)
-        if row["status"] != "NEEDS_REVIEW":
-            shelter = shelters.get(row["shelterId"])
-            if shelter is None or shelter["status"] != "OPEN":
-                view.update(status="NEEDS_REVIEW", previousStatus=row["status"])
-        results.append(view)
+        shelter = shelters.get(row["shelterId"])
+        results.append(
+            assignment_view(row, shelter_closed=shelter is None or shelter["status"] != "OPEN")
+        )
     return results
