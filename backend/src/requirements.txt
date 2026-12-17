@@ -1,0 +1,2 @@
+# SAM ZIP runtime dependencies belong here. The current Lambda handlers use
+# the Python standard library. The local mock and optimizer have separate dependencies.

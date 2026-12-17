@@ -13,6 +13,12 @@ sam validate --template-file infra/template.yaml --region ap-south-1
 sam build --template-file infra/template.yaml
 ```
 
+SAM builds the ZIP functions from `backend/src/` and installs runtime packages
+listed in `backend/src/requirements.txt`. The current Lambda handlers use the
+standard library. The optimizer and local mock have separate dependency paths.
+By default the HTTP API exposes only `GET /health`. Keep
+`EnableOperationalRoutes=false` until the operational handlers are ready.
+
 ## Deploy
 1. Copy `infra/samconfig.toml.example` to `infra/samconfig.toml` (gitignored).
 2. Replace any placeholder values for your AWS account/environment.
