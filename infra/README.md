@@ -14,8 +14,9 @@ sam build --template-file infra/template.yaml
 ```
 
 SAM builds the ZIP functions from `backend/src/` and installs runtime packages
-listed in `backend/src/requirements.txt`. The current Lambda handlers use the
-standard library. The optimizer and local mock have separate dependency paths.
+listed in `backend/src/requirements.txt`. The storage layer pins boto3. The
+health handler uses the standard library. The optimizer and local mock have
+separate dependency paths.
 By default the HTTP API exposes public `GET /health` and a protected `GET /me`
 scaffold. Keep `EnableOperationalRoutes=false` until the remaining handlers
 are ready. A valid access token can reach the `/me` stub, which returns 501
@@ -71,6 +72,12 @@ backup and migration before updating an existing stack. The template does not
 transfer records to replacement tables. Deleting the stack deletes the
 current operational tables. Tables retained by an earlier replacement are
 managed separately.
+
+`WorkspaceRepository` takes a DynamoDB client, a table name, and a workspace ID
+resolved by the caller's authorization logic. It supports entity reads, conditional
+creation, and paginated workspace queries. The repository keeps DynamoDB
+numbers as `Decimal` on reads. API projections should convert them to the
+appropriate wire types. Operations spanning several items still need a transaction.
 
 ## Identity, privacy, and consistency tables
 
