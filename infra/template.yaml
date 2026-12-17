@@ -24,6 +24,11 @@ Parameters:
     Type: String
     Default: sheltergraph://auth/logout
     Description: Redirect URI registered for Cognito sign-out.
+  PublicWorkspaceId:
+    Type: String
+    Default: demo-public
+    AllowedPattern: "demo-[a-z0-9-]{1,48}"
+    Description: Synthetic workspace whose shelter availability is public.
 
 Conditions:
   OperationalRoutesEnabled: !Equals [!Ref EnableOperationalRoutes, "true"]
@@ -137,6 +142,40 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub "/aws/lambda/${HealthFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  PublicSheltersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.get_shelters.handler
+      Environment:
+        Variables:
+          PUBLIC_WORKSPACE_ID: !Ref PublicWorkspaceId
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt SheltersTable.Arn
+              Condition:
+                ForAllValues:StringEquals:
+                  dynamodb:LeadingKeys: [!Ref PublicWorkspaceId]
+      Events:
+        GetShelters:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /shelters
+            Method: GET
+            PayloadFormatVersion: "2.0"
+            Auth:
+              Authorizer: NONE
+
+  PublicSheltersLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${PublicSheltersFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   GetMembershipFunction:
