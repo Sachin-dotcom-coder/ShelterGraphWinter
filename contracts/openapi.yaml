@@ -1218,6 +1218,10 @@ components:
           type: string
           enum: [OPTIMAL, FEASIBLE, TIMEOUT_FALLBACK, UNKNOWN, INFEASIBLE, MODEL_INVALID, ERROR]
           description: Optimality applies only to the solved model. Greedy outcomes are feasible or explicitly marked as a fallback.
+        solverFallbackReason:
+          type: string
+          enum: [ASSISTED_TRANSPORT_REQUIRES_GREEDY]
+          description: Present when assisted dispatch requires the greedy team-aware solver.
         runtimeMs:
           type: integer
           minimum: 0

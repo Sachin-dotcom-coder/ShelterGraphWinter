@@ -56,18 +56,30 @@ def record_mutation(
     correlation_id: str,
     response: dict[str, Any],
     now: datetime,
+    advance_revision: bool = True,
 ) -> None:
     workspace_id = operation.actor.workspace_id
     timestamp = now.isoformat().replace("+00:00", "Z")
+    revision_key = {"workspaceId": workspace_id}
+    revision_condition = {
+        "ConditionExpression": "#revision = :expected",
+        "ExpressionAttributeNames": {"#revision": "revision"},
+    }
     txn.add(
-        "Update",
+        "Update" if advance_revision else "ConditionCheck",
         revisions_table,
-        {"workspaceId": workspace_id},
-        UpdateExpression="SET #revision = :next, updatedAt = :timestamp",
-        ConditionExpression="#revision = :expected",
-        ExpressionAttributeNames={"#revision": "revision"},
+        revision_key,
+        **revision_condition,
+        **(
+            {"UpdateExpression": "SET #revision = :next, updatedAt = :timestamp"}
+            if advance_revision
+            else {}
+        ),
         ExpressionAttributeValues=serialize_item(
-            {":next": revision + 1, ":expected": revision, ":timestamp": timestamp}
+            {
+                ":expected": revision,
+                **({":next": revision + 1, ":timestamp": timestamp} if advance_revision else {}),
+            }
         ),
     )
     txn.create(receipts_table, operation.key(), receipt_item(operation, response, now))
@@ -82,7 +94,7 @@ def record_mutation(
             "type": event_type,
             "entityId": entity_id,
             "requestId": correlation_id,
-            "revision": revision + 1,
+            "revision": revision + int(advance_revision),
             "timestamp": timestamp,
         },
     )

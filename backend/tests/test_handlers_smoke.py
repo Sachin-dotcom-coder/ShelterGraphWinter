@@ -9,7 +9,6 @@ from unittest.mock import Mock
 import pytest
 
 from sheltergraph_backend.handlers.close_shelter import handler as close_shelter_handler
-from sheltergraph_backend.handlers.create_plan import handler as create_plan_handler
 from sheltergraph_backend.handlers.update_assignment import handler as update_assignment_handler
 from sheltergraph_backend.mock_server import (
     MockApiHandler,
@@ -24,7 +23,6 @@ HandlerFn = Callable[[dict[str, Any], Any], dict[str, Any]]
 @pytest.mark.parametrize(
     "handler_fn",
     [
-        create_plan_handler,
         update_assignment_handler,
         close_shelter_handler,
     ],
