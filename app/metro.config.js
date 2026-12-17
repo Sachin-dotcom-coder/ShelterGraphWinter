@@ -13,6 +13,13 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       filePath: path.resolve(__dirname, "src/shims/react-native-maps.web.js"),
     };
   }
+
+  // Always resolve @/* path alias to src/* cleanly regardless of Metro cache / TS baseUrl.
+  if (moduleName.startsWith("@/")) {
+    const resolvedTarget = path.resolve(__dirname, "src", moduleName.slice(2));
+    return (defaultResolveRequest ?? context.resolveRequest)(context, resolvedTarget, platform);
+  }
+
   return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 

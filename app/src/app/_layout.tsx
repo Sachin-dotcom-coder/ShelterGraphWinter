@@ -16,6 +16,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function Routes() {
   const { role } = useEffectiveSession();
+  const useMocks = useDevScenarioStore((s) => s.useMocks);
 
   return (
     <Stack screenOptions={{ headerShown: false, animation: "none" }}>
@@ -30,7 +31,7 @@ function Routes() {
       <Stack.Protected guard={role === "RESPONDER"}>
         <Stack.Screen name="responder" />
       </Stack.Protected>
-      <Stack.Protected guard={__DEV__ || useDevScenarioStore.getState().useMocks}>
+      <Stack.Protected guard={__DEV__ || useMocks}>
         <Stack.Screen name="dev" />
       </Stack.Protected>
     </Stack>
