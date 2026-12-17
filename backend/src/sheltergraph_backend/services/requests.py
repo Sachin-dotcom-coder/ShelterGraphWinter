@@ -16,6 +16,7 @@ from sheltergraph_backend.runtime import setting, workspace_repository
 from sheltergraph_backend.services.idempotency import operation
 from sheltergraph_backend.services.location_privacy import coarse_coordinates, private_pickup
 from sheltergraph_backend.services.mutations import MutationStore
+from sheltergraph_backend.services.request_limits import add_intake_limit
 from sheltergraph_backend.transactions.common import Transaction
 
 
@@ -66,6 +67,7 @@ def create_request(event: dict[str, Any], actor: Actor, payload: RequestInput) -
             {"workspaceId": actor.workspace_id, "requestId": entity_id},
             private_pickup(pickup, now),
         )
+    quota_index = add_intake_limit(txn, setting("REQUEST_LIMITS_TABLE"), actor, now)
     return store.commit(
         txn,
         attempt,
@@ -75,6 +77,14 @@ def create_request(event: dict[str, Any], actor: Actor, payload: RequestInput) -
         correlation_id=request_id(event),
         response=json_response(201, status_view(row)),
         now=now,
+        conditional_problems={
+            quota_index: ApiProblem(
+                429,
+                "REQUEST_RATE_LIMIT",
+                "Too many requests. Try again in a minute.",
+                retryable=True,
+            )
+        },
     )
 
 

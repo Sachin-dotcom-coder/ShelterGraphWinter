@@ -40,6 +40,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Mock:
     )
     monkeypatch.setenv("REQUESTS_TABLE", "requests")
     monkeypatch.setenv("PRIVATE_PICKUPS_TABLE", "pickups")
+    monkeypatch.setenv("REQUEST_LIMITS_TABLE", "limits")
     monkeypatch.setattr(
         MutationStore,
         "from_environment",

@@ -62,7 +62,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fetch current operational state snapshot */
+        /**
+         * Fetch current operational state snapshot
+         * @description Coordinator access is required for deployed workspaces. The local mock returns a legacy synthetic fixture.
+         */
         get: operations["getState"];
         put?: never;
         post?: never;
@@ -246,6 +249,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CoordinatorState: {
+            snapshotVersion: number;
+            /** Format: date-time */
+            generatedAt: string;
+            shelters: components["schemas"]["PublicShelter"][];
+            requests: {
+                request: components["schemas"]["CommunityRequest"];
+                coarseCoordinates: components["schemas"]["Coordinates"];
+                possibleDuplicateIds: string[];
+            }[];
+            teams: {
+                id: string;
+                seats: number;
+                /** @enum {string} */
+                availability: "AVAILABLE" | "BUSY" | "OFFLINE";
+                location: components["schemas"]["Coordinates"];
+                version: number;
+            }[];
+            committedAssignments: components["schemas"]["CommittedAssignment"][];
+        };
         /** @enum {string} */
         SuitabilityCategory: "general" | "women" | "family" | "medical" | "elderly";
         /** @enum {string} */
@@ -688,11 +711,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Snapshot"];
+                    "application/json": components["schemas"]["CoordinatorState"] | components["schemas"]["Snapshot"];
                 };
             };
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
             500: components["responses"]["ErrorResponse"];
             501: components["responses"]["NotImplementedResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
         };
     };
     createRequest: {
