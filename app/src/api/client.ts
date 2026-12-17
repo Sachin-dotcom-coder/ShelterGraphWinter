@@ -4,6 +4,8 @@ export type Shelter = components["schemas"]["Shelter"];
 export type Request = components["schemas"]["Request"];
 export type CommunityRequest = components["schemas"]["CommunityRequest"];
 export type Membership = components["schemas"]["Membership"];
+export type PublicShelter = components["schemas"]["PublicShelter"];
+export type VerifyRequestInput = components["schemas"]["VerifyRequestInput"];
 export type Team = components["schemas"]["Team"];
 export type TravelMatrix = components["schemas"]["TravelMatrix"];
 export type Assignment = components["schemas"]["Assignment"];
@@ -110,6 +112,17 @@ export function createApiClient(
   }
 
   return {
+    getShelters: () => requestJson<PublicShelter[]>("/shelters"),
+    getRequest: (id: string, accessToken: string) =>
+      requestJson<CommunityRequest>(`/requests/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+    verifyRequest: (id: string, body: VerifyRequestInput, context: MutationContext) =>
+      requestJson<CommunityRequest>(`/requests/${encodeURIComponent(id)}/verify`, {
+        method: "POST",
+        headers: mutationHeaders(context),
+        body: JSON.stringify(body),
+      }),
     getMembership: (accessToken: string) =>
       requestJson<Membership>("/me", {
         headers: { Authorization: `Bearer ${accessToken}` },

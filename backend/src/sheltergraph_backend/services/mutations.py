@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from random import uniform
+from time import sleep
 from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -63,25 +65,32 @@ class MutationStore:
             response=response,
             now=now or datetime.now(UTC),
         )
-        try:
-            txn.commit(self.client)
-        except (ClientError, BotoCoreError) as exc:
-            previous = self.receipts.replay(attempt)
-            if previous is not None:
-                return previous
-            if isinstance(exc, ClientError):
-                for index, reason in enumerate(exc.response.get("CancellationReasons", [])):
-                    if reason.get("Code") == "ConditionalCheckFailed" and index in (
-                        conditional_problems or {}
+        for retry in range(3):
+            try:
+                txn.commit(self.client)
+                return response
+            except (ClientError, BotoCoreError) as exc:
+                previous = self.receipts.replay(attempt)
+                if previous is not None:
+                    return previous
+                if isinstance(exc, ClientError):
+                    reasons = exc.response.get("CancellationReasons") or []
+                    for index, reason in enumerate(reasons):
+                        if reason.get("Code") != "ConditionalCheckFailed":
+                            continue
+                        problem = (conditional_problems or {}).get(index)
+                        raise (
+                            problem
+                            or ApiProblem(
+                                409, "STATE_CONFLICT", "Operational state changed. Refresh it."
+                            )
+                        ) from exc
+                    if retry < 2 and any(
+                        reason.get("Code") == "TransactionConflict" for reason in reasons
                     ):
-                        assert conditional_problems is not None
-                        raise conditional_problems[index] from exc
-                reasons = {item.get("Code") for item in exc.response.get("CancellationReasons", [])}
-                if "ConditionalCheckFailed" in reasons:
-                    raise ApiProblem(
-                        409, "STATE_CONFLICT", "Operational state changed. Refresh it."
-                    ) from exc
-            raise ApiProblem(
-                503, "WRITE_UNCERTAIN", "Retry with the same operation key.", retryable=True
-            ) from exc
-        return response
+                        sleep(uniform(0.015, 0.04) * (2**retry))
+                        continue
+                raise ApiProblem(
+                    503, "WRITE_UNCERTAIN", "Retry with the same operation key.", retryable=True
+                ) from exc
+        raise AssertionError("Mutation retry loop did not return or raise")
