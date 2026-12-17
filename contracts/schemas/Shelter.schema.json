@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheltergraph.local/schemas/Shelter.schema.json",
+  "title": "Shelter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "lat",
+    "lng",
+    "capacity",
+    "occupied",
+    "reserved",
+    "suitability",
+    "status",
+    "version"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+    "capacity": { "type": "integer", "minimum": 0 },
+    "occupied": { "type": "integer", "minimum": 0 },
+    "reserved": { "type": "integer", "minimum": 0 },
+    "suitability": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["general", "women", "family", "medical", "elderly"]
+      },
+      "uniqueItems": true
+    },
+    "status": {
+      "type": "string",
+      "enum": ["open", "closed", "full"]
+    },
+    "version": { "type": "integer", "minimum": 1 }
+  }
+}

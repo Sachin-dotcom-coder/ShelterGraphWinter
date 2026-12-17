@@ -1,0 +1,28 @@
+{
+  "id": "plan-greedy-loses-baseline",
+  "snapshotVersion": 1,
+  "assignments": [
+    {
+      "id": "asg-greedy-1",
+      "requestId": "request-1",
+      "shelterId": "shelter-A",
+      "teamId": "team-1",
+      "stage": "proposed",
+      "version": 1
+    }
+  ],
+  "unassigned": [
+    {
+      "requestId": "request-2",
+      "reason": "insufficient_capacity"
+    }
+  ],
+  "costBreakdown": {
+    "weightedUnmatchedPeople": 8,
+    "travelMinutes": 9,
+    "churn": 0
+  },
+  "solverStatus": "optimal",
+  "solver": "greedy",
+  "runtimeMs": 1
+}

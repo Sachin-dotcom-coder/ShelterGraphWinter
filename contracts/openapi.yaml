@@ -1,0 +1,545 @@
+openapi: 3.0.3
+info:
+  title: ShelterGraph API
+  version: 0.1.0
+  description: |
+    Cold-wave operations console API contract.
+    Single source of truth for backend handlers, optimizer inputs/outputs, and frontend types.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local mock API server
+  - url: https://{apiId}.execute-api.ap-south-1.amazonaws.com
+    description: AWS API Gateway (ap-south-1)
+    variables:
+      apiId:
+        default: example-api-id
+
+paths:
+  /state:
+    get:
+      operationId: getState
+      summary: Fetch current operational state snapshot
+      responses:
+        "200":
+          description: Current versioned operational snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snapshot"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplementedResponse"
+
+  /requests:
+    post:
+      operationId: createRequest
+      summary: Submit a new outreach request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRequestInput"
+      responses:
+        "201":
+          description: Request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Request"
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplementedResponse"
+
+  /plans:
+    post:
+      operationId: createPlan
+      summary: Compute a proposed placement and dispatch plan
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlanInput"
+      responses:
+        "201":
+          description: Generated plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplementedResponse"
+
+  /plans/{id}/approve:
+    post:
+      operationId: approvePlan
+      summary: Approve a proposed plan and atomically reserve shelter capacity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovePlanInput"
+      responses:
+        "200":
+          description: Approved plan with reserved assignments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplementedResponse"
+
+  /assignments/{id}:
+    patch:
+      operationId: updateAssignment
+      summary: Update responder assignment progress stage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAssignmentInput"
+      responses:
+        "200":
+          description: Updated assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplementedResponse"
+
+  /shelters/{id}/closure:
+    post:
+      operationId: closeShelter
+      summary: Mark a shelter closed and trigger replanning for uncommitted assignments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseShelterInput"
+      responses:
+        "200":
+          description: Replanned output after shelter closure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "409":
+          $ref: "#/components/responses/ErrorResponse"
+        "501":
+          $ref: "#/components/responses/NotImplementedResponse"
+
+components:
+  responses:
+    ErrorResponse:
+      description: Structured error response
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotImplementedResponse:
+      description: Endpoint stub not yet implemented
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    SuitabilityCategory:
+      type: string
+      enum: [general, women, family, medical, elderly]
+
+    ShelterStatus:
+      type: string
+      enum: [open, closed, full]
+
+    RequestStatus:
+      type: string
+      enum: [requested, planned, reserved, picked_up, admitted, cancelled]
+
+    AssignmentStage:
+      type: string
+      enum: [proposed, approved, reserved, picked_up, admitted, cancelled]
+
+    TravelSource:
+      type: string
+      enum: [amazon_location, distance_fallback]
+
+    UnassignedReason:
+      type: string
+      enum:
+        - no_compatible_shelter
+        - insufficient_capacity
+        - no_route
+        - outcompeted
+        - no_team
+
+    SolverStatus:
+      type: string
+      enum: [optimal, feasible, timeout_fallback, infeasible, error]
+
+    SolverType:
+      type: string
+      enum: [greedy, cpsat]
+
+    Shelter:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - lat
+        - lng
+        - capacity
+        - occupied
+        - reserved
+        - suitability
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        capacity:
+          type: integer
+          minimum: 0
+        occupied:
+          type: integer
+          minimum: 0
+        reserved:
+          type: integer
+          minimum: 0
+        suitability:
+          type: array
+          items:
+            $ref: "#/components/schemas/SuitabilityCategory"
+        status:
+          $ref: "#/components/schemas/ShelterStatus"
+        version:
+          type: integer
+          minimum: 1
+
+    Request:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - lat
+        - lng
+        - groupSize
+        - requirements
+        - urgency
+        - createdAt
+        - status
+        - version
+      properties:
+        id:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        groupSize:
+          type: integer
+          minimum: 1
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/SuitabilityCategory"
+        urgency:
+          type: integer
+          minimum: 1
+          maximum: 5
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/RequestStatus"
+        version:
+          type: integer
+          minimum: 1
+
+    Team:
+      type: object
+      additionalProperties: false
+      required: [id, lat, lng, seats, available, version]
+      properties:
+        id:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        seats:
+          type: integer
+          minimum: 1
+        available:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+
+    TravelMatrixEntry:
+      type: object
+      additionalProperties: false
+      required: [fromId, toId, minutes, reachable, source]
+      properties:
+        fromId:
+          type: string
+        toId:
+          type: string
+        minutes:
+          type: integer
+          minimum: 0
+        reachable:
+          type: boolean
+        source:
+          $ref: "#/components/schemas/TravelSource"
+
+    TravelMatrix:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/TravelMatrixEntry"
+
+    Assignment:
+      type: object
+      additionalProperties: false
+      required: [id, requestId, shelterId, teamId, stage, version]
+      properties:
+        id:
+          type: string
+        requestId:
+          type: string
+        shelterId:
+          type: string
+        teamId:
+          type: string
+          nullable: true
+        stage:
+          $ref: "#/components/schemas/AssignmentStage"
+        version:
+          type: integer
+          minimum: 1
+
+    Snapshot:
+      type: object
+      additionalProperties: false
+      required:
+        - snapshotVersion
+        - generatedAt
+        - shelters
+        - requests
+        - teams
+        - committedAssignments
+        - travel
+      properties:
+        snapshotVersion:
+          type: integer
+          minimum: 0
+        generatedAt:
+          type: string
+          format: date-time
+        shelters:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shelter"
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/Request"
+        teams:
+          type: array
+          items:
+            $ref: "#/components/schemas/Team"
+        committedAssignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        travel:
+          $ref: "#/components/schemas/TravelMatrix"
+
+    UnassignedItem:
+      type: object
+      additionalProperties: false
+      required: [requestId, reason]
+      properties:
+        requestId:
+          type: string
+        reason:
+          $ref: "#/components/schemas/UnassignedReason"
+
+    CostBreakdown:
+      type: object
+      additionalProperties: false
+      required: [weightedUnmatchedPeople, travelMinutes, churn]
+      properties:
+        weightedUnmatchedPeople:
+          type: integer
+          minimum: 0
+        travelMinutes:
+          type: integer
+          minimum: 0
+        churn:
+          type: integer
+          minimum: 0
+
+    Plan:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - snapshotVersion
+        - assignments
+        - unassigned
+        - costBreakdown
+        - solverStatus
+        - solver
+        - runtimeMs
+      properties:
+        id:
+          type: string
+        snapshotVersion:
+          type: integer
+          minimum: 0
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        unassigned:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnassignedItem"
+        costBreakdown:
+          $ref: "#/components/schemas/CostBreakdown"
+        solverStatus:
+          $ref: "#/components/schemas/SolverStatus"
+        solver:
+          $ref: "#/components/schemas/SolverType"
+        runtimeMs:
+          type: integer
+          minimum: 0
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+
+    CreateRequestInput:
+      type: object
+      additionalProperties: false
+      required: [lat, lng, groupSize, requirements, urgency]
+      properties:
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        groupSize:
+          type: integer
+          minimum: 1
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/SuitabilityCategory"
+        urgency:
+          type: integer
+          minimum: 1
+          maximum: 5
+
+    CreatePlanInput:
+      type: object
+      additionalProperties: false
+      properties:
+        solver:
+          $ref: "#/components/schemas/SolverType"
+
+    ApprovePlanInput:
+      type: object
+      additionalProperties: false
+      properties:
+        snapshotVersion:
+          type: integer
+          minimum: 0
+
+    UpdateAssignmentInput:
+      type: object
+      additionalProperties: false
+      required: [stage, version]
+      properties:
+        stage:
+          $ref: "#/components/schemas/AssignmentStage"
+        version:
+          type: integer
+          minimum: 1
+
+    CloseShelterInput:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string

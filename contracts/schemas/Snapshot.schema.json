@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheltergraph.local/schemas/Snapshot.schema.json",
+  "title": "Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshotVersion",
+    "generatedAt",
+    "shelters",
+    "requests",
+    "teams",
+    "committedAssignments",
+    "travel"
+  ],
+  "properties": {
+    "snapshotVersion": { "type": "integer", "minimum": 0 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "shelters": {
+      "type": "array",
+      "items": { "$ref": "Shelter.schema.json" }
+    },
+    "requests": {
+      "type": "array",
+      "items": { "$ref": "Request.schema.json" }
+    },
+    "teams": {
+      "type": "array",
+      "items": { "$ref": "Team.schema.json" }
+    },
+    "committedAssignments": {
+      "type": "array",
+      "items": { "$ref": "Assignment.schema.json" }
+    },
+    "travel": { "$ref": "TravelMatrix.schema.json" }
+  }
+}
