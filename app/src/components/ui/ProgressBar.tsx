@@ -1,0 +1,94 @@
+import type { ReactElement } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
+import { color, space } from "@/theme/tokens";
+import { Text } from "./Text";
+
+export interface ProgressBarProps {
+  value: number;
+  max: number;
+  valueLabel: string;
+  hatched?: boolean;
+  label?: string;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function ProgressBar({
+  value,
+  max,
+  valueLabel,
+  hatched = false,
+  label,
+  testID,
+  style,
+}: ProgressBarProps): ReactElement {
+  const safeMax = max > 0 ? max : 1;
+  const ratio = Math.max(0, Math.min(1, value / safeMax));
+  const pct = `${Math.round(ratio * 100)}%` as const;
+
+  return (
+    <View
+      testID={testID}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: safeMax, now: Math.max(0, Math.min(safeMax, value)) }}
+      accessibilityLabel={label ? `${label}: ${valueLabel}` : valueLabel}
+      style={[styles.wrap, style]}
+    >
+      <View style={styles.headerRow}>
+        {label ? (
+          <Text variant="labelUppercaseSm" tone="muted">
+            {label}
+          </Text>
+        ) : (
+          <View />
+        )}
+        <Text variant="monoData">{valueLabel}</Text>
+      </View>
+
+      <View style={styles.track}>
+        {hatched ? (
+          <Svg width="100%" height={8}>
+            <Defs>
+              <Pattern
+                id="progress-hatch"
+                width={6}
+                height={6}
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <Line x1={0} y1={0} x2={0} y2={6} stroke={color.onSurface} strokeWidth={1} />
+              </Pattern>
+            </Defs>
+            <Rect x={0} y={0} width="100%" height={8} fill="url(#progress-hatch)" />
+          </Svg>
+        ) : (
+          <View style={[styles.fill, { width: pct }]} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    gap: space.xs,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  track: {
+    height: 8,
+    width: "100%",
+    backgroundColor: color.surfaceMuted,
+    borderWidth: 1,
+    borderColor: color.border,
+    overflow: "hidden",
+  },
+  fill: {
+    height: "100%",
+    backgroundColor: color.onSurface,
+  },
+});

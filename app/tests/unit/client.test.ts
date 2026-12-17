@@ -115,7 +115,7 @@ describe("apiClient", () => {
     const client = createApiClient("https://api.example", mockFetch, { tokenProvider });
     await client.createPlan({}, { accessToken: "old-token", idempotencyKey: "operation" });
     expect(tokenProvider).toHaveBeenCalledExactlyOnceWith(true);
-    expect(mockFetch.mock.calls[1][1]?.headers).toMatchObject({
+    expect(mockFetch.mock.calls[1]?.[1]?.headers).toMatchObject({
       Authorization: "Bearer fresh-token",
       "Idempotency-Key": "operation",
     });

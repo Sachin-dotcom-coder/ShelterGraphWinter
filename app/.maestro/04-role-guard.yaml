@@ -1,0 +1,7 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn: "OPEN COMMUNITY WORKSPACE"
+- openLink: "sheltergraph://coordinator"
+- assertVisible:
+    id: "community-disclaimer-banner"

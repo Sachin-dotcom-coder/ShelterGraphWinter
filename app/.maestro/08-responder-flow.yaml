@@ -1,0 +1,17 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn: "RESPONDER"
+- tapOn: "OPEN RESPONDER WORKSPACE"
+- assertVisible:
+    id: "responder-hero-group"
+- tapOn:
+    id: "responder-next-action-btn"
+- tapOn:
+    id: "responder-confirm-action-btn"
+- assertVisible: "MARK ADMITTED"
+- tapOn:
+    id: "responder-next-action-btn"
+- tapOn:
+    id: "responder-confirm-action-btn"
+- assertVisible: "ADMITTED"

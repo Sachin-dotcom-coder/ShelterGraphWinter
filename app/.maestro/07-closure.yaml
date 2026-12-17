@@ -1,0 +1,14 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn: "COORDINATOR"
+- tapOn: "OPEN COORDINATOR WORKSPACE"
+- tapOn:
+    id: "tab-shelters"
+- tapOn: "CLOSE SHELTER"
+- tapOn:
+    id: "shelter-close-confirm-btn"
+- tapOn:
+    id: "tab-index"
+- assertVisible:
+    id: "needs-review-strip"

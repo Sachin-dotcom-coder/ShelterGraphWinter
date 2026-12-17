@@ -1,0 +1,16 @@
+appId: com.crunchhack.sheltergraph
+---
+- openLink: "sheltergraph://dev/scenario?name=stale-plan"
+- launchApp
+- tapOn: "OPEN COORDINATOR WORKSPACE"
+- tapOn:
+    id: "tab-plan"
+- tapOn:
+    id: "plan-generate-btn"
+- tapOn:
+    id: "plan-approve-btn"
+- tapOn:
+    id: "plan-approve-confirm-btn"
+- assertVisible: "PLAN IS STALE — DATA CHANGED"
+- tapOn:
+    id: "plan-reoptimize-btn"

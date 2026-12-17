@@ -1,0 +1,19 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn: "COORDINATOR"
+- tapOn: "OPEN COORDINATOR WORKSPACE"
+- tapOn:
+    id: "coord-queue-row-req-101"
+- tapOn:
+    id: "verify-confirm-btn"
+- tapOn:
+    id: "tab-plan"
+- tapOn:
+    id: "plan-generate-btn"
+- assertVisible: "PROPOSALS DO NOT HOLD BEDS UNTIL APPROVED"
+- tapOn:
+    id: "plan-approve-btn"
+- tapOn:
+    id: "plan-approve-confirm-btn"
+- assertVisible: "APPROVED"

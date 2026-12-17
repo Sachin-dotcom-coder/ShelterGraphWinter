@@ -1,0 +1,76 @@
+import { StyleSheet, View } from "react-native";
+import { Tabs, usePathname, useRouter } from "expo-router";
+import { RoleGate } from "../../auth/RoleGate";
+import { TabBar, TopAppBar } from "../../components/ui/NavigationChrome";
+import { NoticeBanner } from "../../components/ui/NoticeBanner";
+import { useOnlineFocusWiring } from "../../state/useOnlineFocus";
+import { TEST_IDS } from "../../testing/ids";
+import { color } from "../../theme/tokens";
+
+const COORDINATOR_TABS = [
+  { key: "index", label: "QUEUE", icon: "checklist-minimalistic" as const },
+  { key: "map", label: "MAP", icon: "map" as const },
+  { key: "plan", label: "PLAN", icon: "routing-2" as const },
+  { key: "shelters", label: "SHELTERS", icon: "home-2" as const },
+];
+
+export default function CoordinatorLayout() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { isOnline } = useOnlineFocusWiring();
+
+  const activeKey = pathname.includes("/map")
+    ? "map"
+    : pathname.includes("/plan") || pathname.includes("/lab")
+      ? "plan"
+      : pathname.includes("/shelters")
+        ? "shelters"
+        : "index";
+
+  return (
+    <RoleGate allowedRole="COORDINATOR">
+      <View style={styles.container}>
+        <TopAppBar
+          title={pathname.includes("/lab") ? "RESILIENCE LAB" : "WINTERLINK OPS"}
+          role="COORDINATOR"
+          onBack={pathname.includes("/lab") ? () => router.back() : undefined}
+        />
+        {!isOnline ? (
+          <NoticeBanner
+            testID={TEST_IDS.offlineBanner}
+            variant="offline"
+            message="OFFLINE · MUTATIONS DISABLED UNTIL RECONNECTED"
+          />
+        ) : null}
+        <Tabs
+          screenOptions={{ headerShown: false, animation: "none" }}
+          tabBar={() => (
+            <TabBar
+              items={COORDINATOR_TABS}
+              activeKey={activeKey}
+              onSelect={(key) => {
+                if (key === "index") router.replace("/coordinator");
+                else if (key === "map") router.replace("/coordinator/map");
+                else if (key === "plan") router.replace("/coordinator/plan");
+                else router.replace("/coordinator/shelters");
+              }}
+            />
+          )}
+        >
+          <Tabs.Screen name="index" />
+          <Tabs.Screen name="map" />
+          <Tabs.Screen name="plan" />
+          <Tabs.Screen name="shelters" />
+          <Tabs.Screen name="lab" />
+        </Tabs>
+      </View>
+    </RoleGate>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: color.surface,
+  },
+});
