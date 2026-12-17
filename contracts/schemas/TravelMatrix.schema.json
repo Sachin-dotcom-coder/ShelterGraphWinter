@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sheltergraph.local/schemas/TravelMatrix.schema.json",
+  "title": "TravelMatrix",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fromId", "toId", "minutes", "reachable", "source"],
+        "properties": {
+          "fromId": { "type": "string", "minLength": 1 },
+          "toId": { "type": "string", "minLength": 1 },
+          "minutes": { "type": "integer", "minimum": 0 },
+          "reachable": { "type": "boolean" },
+          "source": {
+            "type": "string",
+            "enum": ["amazon_location", "distance_fallback"]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# Copy to infra/samconfig.toml (gitignored) and replace placeholders before deploying.
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "sheltergraph-dev"
+resolve_s3 = true
+s3_prefix = "sheltergraph-dev"
+region = "ap-south-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "EnvironmentName=\"dev\" LogRetentionDays=14"
+image_repositories = []

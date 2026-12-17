@@ -1,0 +1,111 @@
+{
+  "snapshotVersion": 1,
+  "generatedAt": "2026-12-17T21:10:00Z",
+  "shelters": [
+    {
+      "id": "shelter-A",
+      "name": "Shelter A (General + Women)",
+      "lat": 28.6448,
+      "lng": 77.2167,
+      "capacity": 2,
+      "occupied": 0,
+      "reserved": 0,
+      "suitability": ["general", "women"],
+      "status": "open",
+      "version": 1
+    },
+    {
+      "id": "shelter-B",
+      "name": "Shelter B (General Only)",
+      "lat": 28.6304,
+      "lng": 77.2177,
+      "capacity": 2,
+      "occupied": 0,
+      "reserved": 0,
+      "suitability": ["general"],
+      "status": "open",
+      "version": 1
+    }
+  ],
+  "requests": [
+    {
+      "id": "request-1",
+      "lat": 28.642,
+      "lng": 77.217,
+      "groupSize": 2,
+      "requirements": ["general"],
+      "urgency": 5,
+      "createdAt": "2026-12-17T21:00:00Z",
+      "status": "requested",
+      "version": 1
+    },
+    {
+      "id": "request-2",
+      "lat": 28.638,
+      "lng": 77.219,
+      "groupSize": 2,
+      "requirements": ["women"],
+      "urgency": 4,
+      "createdAt": "2026-12-17T21:02:00Z",
+      "status": "requested",
+      "version": 1
+    }
+  ],
+  "teams": [
+    {
+      "id": "team-1",
+      "lat": 28.64,
+      "lng": 77.215,
+      "seats": 4,
+      "available": true,
+      "version": 1
+    }
+  ],
+  "committedAssignments": [],
+  "travel": {
+    "entries": [
+      {
+        "fromId": "request-1",
+        "toId": "shelter-A",
+        "minutes": 5,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "request-1",
+        "toId": "shelter-B",
+        "minutes": 15,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "request-2",
+        "toId": "shelter-A",
+        "minutes": 10,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "request-2",
+        "toId": "shelter-B",
+        "minutes": 12,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "team-1",
+        "toId": "request-1",
+        "minutes": 4,
+        "reachable": true,
+        "source": "amazon_location"
+      },
+      {
+        "fromId": "team-1",
+        "toId": "request-2",
+        "minutes": 6,
+        "reachable": true,
+        "source": "amazon_location"
+      }
+    ]
+  }
+}

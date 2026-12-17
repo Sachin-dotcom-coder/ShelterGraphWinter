@@ -1,0 +1,12 @@
+# Pinned development dependencies for ShelterGraphWinter
+pytest==9.2.0
+ruff==0.17.7
+mypy==2.5.0
+pre-commit==4.7.0
+hypothesis==6.177.1
+pydantic==2.14.4
+ortools==9.15.6755
+boto3==1.45.2
+
+-e ./optimizer
+-e ./backend

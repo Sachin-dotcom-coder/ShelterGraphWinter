@@ -1,0 +1,327 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  ShelterGraph cold-wave operations console infrastructure skeleton (ap-south-1).
+  Do NOT deploy before implementing handlers and IAM policies.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 512
+    Architectures:
+      - x86_64
+    Environment:
+      Variables:
+        SHELTERGRAPH_ENV: !Ref EnvironmentName
+        SHELTERS_TABLE: !Ref SheltersTable
+        REQUESTS_TABLE: !Ref RequestsTable
+        TEAMS_TABLE: !Ref TeamsTable
+        PLANS_TABLE: !Ref PlansTable
+        ASSIGNMENTS_TABLE: !Ref AssignmentsTable
+        ARTIFACTS_BUCKET: !Ref ArtifactsBucket
+
+Resources:
+  ShelterGraphHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref EnvironmentName
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+
+  # ---------------------------------------------------------------------------
+  # Lambda functions (one per OpenAPI endpoint)
+  # CodeUri points to backend/src; TODO(Shresth): package sheltergraph_optimizer layer/bundle
+  # ---------------------------------------------------------------------------
+  GetStateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.get_state.handler
+      Events:
+        GetState:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /state
+            Method: GET
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RequestsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TeamsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTable
+
+  GetStateLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${GetStateFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  CreateRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.create_request.handler
+      Events:
+        CreateRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /requests
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RequestsTable
+
+  CreateRequestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${CreateRequestFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  CreatePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.create_plan.handler
+      Timeout: 30
+      MemorySize: 1024
+      Events:
+        CreatePlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /plans
+            Method: POST
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RequestsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TeamsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlansTable
+        - S3WritePolicy:
+            BucketName: !Ref ArtifactsBucket
+
+  CreatePlanLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${CreatePlanFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  ApprovePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.approve_plan.handler
+      Events:
+        ApprovePlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /plans/{id}/approve
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TeamsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlansTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+
+  ApprovePlanLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ApprovePlanFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  UpdateAssignmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.update_assignment.handler
+      Events:
+        UpdateAssignment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /assignments/{id}
+            Method: PATCH
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RequestsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TeamsTable
+
+  UpdateAssignmentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${UpdateAssignmentFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  CloseShelterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.close_shelter.handler
+      Timeout: 30
+      MemorySize: 1024
+      Events:
+        CloseShelter:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /shelters/{id}/closure
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlansTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref RequestsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref TeamsTable
+
+  CloseShelterLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${CloseShelterFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  # ---------------------------------------------------------------------------
+  # DynamoDB Tables
+  # Note: All items carry a required integer `version` attribute for optimistic
+  # locking (ConditionExpression: "version = :expected_version").
+  # ---------------------------------------------------------------------------
+  SheltersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-shelters"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: OptimisticLockAttribute
+          Value: version
+
+  RequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-requests"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: OptimisticLockAttribute
+          Value: version
+
+  TeamsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-teams"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: OptimisticLockAttribute
+          Value: version
+
+  PlansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-plans"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: OptimisticLockAttribute
+          Value: version
+
+  AssignmentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-assignments"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: OptimisticLockAttribute
+          Value: version
+
+  # ---------------------------------------------------------------------------
+  # S3 Bucket for scenario snapshots, audit artifacts, and benchmark outputs
+  # ---------------------------------------------------------------------------
+  ArtifactsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "sheltergraph-${EnvironmentName}-artifacts-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+Outputs:
+  HttpApiUrl:
+    Description: Base URL for ShelterGraph HTTP API
+    Value: !Sub "https://${ShelterGraphHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"
+  ArtifactsBucketName:
+    Description: S3 bucket for snapshots and benchmark artifacts
+    Value: !Ref ArtifactsBucket

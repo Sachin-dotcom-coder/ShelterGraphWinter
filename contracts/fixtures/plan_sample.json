@@ -1,0 +1,39 @@
+{
+  "id": "plan-sample-1",
+  "snapshotVersion": 1,
+  "assignments": [
+    {
+      "id": "asg-1",
+      "requestId": "req-101",
+      "shelterId": "sh-kashmere-gate",
+      "teamId": "team-north-1",
+      "stage": "proposed",
+      "version": 1
+    },
+    {
+      "id": "asg-2",
+      "requestId": "req-102",
+      "shelterId": "sh-sarai-kale-khan",
+      "teamId": "team-south-1",
+      "stage": "proposed",
+      "version": 1
+    },
+    {
+      "id": "asg-3",
+      "requestId": "req-103",
+      "shelterId": "sh-kashmere-gate",
+      "teamId": null,
+      "stage": "proposed",
+      "version": 1
+    }
+  ],
+  "unassigned": [],
+  "costBreakdown": {
+    "weightedUnmatchedPeople": 0,
+    "travelMinutes": 49,
+    "churn": 0
+  },
+  "solverStatus": "optimal",
+  "solver": "cpsat",
+  "runtimeMs": 14
+}
