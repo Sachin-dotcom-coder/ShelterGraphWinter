@@ -550,6 +550,11 @@ export interface components {
              * @enum {string}
              */
             solverStatus: "OPTIMAL" | "FEASIBLE" | "TIMEOUT_FALLBACK" | "UNKNOWN" | "INFEASIBLE" | "MODEL_INVALID" | "ERROR";
+            /**
+             * @description Present when assisted dispatch requires the greedy team-aware solver.
+             * @enum {string}
+             */
+            solverFallbackReason?: "ASSISTED_TRANSPORT_REQUIRES_GREEDY";
             runtimeMs: number;
             costBreakdown: components["schemas"]["CostBreakdown"];
             /** @description Sources used for selected edges. Synthetic fixtures are limited to local mocks and isolated demos. */

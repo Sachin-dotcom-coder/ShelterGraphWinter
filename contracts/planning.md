@@ -13,6 +13,7 @@ The public API uses `PlanningProposal` for candidates and `CommittedAssignment` 
 ## API decisions
 
 - Keep HTTP 201 for synchronous proposal creation. The job API and HTTP 202 can be specified if synchronous deadlines require async planning.
+- Requests that need assisted transport use Sachin's team-aware greedy solver until CP-SAT covers dispatch. The result explicitly reports this fallback when the caller selected CP-SAT. Self-travel remains coordinator-approved.
 - Candidate IDs are scoped to a proposal. Approval accepts one candidate ID and checks the plan version and snapshot revision. The result returns the ID of the separate committed assignment. After a partial approval, generate a fresh proposal for the rest.
 - Responders receive a team-scoped assignment list without exact pickup coordinates. Pickup access uses its own authorization and expiry checks in the later privacy and lifecycle work.
 - Closing a shelter preserves the reservation and returns affected commitments for human review. Planning runs through a separate request.

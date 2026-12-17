@@ -386,13 +386,20 @@ Resources:
 
   CreatePlanFunction:
     Type: AWS::Serverless::Function
-    Condition: OperationalRoutesEnabled
+    Condition: OptimizerEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_plan.handler
       Runtime: python3.12
-      Timeout: 30
+      Timeout: 25
       MemorySize: 1024
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          RECEIPTS_TABLE: !Ref ReceiptsTable
+          EVENTS_TABLE: !Ref EventsTable
+          OPTIMIZER_FUNCTION: !Ref OptimizerFunction
       Events:
         CreatePlan:
           Type: HttpApi
@@ -401,6 +408,26 @@ Resources:
             Path: /plans
             Method: POST
       Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt WorkspaceStateTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:ConditionCheckItem
+              Resource: !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource:
+                - !GetAtt EventsTable.Arn
+                - !GetAtt ReceiptsTable.Arn
+                - !GetAtt PlansTable.Arn
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt OptimizerFunction.Arn
         - DynamoDBReadPolicy:
             TableName: !Ref SheltersTable
         - DynamoDBReadPolicy:
@@ -409,10 +436,6 @@ Resources:
             TableName: !Ref TeamsTable
         - DynamoDBReadPolicy:
             TableName: !Ref AssignmentsTable
-        - DynamoDBCrudPolicy:
-            TableName: !Ref PlansTable
-        - S3WritePolicy:
-            BucketName: !Ref ArtifactsBucket
 
   OptimizerFunction:
     Type: AWS::Serverless::Function
@@ -435,7 +458,7 @@ Resources:
 
   CreatePlanLogGroup:
     Type: AWS::Logs::LogGroup
-    Condition: OperationalRoutesEnabled
+    Condition: OptimizerEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CreatePlanFunction}"
       RetentionInDays: !Ref LogRetentionDays
@@ -491,6 +514,40 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub "/aws/lambda/${ApprovePlanFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  GetAssignmentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Runtime: python3.12
+      Handler: sheltergraph_backend.handlers.get_assignments.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt UsersTable.Arn
+                - !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt AssignmentsTable.Arn
+      Events:
+        GetAssignments:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /assignments/me
+            Method: GET
+
+  GetAssignmentsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${GetAssignmentsFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   UpdateAssignmentFunction:

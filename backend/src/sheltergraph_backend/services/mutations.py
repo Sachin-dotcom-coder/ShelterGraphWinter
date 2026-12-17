@@ -51,6 +51,7 @@ class MutationStore:
         response: dict[str, Any],
         now: datetime | None = None,
         conditional_problems: dict[int, ApiProblem] | None = None,
+        advance_revision: bool = True,
     ) -> dict[str, Any]:
         record_mutation(
             txn,
@@ -64,6 +65,7 @@ class MutationStore:
             correlation_id=correlation_id,
             response=response,
             now=now or datetime.now(UTC),
+            advance_revision=advance_revision,
         )
         for retry in range(3):
             try:
