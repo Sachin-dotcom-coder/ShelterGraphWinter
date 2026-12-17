@@ -14,6 +14,41 @@
       "type": "string",
       "enum": ["proposed", "approved", "reserved", "picked_up", "admitted", "cancelled"]
     },
-    "version": { "type": "integer", "minimum": 1 }
+    "version": { "type": "integer", "minimum": 1 },
+    "explanation": { "$ref": "#/$defs/AssignmentExplanation" }
+  },
+  "$defs": {
+    "RejectedCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shelterId", "reason"],
+      "properties": {
+        "shelterId": { "type": "string", "minLength": 1 },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "no_compatible_shelter",
+            "insufficient_capacity",
+            "no_route",
+            "outcompeted",
+            "no_team"
+          ]
+        }
+      }
+    },
+    "AssignmentExplanation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["travelMinutes", "freeBedsBefore", "urgency", "rejected"],
+      "properties": {
+        "travelMinutes": { "type": "integer", "minimum": 0 },
+        "freeBedsBefore": { "type": "integer", "minimum": 0 },
+        "urgency": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "rejected": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RejectedCandidate" }
+        }
+      }
+    }
   }
 }

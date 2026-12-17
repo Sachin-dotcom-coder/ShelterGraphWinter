@@ -145,6 +145,22 @@ class TravelMatrix(StrictModel):
     entries: list[TravelMatrixEntry]
 
 
+class RejectedCandidate(StrictModel):
+    """A shelter that was considered for an assignment and disqualified."""
+
+    shelterId: str = Field(min_length=1)
+    reason: UnassignedReason
+
+
+class AssignmentExplanation(StrictModel):
+    """Solver-backed reasons for an assignment, rendered by the explainability panel."""
+
+    travelMinutes: int = Field(ge=0)
+    freeBedsBefore: int = Field(ge=0)
+    urgency: int = Field(ge=1, le=5)
+    rejected: list[RejectedCandidate]
+
+
 class Assignment(StrictModel):
     """Proposed or committed assignment of a request to a shelter and optional team."""
 
@@ -154,6 +170,7 @@ class Assignment(StrictModel):
     teamId: str | None = None
     stage: AssignmentStage
     version: int = Field(ge=1)
+    explanation: AssignmentExplanation | None = None
 
 
 class Snapshot(StrictModel):

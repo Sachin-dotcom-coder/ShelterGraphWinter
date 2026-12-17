@@ -8,13 +8,19 @@
       "shelterId": "shelter-A",
       "teamId": "team-1",
       "stage": "proposed",
-      "version": 1
+      "version": 1,
+      "explanation": {
+        "travelMinutes": 5,
+        "freeBedsBefore": 2,
+        "urgency": 5,
+        "rejected": []
+      }
     }
   ],
   "unassigned": [
     {
       "requestId": "request-2",
-      "reason": "insufficient_capacity"
+      "reason": "outcompeted"
     }
   ],
   "costBreakdown": {
@@ -22,7 +28,7 @@
     "travelMinutes": 9,
     "churn": 0
   },
-  "solverStatus": "optimal",
+  "solverStatus": "feasible",
   "solver": "greedy",
   "runtimeMs": 1
 }
