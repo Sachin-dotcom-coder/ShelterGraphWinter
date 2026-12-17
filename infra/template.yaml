@@ -1,8 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  ShelterGraph cold-wave operations console infrastructure skeleton (ap-south-1).
-  Do NOT deploy before implementing handlers and IAM policies.
+  WinterLink API and operational infrastructure. Deployment exposes health by default.
 
 Parameters:
   EnvironmentName:
@@ -12,6 +11,14 @@ Parameters:
   LogRetentionDays:
     Type: Number
     Default: 14
+  EnableOperationalRoutes:
+    Type: String
+    Default: "false"
+    AllowedValues: ["false", "true"]
+    Description: Enable scaffold routes only when their handlers and authorization are ready.
+
+Conditions:
+  OperationalRoutesEnabled: !Equals [!Ref EnableOperationalRoutes, "true"]
 
 Globals:
   Function:
@@ -48,11 +55,31 @@ Resources:
           - Authorization
 
   # ---------------------------------------------------------------------------
-  # Lambda functions (one per OpenAPI endpoint)
-  # CodeUri points to backend/src; TODO(Shresth): package sheltergraph_optimizer layer/bundle
+  # API ZIP functions use backend/src/requirements.txt. The optimizer is built separately.
   # ---------------------------------------------------------------------------
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Handler: sheltergraph_backend.handlers.health.handler
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /health
+            Method: GET
+            PayloadFormatVersion: "2.0"
+
+  HealthLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${HealthFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
   GetStateFunction:
     Type: AWS::Serverless::Function
+    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_state.handler
@@ -75,12 +102,14 @@ Resources:
 
   GetStateLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${GetStateFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   CreateRequestFunction:
     Type: AWS::Serverless::Function
+    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_request.handler
@@ -97,12 +126,14 @@ Resources:
 
   CreateRequestLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CreateRequestFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   CreatePlanFunction:
     Type: AWS::Serverless::Function
+    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_plan.handler
@@ -131,12 +162,14 @@ Resources:
 
   CreatePlanLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CreatePlanFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   ApprovePlanFunction:
     Type: AWS::Serverless::Function
+    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.approve_plan.handler
@@ -161,12 +194,14 @@ Resources:
 
   ApprovePlanLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${ApprovePlanFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   UpdateAssignmentFunction:
     Type: AWS::Serverless::Function
+    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.update_assignment.handler
@@ -189,12 +224,14 @@ Resources:
 
   UpdateAssignmentLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${UpdateAssignmentFunction}"
       RetentionInDays: !Ref LogRetentionDays
 
   CloseShelterFunction:
     Type: AWS::Serverless::Function
+    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.close_shelter.handler
@@ -221,6 +258,7 @@ Resources:
 
   CloseShelterLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CloseShelterFunction}"
       RetentionInDays: !Ref LogRetentionDays
