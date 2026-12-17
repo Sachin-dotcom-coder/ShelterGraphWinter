@@ -1,0 +1,46 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+coverage/
+.coverage
+.coverage.*
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+playwright/.cache/
+
+# AWS / SAM
+.aws-sam/
+samconfig.toml
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Benchmark outputs (keep directory via .gitkeep)
+optimizer/benchmarks/results/*
+!optimizer/benchmarks/results/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

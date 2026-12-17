@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sheltergraph_optimizer"
+version = "0.1.0"
+description = "Constraint optimization and baseline placement/dispatch engine for ShelterGraph"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.14.4,<3.0",
+  "ortools==9.15.6755",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
