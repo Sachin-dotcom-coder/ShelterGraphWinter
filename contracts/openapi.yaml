@@ -71,13 +71,24 @@ paths:
     get:
       operationId: getState
       summary: Fetch current operational state snapshot
+      description: Coordinator access is required for deployed workspaces. The local mock returns a legacy synthetic fixture.
+      security:
+        - AccessToken: []
       responses:
         "200":
           description: Current versioned operational snapshot
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Snapshot"
+                oneOf:
+                  - $ref: "#/components/schemas/CoordinatorState"
+                  - $ref: "#/components/schemas/Snapshot"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
         "500":
           $ref: "#/components/responses/ErrorResponse"
         "501":
@@ -424,6 +435,61 @@ components:
             $ref: "#/components/schemas/Error"
 
   schemas:
+    CoordinatorState:
+      type: object
+      additionalProperties: false
+      required: [snapshotVersion, generatedAt, shelters, requests, teams, committedAssignments]
+      properties:
+        snapshotVersion:
+          type: integer
+          minimum: 0
+        generatedAt:
+          type: string
+          format: date-time
+        shelters:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicShelter"
+        requests:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [request, coarseCoordinates, possibleDuplicateIds]
+            properties:
+              request:
+                $ref: "#/components/schemas/CommunityRequest"
+              coarseCoordinates:
+                $ref: "#/components/schemas/Coordinates"
+              possibleDuplicateIds:
+                type: array
+                items:
+                  type: string
+        teams:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, seats, availability, location, version]
+            properties:
+              id:
+                type: string
+              seats:
+                type: integer
+                minimum: 1
+              availability:
+                type: string
+                enum: [AVAILABLE, BUSY, OFFLINE]
+              location:
+                $ref: "#/components/schemas/Coordinates"
+              version:
+                type: integer
+                minimum: 1
+        committedAssignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommittedAssignment"
+
     SuitabilityCategory:
       type: string
       enum: [general, women, family, medical, elderly]

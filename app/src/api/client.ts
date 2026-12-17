@@ -7,6 +7,7 @@ export type Team = components["schemas"]["Team"];
 export type TravelMatrix = components["schemas"]["TravelMatrix"];
 export type Assignment = components["schemas"]["Assignment"];
 export type Snapshot = components["schemas"]["Snapshot"];
+export type CoordinatorState = components["schemas"]["CoordinatorState"];
 export type Plan = components["schemas"]["Plan"];
 export type PlanningProposal = components["schemas"]["PlanningProposal"];
 export type ApprovalResult = components["schemas"]["ApprovalResult"];
@@ -25,10 +26,7 @@ function mutationHeaders({ accessToken, idempotencyKey }: MutationContext) {
   return { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": idempotencyKey };
 }
 
-const envUrl =
-  typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL
-    ? String(process.env.EXPO_PUBLIC_API_URL)
-    : undefined;
+const envUrl = process.env.EXPO_PUBLIC_API_URL;
 
 export const DEFAULT_API_URL = (envUrl ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
@@ -74,6 +72,10 @@ export function createApiClient(baseUrl: string = DEFAULT_API_URL, fetchFn: type
   return {
     getState: (scenario?: "sample" | "greedy_loses") =>
       requestJson<Snapshot>(scenario ? `/state?scenario=${scenario}` : "/state"),
+    getCoordinatorState: (accessToken: string) =>
+      requestJson<CoordinatorState>("/state", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
     createRequest: (body: CreateRequestInput, context: MutationContext) =>
       requestJson<CommunityRequest>("/requests", {
         method: "POST",

@@ -209,13 +209,13 @@ Resources:
 
   GetStateFunction:
     Type: AWS::Serverless::Function
-    Condition: OperationalRoutesEnabled
     Properties:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.get_state.handler
       Environment:
         Variables:
           WORKSPACE_STATE_TABLE: !Ref WorkspaceStateTable
+          USERS_TABLE: !Ref UsersTable
       Events:
         GetState:
           Type: HttpApi
@@ -229,6 +229,9 @@ Resources:
             - Effect: Allow
               Action: dynamodb:GetItem
               Resource: !GetAtt WorkspaceStateTable.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
         - DynamoDBReadPolicy:
             TableName: !Ref SheltersTable
         - DynamoDBReadPolicy:
@@ -240,7 +243,6 @@ Resources:
 
   GetStateLogGroup:
     Type: AWS::Logs::LogGroup
-    Condition: OperationalRoutesEnabled
     Properties:
       LogGroupName: !Sub "/aws/lambda/${GetStateFunction}"
       RetentionInDays: !Ref LogRetentionDays
@@ -257,6 +259,7 @@ Resources:
           RECEIPTS_TABLE: !Ref ReceiptsTable
           EVENTS_TABLE: !Ref EventsTable
           PRIVATE_PICKUPS_TABLE: !Ref PrivatePickupTable
+          REQUEST_LIMITS_TABLE: !Ref RequestLimitsTable
       Events:
         CreateRequest:
           Type: HttpApi
@@ -284,6 +287,7 @@ Resources:
               Action: dynamodb:UpdateItem
               Resource:
                 - !GetAtt WorkspaceStateTable.Arn
+                - !GetAtt RequestLimitsTable.Arn
 
   CreateRequestLogGroup:
     Type: AWS::Logs::LogGroup
@@ -668,6 +672,21 @@ Resources:
           KeyType: HASH
         - AttributeName: actorKey
           KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  RequestLimitsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "sheltergraph-${EnvironmentName}-request-limits"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: actorWindow
+          AttributeType: S
+      KeySchema:
+        - AttributeName: actorWindow
+          KeyType: HASH
       TimeToLiveSpecification:
         AttributeName: expiresAt
         Enabled: true

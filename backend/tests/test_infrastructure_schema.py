@@ -20,6 +20,7 @@ AUXILIARY_TABLES = (
     ("PrivatePickupTable", "workspaceId", "requestId", True),
     ("WorkspaceStateTable", "workspaceId", None, False),
     ("ReceiptsTable", "workspaceId", "actorKey", True),
+    ("RequestLimitsTable", "actorWindow", None, True),
     ("EventsTable", "workspaceId", "eventKey", False),
 )
 
@@ -86,7 +87,7 @@ def test_identity_and_revision_reads_have_scoped_permissions(template: dict[str,
     ):
         props = resources[function]["Properties"]
         assert props["Environment"]["Variables"][variable] == table
-        assert props["Policies"][0]["Statement"] == [
-            {"Effect": "Allow", "Action": "dynamodb:GetItem", "Resource": f"{table}.Arn"}
-        ]
+        assert {"Effect": "Allow", "Action": "dynamodb:GetItem", "Resource": f"{table}.Arn"} in (
+            props["Policies"][0]["Statement"]
+        )
         assert "PrivatePickupTable" not in str(props["Policies"])

@@ -11,7 +11,6 @@ import pytest
 from sheltergraph_backend.handlers.approve_plan import handler as approve_plan_handler
 from sheltergraph_backend.handlers.close_shelter import handler as close_shelter_handler
 from sheltergraph_backend.handlers.create_plan import handler as create_plan_handler
-from sheltergraph_backend.handlers.get_state import handler as get_state_handler
 from sheltergraph_backend.handlers.update_assignment import handler as update_assignment_handler
 from sheltergraph_backend.mock_server import (
     MockApiHandler,
@@ -26,7 +25,6 @@ HandlerFn = Callable[[dict[str, Any], Any], dict[str, Any]]
 @pytest.mark.parametrize(
     "handler_fn",
     [
-        get_state_handler,
         create_plan_handler,
         approve_plan_handler,
         update_assignment_handler,

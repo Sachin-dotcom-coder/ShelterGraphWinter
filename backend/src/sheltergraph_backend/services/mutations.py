@@ -48,6 +48,7 @@ class MutationStore:
         correlation_id: str,
         response: dict[str, Any],
         now: datetime | None = None,
+        conditional_problems: dict[int, ApiProblem] | None = None,
     ) -> dict[str, Any]:
         record_mutation(
             txn,
@@ -69,6 +70,12 @@ class MutationStore:
             if previous is not None:
                 return previous
             if isinstance(exc, ClientError):
+                for index, reason in enumerate(exc.response.get("CancellationReasons", [])):
+                    if reason.get("Code") == "ConditionalCheckFailed" and index in (
+                        conditional_problems or {}
+                    ):
+                        assert conditional_problems is not None
+                        raise conditional_problems[index] from exc
                 reasons = {item.get("Code") for item in exc.response.get("CancellationReasons", [])}
                 if "ConditionalCheckFailed" in reasons:
                     raise ApiProblem(
