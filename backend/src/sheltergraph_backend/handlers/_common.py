@@ -2,20 +2,26 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
-from sheltergraph_optimizer.models import ApiError
+
+def json_response(status_code: int, payload: dict[str, Any]) -> dict[str, Any]:
+    """Wrap a JSON payload in an API Gateway Lambda proxy response."""
+    return {
+        "statusCode": status_code,
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps(payload, separators=(",", ":")),
+    }
 
 
 def not_implemented_response(endpoint: str) -> dict[str, Any]:
     """Return a standard 501 HTTP API Gateway v2 response with structured Error JSON."""
-    payload = ApiError(
-        code="NOT_IMPLEMENTED",
-        message=f"TODO(Shresth): implement handler for {endpoint}",
-        details={"endpoint": endpoint},
+    return json_response(
+        501,
+        {
+            "code": "NOT_IMPLEMENTED",
+            "message": f"TODO(Shresth): implement handler for {endpoint}",
+            "details": {"endpoint": endpoint},
+        },
     )
-    return {
-        "statusCode": 501,
-        "headers": {"Content-Type": "application/json"},
-        "body": payload.model_dump_json(),
-    }
