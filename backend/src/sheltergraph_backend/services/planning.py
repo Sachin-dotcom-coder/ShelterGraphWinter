@@ -62,11 +62,11 @@ def solver_snapshot(
         for (leg, origin, destination), path in edges.items()
         if leg != "TEAM_TO_REQUEST" or destination not in virtual
     ]
-    if solver == "greedy":
+    if solver in {"greedy", "cpsat_joint"}:
         for row in requests:
             if row["id"] in virtual:
                 team_id = virtual[row["id"]]
-                # The legacy greedy solver needs a team for each request.
+                # These solvers need a team for each placed request.
                 # Strip this synthetic identifier before validating the proposal.
                 teams.append(
                     {
@@ -162,12 +162,10 @@ def create_plan(event: dict[str, Any], actor: Actor, payload: CreatePlanInput) -
         and row["id"] not in committed
         and row.get("approvedMode") in {"ASSISTED", "SELF_TRAVEL"}
     ]
-    solver = payload.solver
-    fallback = solver == "cpsat" and any(
-        row["approvedMode"] == "ASSISTED" for row in snapshot["requests"]
-    )
-    if fallback:
-        solver = "greedy"
+    solver: str = payload.solver
+    if solver == "cpsat" and any(row["approvedMode"] == "ASSISTED" for row in snapshot["requests"]):
+        # Assisted transport needs a vehicle for every placed group: solve bed + team jointly.
+        solver = "cpsat_joint"
     now = datetime.now(UTC)
     edges = usable_edges(demo_matrix(actor.workspace_id, snapshot, now), now)
     raw = invoke_optimizer(solver_snapshot(snapshot, edges, solver), solver)
@@ -177,8 +175,6 @@ def create_plan(event: dict[str, Any], actor: Actor, payload: CreatePlanInput) -
         ):
             candidate["teamId"] = None
     proposal = {"id": str(uuid4()), **validate_result(snapshot, raw, edges)}
-    if fallback:
-        proposal["solverFallbackReason"] = "ASSISTED_TRANSPORT_REQUIRES_GREEDY"
     if len(json.dumps(proposal).encode()) > 200 * 1024:
         raise ApiProblem(503, "PLAN_SIZE_LIMIT", "The proposal exceeds the demo storage limit.")
     txn = Transaction()

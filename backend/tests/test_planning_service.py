@@ -68,10 +68,8 @@ def test_create_plan_checks_revision_without_consuming_it(monkeypatch: pytest.Mo
         CreatePlanInput(),
     )
     outgoing, solver = invoke.call_args.args
-    assert solver == "greedy" and outgoing["requests"][0]["lat"] == 0
-    assert (
-        json.loads(result["body"])["solverFallbackReason"] == "ASSISTED_TRANSPORT_REQUIRES_GREEDY"
-    )
+    assert solver == "cpsat_joint" and outgoing["requests"][0]["lat"] == 0
+    assert "solverFallbackReason" not in json.loads(result["body"])
     actions = client.transact_write_items.call_args.kwargs["TransactItems"]
     assert [next(iter(action)) for action in actions] == ["Put", "ConditionCheck", "Put", "Put"]
     assert actions[1]["ConditionCheck"]["ExpressionAttributeValues"][":expected"] == {"N": "7"}
