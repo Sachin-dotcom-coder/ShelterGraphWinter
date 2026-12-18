@@ -133,7 +133,7 @@ export function ResilienceLabScreen(): ReactElement {
       <Strip
         testID={TEST_IDS.simulationBanner}
         mono
-        label={`SIMULATION · SEED ${state.run?.seed ?? seed} · ${
+        label={`FIXTURE REPLAY · SIMULATION · SEED ${state.run?.seed ?? seed} · ${
           currentSnapshot?.timestampLabel ?? "T+00:00"
         }`}
       />

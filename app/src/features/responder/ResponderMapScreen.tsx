@@ -13,15 +13,17 @@ import { PickupPinMarker, ShelterMapMarker, TeamMapMarker } from "@/features/map
 import { RouteLine } from "@/features/map/RouteLine";
 import { WinterMap } from "@/features/map/WinterMap";
 import { DEMO_ROUTE_POLYLINES } from "@/mocks/fixtures/data";
-import { getMockSheltersDetailed } from "@/mocks/transport";
 import { queryKeys } from "@/state/queryClient";
 import { TEST_IDS } from "@/testing/ids";
 import { color, space } from "@/theme/tokens";
 import { useScreenCaptureGuard } from "./useScreenCaptureGuard";
 import { useSimulatedVehicle } from "./useSimulatedVehicle";
+import { useEffectiveSession } from "@/auth/RoleGate";
+import { usePrivatePickup } from "@/query/privatePickup";
 
 export function ResponderMapScreen(): ReactElement {
   useScreenCaptureGuard();
+  const { isMockMode } = useEffectiveSession();
 
   const [sharing, setSharing] = useState(false);
   const [consentModalOpen, setConsentModalOpen] = useState(false);
@@ -35,22 +37,24 @@ export function ResponderMapScreen(): ReactElement {
 
   const active = (assignmentsQuery.data ?? [])[0] ?? null;
 
-  const pickupQuery = useQuery({
-    queryKey: queryKeys.requests.pickup(active?.requestId ?? "none"),
-    queryFn: () => appTransport.getRequestPickup(active!.requestId),
-    enabled: Boolean(active),
-    gcTime: 10_000,
+  const pickupQuery = usePrivatePickup(
+    active?.requestId ?? null,
+    active?.version ?? 0,
+    active?.status === "RESERVED" || active?.status === "PICKED_UP",
+  );
+  const sheltersQuery = useQuery({
+    queryKey: queryKeys.shelters.all,
+    queryFn: appTransport.getShelters,
   });
 
-  const shelters = getMockSheltersDetailed();
-  const dest = active ? shelters.find((s) => s.id === active.shelterId) : undefined;
-  const pickup = pickupQuery.data?.preciseCoordinates ?? { lat: 28.6126, lng: 77.2295 };
-  const destCoords = dest ? { lat: dest.lat, lng: dest.lng } : { lat: 28.5918, lng: 77.2273 };
+  const dest = active ? sheltersQuery.data?.find((s) => s.id === active.shelterId) : undefined;
+  const pickup = pickupQuery.data?.preciseCoordinates;
+  const destCoords = dest?.coordinates;
 
   const polyKey = active ? `${active.requestId}->${active.shelterId}` : "";
-  const realPoly = DEMO_ROUTE_POLYLINES[polyKey];
-  const routeCoords = realPoly ?? [pickup, destCoords];
-  const simPosition = useSimulatedVehicle(routeCoords, !sharing && Boolean(active));
+  const realPoly = isMockMode ? DEMO_ROUTE_POLYLINES[polyKey] : undefined;
+  const routeCoords = realPoly ?? (pickup && destCoords ? [pickup, destCoords] : []);
+  const simPosition = useSimulatedVehicle(routeCoords, isMockMode && !sharing && Boolean(active));
 
   if (!active) {
     return (
@@ -62,11 +66,21 @@ export function ResponderMapScreen(): ReactElement {
       </View>
     );
   }
+  if (!pickup || !destCoords) {
+    return (
+      <View style={styles.emptyPad}>
+        <EmptyState
+          title="PICKUP LOCATION UNAVAILABLE"
+          body="Location consent may have expired or this assignment may need review. Refresh your tasks."
+        />
+      </View>
+    );
+  }
 
   return (
     <ScreenRedGuardProvider>
       <View style={styles.root}>
-        {dest?.status === "closed" ? (
+        {dest?.status === "CLOSED" ? (
           <NoticeBanner
             variant="stale"
             message="DESTINATION SHELTER CLOSED · WAIT FOR COORDINATOR INSTRUCTION"
@@ -77,26 +91,30 @@ export function ResponderMapScreen(): ReactElement {
           <NoticeBanner
             variant="info"
             message={
-              sharing
-                ? "SHARING FOREGROUND LOCATION WITH COORDINATORS"
-                : "SIMULATED MOVEMENT · LIVE SHARING OFF"
+              !isMockMode
+                ? "ESTIMATED CONNECTION · LIVE LOCATION SHARING UNAVAILABLE"
+                : sharing
+                  ? "SHARING FOREGROUND LOCATION WITH COORDINATORS"
+                  : "SIMULATED MOVEMENT · LIVE SHARING OFF"
             }
           />
-          <View style={styles.togglePad}>
-            <ToggleStrip
-              testID={TEST_IDS.responderSharingToggle}
-              value={sharing}
-              onLabel="SHARING LOCATION"
-              offLabel="STOPPED"
-              onChange={(next) => {
-                if (next) {
-                  setConsentModalOpen(true);
-                } else {
-                  setSharing(false);
-                }
-              }}
-            />
-          </View>
+          {isMockMode ? (
+            <View style={styles.togglePad}>
+              <ToggleStrip
+                testID={TEST_IDS.responderSharingToggle}
+                value={sharing}
+                onLabel="SHARING LOCATION"
+                offLabel="STOPPED"
+                onChange={(next) => {
+                  if (next) {
+                    setConsentModalOpen(true);
+                  } else {
+                    setSharing(false);
+                  }
+                }}
+              />
+            </View>
+          ) : null}
         </View>
 
         <MapLegend />
@@ -115,9 +133,9 @@ export function ResponderMapScreen(): ReactElement {
             <ShelterMapMarker
               id={active.shelterId}
               coordinate={destCoords}
-              closed={dest?.status === "closed"}
+              closed={dest?.status === "CLOSED"}
             />
-            {simPosition ? (
+            {isMockMode && simPosition ? (
               <TeamMapMarker id={active.teamId ?? "team"} coordinate={simPosition} />
             ) : null}
             <RouteLine coordinates={routeCoords} kind={realPoly ? "route" : "estimate"} />

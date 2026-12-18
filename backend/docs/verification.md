@@ -30,9 +30,12 @@ This race passed against the Java DynamoDB Local distribution on 2026-12-18.
 
 ## Live development workflow
 
-After an approved deployment, seed a fresh disposable `demo-*` workspace
-with one available team, one general shelter with free capacity, and three
-Cognito users mapped to community, coordinator and responder memberships.
+Reuse the existing development stack and inspect current synthetic capacity.
+The provisioning and acceptance harness in
+[the Sydney runbook](../../docs/deployment-sydney.md) discovers resources,
+preserves existing accounts and obtains scoped tokens through real PKCE.
+For a separately approved disposable workspace, provide an available team,
+an open shelter and three Cognito role memberships.
 Set the HTTPS development or staging stage URL using
 `WINTERLINK_API_BASE_URL`. Provide short-lived access tokens via
 `WINTERLINK_INTEGRATION_COMMUNITY_TOKEN`,
@@ -48,8 +51,8 @@ python -m pytest backend/tests/integration -q
 The workflow performs create, replay, mismatched replay, authorization,
 verification, solver invocation, approval, assigned responder pickup and
 admission. It leaves the synthetic admitted request in the demo workspace.
-The deployed workflow still requires execution with real development
-credentials and explicit approval.
+The deployed run and recovery from a solver initialization timeout are
+recorded in [acceptance results](../../docs/acceptance-results.md).
 
 ## Bounded HTTP benchmark
 
@@ -64,4 +67,5 @@ One local run on 2026-12-18 returned HTTP 200 for 100 of 100 requests,
 p50 41.09 ms, p95 69.74 ms and 88.89 requests/sec. These measurements cover
 the fixture server health route on the development machine. AWS Lambda cold
 starts, DynamoDB round trips, optimizer runtime and real-world load capacity
-require separate measurement.
+require distinct measurements. The small deployed health benchmark is
+recorded separately in the acceptance report.

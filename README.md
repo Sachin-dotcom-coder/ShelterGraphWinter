@@ -51,12 +51,13 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 |---|---|---|---|
 | Optimization engine & benchmarks | `optimizer/` | Sachin | Python 3.12, Pydantic v2, OR-Tools CP-SAT, pytest |
 | API handlers & state consistency | `backend/` | Shresth | Python 3.12, boto3, AWS Lambda |
-| Cloud infrastructure | `infra/` | Shresth | AWS SAM (`ap-south-1` Mumbai), DynamoDB, S3, CloudWatch |
+| Cloud infrastructure | `infra/` | Shresth | AWS SAM (`ap-southeast-2` Sydney), DynamoDB, S3, CloudWatch |
 | Mobile community, coordinator & responder app | `app/` | Vishal | React Native, Expo, TypeScript, TanStack Query, Zustand, Vitest |
 | Shared API & fixture contracts | `contracts/` | All three | OpenAPI 3.0, JSON Schema, synthetic fixtures |
 
 ## Repository Docs
 - [Architecture](docs/architecture.md)
+- [Sydney deployment and live acceptance](docs/deployment-sydney.md)
 - [Backend architecture decision](backend/docs/adr-backend.md)
 - [Backend verification and benchmark](backend/docs/verification.md)
 - [Security and deployment review](backend/docs/security-review.md)

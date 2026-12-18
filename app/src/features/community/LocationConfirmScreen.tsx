@@ -3,7 +3,7 @@ import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { DataGrid } from "@/components/domain/DataGrid";
 import { ButtonPrimary, ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Inputs";
+import { Checkbox, TextField } from "@/components/ui/Inputs";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
 import { environment } from "@/config/environment";
@@ -44,6 +44,9 @@ export function LocationConfirmScreen(): ReactElement {
   const [checkedAtMs, setCheckedAtMs] = useState<number>(() => Date.now());
   const [pinSource, setPinSource] = useState<"GPS" | "MANUAL PIN">("MANUAL PIN");
   const [consentChecked, setConsentChecked] = useState(false);
+  const [manualLatitude, setManualLatitude] = useState("");
+  const [manualLongitude, setManualLongitude] = useState("");
+  const [manualError, setManualError] = useState("");
 
   const applyFix = useCallback(async () => {
     if (gpsDeniedForced) {
@@ -53,6 +56,7 @@ export function LocationConfirmScreen(): ReactElement {
     const res = await getForegroundFix(6000);
     setCheckedAtMs(Date.now());
     if (res.status === "available") {
+      setConsentChecked(false);
       const coords = isReport
         ? coarsen(res.fix.coordinates.lat, res.fix.coordinates.lng)
         : res.fix.coordinates;
@@ -82,6 +86,7 @@ export function LocationConfirmScreen(): ReactElement {
   }, [applyFix]);
 
   const handlePinMove = (next: LatLng) => {
+    setConsentChecked(false);
     const snapped = isReport ? coarsen(next.lat, next.lng) : next;
     const now = Date.now();
     setPin({ lat: snapped.lat, lng: snapped.lng });
@@ -93,12 +98,30 @@ export function LocationConfirmScreen(): ReactElement {
   };
 
   const snappedCell = isReport ? coarsen(pin.lat, pin.lng) : null;
+  const applyManualCoordinates = () => {
+    const lat = Number(manualLatitude);
+    const lng = Number(manualLongitude);
+    if (
+      !manualLatitude.trim() ||
+      !manualLongitude.trim() ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    ) {
+      setManualError("ENTER LATITUDE FROM -90 TO 90 AND LONGITUDE FROM -180 TO 180");
+      return;
+    }
+    setManualError("");
+    handlePinMove({ lat, lng });
+  };
   const ageMinutes = Math.floor((checkedAtMs - Date.parse(capturedAt)) / 60000);
   const isStaleFix = pinSource === "GPS" && ageMinutes >= 2;
   const isLowAccuracy = pinSource === "GPS" && (accuracyMeters ?? 0) > 100;
+  const hasLocation = gpsState === "available" || gpsState === "manual";
 
   const handleConfirm = () => {
-    if (!consentChecked) return;
+    if (!consentChecked || !hasLocation) return;
     const nowIso = new Date().toISOString();
     const finalCaptured = Date.parse(nowIso) >= Date.parse(capturedAt) ? capturedAt : nowIso;
     setLocationAndConsent(
@@ -152,6 +175,21 @@ export function LocationConfirmScreen(): ReactElement {
             />
           </View>
         ) : null}
+
+        <TextField
+          label="MANUAL LATITUDE"
+          value={manualLatitude}
+          onChangeText={setManualLatitude}
+          keyboardType="numbers-and-punctuation"
+        />
+        <TextField
+          label="MANUAL LONGITUDE"
+          value={manualLongitude}
+          onChangeText={setManualLongitude}
+          keyboardType="numbers-and-punctuation"
+        />
+        <ButtonSecondary label="USE ENTERED COORDINATES" onPress={applyManualCoordinates} />
+        {manualError ? <NoticeBanner variant="error" message={manualError} /> : null}
 
         {isLowAccuracy ? (
           <NoticeBanner variant="info" message="LOW ACCURACY · MOVE PIN IF WRONG" />
@@ -242,7 +280,7 @@ export function LocationConfirmScreen(): ReactElement {
             testID={TEST_IDS.locationConfirmBtn}
             label="CONFIRM LOCATION"
             icon="check-square"
-            disabled={!consentChecked}
+            disabled={!consentChecked || !hasLocation}
             onPress={handleConfirm}
           />
         </View>

@@ -21,7 +21,7 @@ MAX_PAYLOAD = 1024 * 1024
 def lambda_client() -> Any:
     return boto3.client(
         "lambda",
-        config=Config(connect_timeout=2, read_timeout=12, retries={"total_max_attempts": 1}),
+        config=Config(connect_timeout=2, read_timeout=24, retries={"total_max_attempts": 1}),
     )
 
 

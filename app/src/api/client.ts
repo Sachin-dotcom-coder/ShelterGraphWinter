@@ -30,7 +30,7 @@ function mutationHeaders({ accessToken, idempotencyKey }: MutationContext) {
   return { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": idempotencyKey };
 }
 
-const envUrl = process.env.EXPO_PUBLIC_API_URL;
+const envUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? process.env.EXPO_PUBLIC_API_URL;
 
 export const DEFAULT_API_URL = (envUrl ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
@@ -64,11 +64,15 @@ export function createApiClient(
 ) {
   const normalizedBase = baseUrl.replace(/\/+$/, "");
 
-  async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  async function requestJson<T>(
+    path: string,
+    init?: RequestInit,
+    timeoutMs = options.timeoutMs ?? 10000,
+  ): Promise<T> {
     const headers = { "Content-Type": "application/json", ...init?.headers };
     async function send(token?: string) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 10000);
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const response = await fetchFn(`${normalizedBase}${path}`, {
           ...init,
@@ -128,6 +132,11 @@ export function createApiClient(
       requestJson<Membership>("/me", {
         headers: { Authorization: `Bearer ${accessToken}` },
       }),
+    getRequestPickup: (id: string, accessToken: string) =>
+      requestJson<components["schemas"]["PrivatePickupView"]>(
+        `/requests/${encodeURIComponent(id)}/pickup`,
+        { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" },
+      ),
     getState: (scenario?: "sample" | "greedy_loses") =>
       requestJson<Snapshot>(scenario ? `/state?scenario=${scenario}` : "/state"),
     getCoordinatorState: (accessToken: string) =>
@@ -141,11 +150,15 @@ export function createApiClient(
         body: JSON.stringify(body),
       }),
     createPlan: (body: CreatePlanInput, context: MutationContext) =>
-      requestJson<PlanningProposal>("/plans", {
-        method: "POST",
-        headers: mutationHeaders(context),
-        body: JSON.stringify({ ...body, execution: "SYNC" }),
-      }),
+      requestJson<PlanningProposal>(
+        "/plans",
+        {
+          method: "POST",
+          headers: mutationHeaders(context),
+          body: JSON.stringify({ ...body, execution: "SYNC" }),
+        },
+        options.timeoutMs ?? 35000,
+      ),
     queuePlan: (body: CreatePlanInput, context: MutationContext) =>
       requestJson<components["schemas"]["PlanningJobAccepted"]>("/plans", {
         method: "POST",

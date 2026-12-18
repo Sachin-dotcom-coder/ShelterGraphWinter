@@ -18,7 +18,7 @@ import { Text } from "@/components/ui/Text";
 import { estimateTravelMinutes, haversineKm } from "@/lib/geo";
 import { formatEta } from "@/lib/format";
 import { getNextResponderAction } from "@/lib/stateMachines";
-import { getMockSheltersDetailed } from "@/mocks/transport";
+import { usePrivatePickup } from "@/query/privatePickup";
 import { queryKeys } from "@/state/queryClient";
 import { useApiMutation } from "@/state/useApiMutation";
 import { useOnlineFocusWiring, usePollWhileFocused } from "@/state/useOnlineFocus";
@@ -58,12 +58,11 @@ export function ResponderTasksScreen(): ReactElement {
 
   const activeAssignment = assignments.find((a) => a.id === selectedId) ?? assignments[0] ?? null;
 
-  const pickupQuery = useQuery({
-    queryKey: queryKeys.requests.pickup(activeAssignment?.requestId ?? "none"),
-    queryFn: () => appTransport.getRequestPickup(activeAssignment!.requestId),
-    enabled: Boolean(activeAssignment),
-    gcTime: 10_000,
-  });
+  const pickupQuery = usePrivatePickup(
+    activeAssignment?.requestId ?? null,
+    activeAssignment?.version ?? 0,
+    activeAssignment?.status === "RESERVED" || activeAssignment?.status === "PICKED_UP",
+  );
 
   const transitionMutation = useApiMutation({
     mutationFn: (vars: { id: string; body: UpdateAssignmentInput }, ctx) =>
@@ -74,7 +73,11 @@ export function ResponderTasksScreen(): ReactElement {
     },
   });
 
-  const shelters = getMockSheltersDetailed();
+  const sheltersQuery = useQuery({
+    queryKey: queryKeys.shelters.all,
+    queryFn: appTransport.getShelters,
+  });
+  const shelters = sheltersQuery.data ?? [];
   const destShelter = activeAssignment
     ? shelters.find((s) => s.id === activeAssignment.shelterId)
     : undefined;
@@ -82,9 +85,7 @@ export function ResponderTasksScreen(): ReactElement {
   const pickupCoords = pickupQuery.data?.preciseCoordinates ?? null;
   const estEta =
     pickupCoords && destShelter
-      ? estimateTravelMinutes(
-          haversineKm(pickupCoords, { lat: destShelter.lat, lng: destShelter.lng }),
-        )
+      ? estimateTravelMinutes(haversineKm(pickupCoords, destShelter.coordinates))
       : null;
 
   const nextAction = activeAssignment

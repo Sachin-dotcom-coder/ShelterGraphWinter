@@ -120,6 +120,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/requests/{id}/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read consented unexpired pickup for the owner, coordinator or currently assigned responder */
+        get: operations["getRequestPickup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/requests/{id}/verify": {
         parameters: {
             query?: never;
@@ -434,6 +451,14 @@ export interface components {
         CommunityRequestStatus: "PENDING_VERIFICATION" | "VERIFIED" | "RESERVED" | "PICKED_UP" | "ADMITTED" | "CANCELLED";
         /** @enum {string} */
         TransportMode: "ASSISTED" | "SELF_TRAVEL";
+        PrivatePickupView: {
+            preciseCoordinates: components["schemas"]["Coordinates"];
+            /** Format: date-time */
+            capturedAt: string;
+            accuracyMeters?: number;
+            /** @description Epoch seconds. Clients must stop displaying this data at expiry. */
+            expiresAt: number;
+        };
         PickupInput: {
             preciseCoordinates: components["schemas"]["Coordinates"];
             accuracyMeters?: number;
@@ -844,6 +869,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommunityRequest"];
+                };
+            };
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
+            404: components["responses"]["CommunityErrorResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    getRequestPickup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sensitive pickup data. Responses must use Cache-Control no-store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivatePickupView"];
                 };
             };
             401: components["responses"]["CommunityErrorResponse"];

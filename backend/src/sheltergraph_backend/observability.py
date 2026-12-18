@@ -14,6 +14,7 @@ _ROUTES = {
     "GET /state",
     "POST /requests",
     "GET /requests/{id}",
+    "GET /requests/{id}/pickup",
     "POST /requests/{id}/verify",
     "POST /plans",
     "GET /jobs/{id}",

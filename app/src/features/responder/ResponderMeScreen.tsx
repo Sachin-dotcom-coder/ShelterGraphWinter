@@ -1,11 +1,13 @@
 import type { ReactElement } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import { appTransport } from "@/api/transport";
 import { useAuth } from "@/auth/AuthProvider";
 import { useEffectiveSession } from "@/auth/RoleGate";
 import { DataGrid } from "@/components/domain/DataGrid";
 import { RoleChip } from "@/components/domain/MapLegend";
-import { StatusBadge } from "@/components/ui/Badges";
+import { queryKeys } from "@/state/queryClient";
 import { ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
@@ -15,6 +17,11 @@ export function ResponderMeScreen(): ReactElement {
   const router = useRouter();
   const auth = useAuth();
   const { membership, role, isMockMode } = useEffectiveSession();
+  const assignments = useQuery({
+    queryKey: queryKeys.assignments.mine(),
+    queryFn: () => appTransport.getMyAssignments(null),
+    staleTime: 5_000,
+  });
 
   return (
     <ScreenRedGuardProvider>
@@ -32,13 +39,15 @@ export function ResponderMeScreen(): ReactElement {
               value: membership?.workspaceId.toUpperCase() ?? "DEMO",
               mono: true,
             },
-            { label: "AVAILABILITY", value: "AVAILABLE (READ-ONLY)" },
+            {
+              label: "ACTIVE ASSIGNMENTS",
+              value: assignments.data ? String(assignments.data.length) : "UNAVAILABLE",
+            },
             { label: "BUILD", value: isMockMode ? "0.1.0 · MOCK" : "0.1.0 · LIVE", mono: true },
           ]}
         />
 
         <View style={styles.statusWrap}>
-          <StatusBadge status="AVAILABLE" />
           <NoticeBanner
             variant="info"
             message="AVAILABILITY IS MANAGED BY WORKSPACE DISPATCH IN MVP"

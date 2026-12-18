@@ -9,8 +9,9 @@ Use synthetic accounts and coordinates in an isolated development workspace.
 - Public endpoints are limited to health and public shelter availability.
   Simulation reads membership and invokes the optimizer only.
 - Receipts and consented exact pickup rows expire. Private pickup records
-  are stored separately from responder projections. A live reveal endpoint
-  remains pending.
+  are stored separately from responder projections. The protected pickup
+  endpoint checks current assignment state and consent through transactional
+  reads and returns non-cacheable responses.
 - Capacity and team invariants are protected by conditional transactions.
 - S3 public access blocks are enabled. API metrics use known route templates,
   status, duration and correlation IDs.

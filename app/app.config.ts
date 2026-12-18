@@ -47,6 +47,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-splash-screen",
   ],
   extra: {
+    nativeMapsConfigured: Boolean(process.env.ANDROID_GOOGLE_MAPS_API_KEY),
     useMocks: process.env.EXPO_PUBLIC_USE_MOCKS ?? "true",
     mapProvider: process.env.EXPO_PUBLIC_MAP_PROVIDER ?? "google",
     defaultRegion: process.env.EXPO_PUBLIC_DEFAULT_REGION ?? "28.6448,77.2167,0.08,0.08",

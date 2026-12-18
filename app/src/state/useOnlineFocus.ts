@@ -52,7 +52,7 @@ export function usePollWhileFocused({
   refetch: () => Promise<unknown> | void;
 }): void {
   const [isFocused, setIsFocused] = useState(true);
-  const { isOnline } = useOnlineFocusWiring();
+  const { isOnline, isAppActive } = useOnlineFocusWiring();
 
   useFocusEffect(
     useCallback(() => {
@@ -62,7 +62,7 @@ export function usePollWhileFocused({
   );
 
   useEffect(() => {
-    if (!enabled || !isFocused || !isOnline || isTerminal) return;
+    if (!enabled || !isFocused || !isOnline || !isAppActive || isTerminal) return;
     const backoffFactor = Math.min(4, 2 ** Math.min(errorCount, 2));
     const delay = errorCount > 0 ? intervalMs * backoffFactor : intervalMs;
 
@@ -71,5 +71,5 @@ export function usePollWhileFocused({
     }, delay);
 
     return () => clearInterval(timer);
-  }, [enabled, isFocused, isOnline, isTerminal, intervalMs, errorCount, refetch]);
+  }, [enabled, isFocused, isOnline, isAppActive, isTerminal, intervalMs, errorCount, refetch]);
 }

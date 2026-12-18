@@ -23,6 +23,7 @@ See the team AI disclosure for context.
 
 Use actual Git history and CI checks for contribution evidence. See
 [verification](verification.md), [architecture decision](adr-backend.md)
-and [security review](security-review.md). AWS deployment, live authenticated
-workflow and physical Android verification remain pending. Report only
-measured results.
+and [security review](security-review.md). The existing Sydney stack has been
+updated and the authenticated synthetic rescue journey verified. Actual
+results and remaining device and routing checks are recorded in
+[acceptance results](../../docs/acceptance-results.md).

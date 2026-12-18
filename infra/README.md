@@ -1,15 +1,15 @@
 # ShelterGraph AWS Infrastructure (`infra/`)
 
-Owner: **Shresth** · Target region: **`ap-south-1` (Mumbai)**
+Owner: **Shresth** · Development region: **`ap-southeast-2` (Sydney)**
 
 ## Prerequisites
-- AWS CLI v2 configured with an IAM user or SSO profile (never commit credentials)
+- AWS CLI v2 with the existing `winterlink-dev` browser-login profile
 - AWS SAM CLI (`sam --version`)
 - Docker (required only when building container images or `--use-container`)
 
 ## Validate & Build (Local Only)
 ```bash
-sam validate --template-file infra/template.yaml --region ap-south-1
+sam validate --template-file infra/template.yaml --region ap-southeast-2 --profile winterlink-dev
 sam build --template-file infra/template.yaml
 ```
 
@@ -83,7 +83,7 @@ Read the `HttpApiUrl` stack output including the stage. Pass it to the
 smoke script after deployment:
 
 ```powershell
-powershell -File scripts/smoke-api.ps1 -BaseUrl 'https://example.execute-api.ap-south-1.amazonaws.com/dev'
+powershell -File scripts/smoke-api.ps1 -BaseUrl 'https://example.execute-api.ap-southeast-2.amazonaws.com/dev'
 ```
 
 The suite expects health to return HTTP 200 and rejects missing and invalid
@@ -137,10 +137,10 @@ Set a zero-surprise AWS Budgets alert in the AWS Billing console (e.g., USD 5 / 
 ## Teardown (Clean Up All Resources)
 1. Empty the S3 artifacts bucket (`ArtifactsBucketName` from stack outputs) so CloudFormation can delete it:
    ```bash
-   aws s3 rm s3://<ARTIFACTS_BUCKET_NAME> --recursive --region ap-south-1
+   aws s3 rm s3://<ARTIFACTS_BUCKET_NAME> --recursive --region ap-southeast-2
    ```
 2. Delete the CloudFormation stack:
    ```bash
-   sam delete --stack-name sheltergraph-dev --region ap-south-1
+   sam delete --stack-name sheltergraph-dev --region ap-southeast-2
    ```
-3. Verify in the AWS Console (`ap-south-1`) that Lambda functions, DynamoDB tables, API Gateway, CloudWatch LogGroups, and the S3 bucket are deleted.
+3. Verify the approved teardown results in the AWS Console (`ap-southeast-2`). Retained or SAM-managed resources need separate review.

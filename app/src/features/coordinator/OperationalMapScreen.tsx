@@ -23,7 +23,7 @@ import { CoordinatorHeaderStrip } from "./CoordinatorHeaderStrip";
 
 export function OperationalMapScreen(): ReactElement {
   const router = useRouter();
-  const { workspaceId } = useEffectiveSession();
+  const { workspaceId, isMockMode } = useEffectiveSession();
   const layers = useMapSelectionStore((s) => s.layers);
   const setLayers = useMapSelectionStore((s) => s.setLayers);
   const viewport = useMapSelectionStore((s) => s.viewport);
@@ -56,7 +56,7 @@ export function OperationalMapScreen(): ReactElement {
         const sh = shelters.find((s) => s.id === asg.shelterId);
         if (!req || !sh) return null;
         const polyKey = `${asg.requestId}->${asg.shelterId}`;
-        const realPoly = DEMO_ROUTE_POLYLINES[polyKey];
+        const realPoly = isMockMode ? DEMO_ROUTE_POLYLINES[polyKey] : undefined;
         return {
           id: asg.id,
           coordinates: realPoly ?? [req.coarseCoordinates, sh.coordinates],
@@ -64,7 +64,7 @@ export function OperationalMapScreen(): ReactElement {
         };
       })
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
-  }, [committed, requests, shelters]);
+  }, [committed, requests, shelters, isMockMode]);
 
   const selectedTeam = teams.find((t) => t.id === selectedTeamId) ?? null;
 

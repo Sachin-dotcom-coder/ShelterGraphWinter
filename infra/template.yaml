@@ -340,6 +340,46 @@ Resources:
       RetentionInDays: !Ref LogRetentionDays
 
 
+  GetPickupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/src/
+      Runtime: python3.12
+      Handler: sheltergraph_backend.handlers.get_pickup.handler
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          PRIVATE_PICKUPS_TABLE: !Ref PrivatePickupTable
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt TeamsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource:
+                - !GetAtt RequestsTable.Arn
+                - !GetAtt PrivatePickupTable.Arn
+                - !GetAtt TeamsTable.Arn
+                - !GetAtt AssignmentsTable.Arn
+      Events:
+        GetPickup:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /requests/{id}/pickup
+            Method: GET
+
+  GetPickupLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${GetPickupFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
   VerifyRequestFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -393,7 +433,7 @@ Resources:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.create_plan.handler
       Runtime: python3.12
-      Timeout: 25
+      Timeout: 29
       MemorySize: 1024
       Environment:
         Variables:
@@ -458,7 +498,7 @@ Resources:
       CodeUri: ../backend/src/
       Runtime: python3.12
       Handler: sheltergraph_backend.handlers.run_simulation.handler
-      Timeout: 25
+      Timeout: 29
       Environment:
         Variables:
           USERS_TABLE: !Ref UsersTable
@@ -690,8 +730,14 @@ Resources:
       DockerTag: python312
     Properties:
       PackageType: Image
-      Timeout: 8
-      MemorySize: 1024
+      Timeout: 20
+      MemorySize: 2048
+      Environment:
+        Variables:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
 
   OptimizerLogGroup:
     Type: AWS::Logs::LogGroup

@@ -21,7 +21,7 @@ import { Text } from "@/components/ui/Text";
 import { PickupPinMarker, RequestCoarseMarker } from "@/features/map/MapMarkers";
 import { WinterMap } from "@/features/map/WinterMap";
 import { formatRelative } from "@/lib/format";
-import type { LatLng } from "@/lib/geo";
+import { usePrivatePickup } from "@/query/privatePickup";
 import { queryKeys } from "@/state/queryClient";
 import { useMapSelectionStore } from "@/state/stores";
 import { useOnlineFocusWiring, usePollWhileFocused } from "@/state/useOnlineFocus";
@@ -46,7 +46,7 @@ export function QueueScreen(): ReactElement {
   const [sortOrder, setSortOrder] = useState<SortOrder>("OLDEST");
   const [urgency, setUrgency] = useState<UrgencyLevel>("HIGH");
   const [approvedMode, setApprovedMode] = useState<"ASSISTED" | "SELF_TRAVEL">("ASSISTED");
-  const [exactPickup, setExactPickup] = useState<LatLng | null>(null);
+  const [revealPickup, setRevealPickup] = useState(false);
 
   const stateQuery = useQuery({
     queryKey: queryKeys.state.snapshot(workspaceId),
@@ -90,20 +90,20 @@ export function QueueScreen(): ReactElement {
   }, [tab, pendingList, verifiedList, sortOrder]);
 
   const selectedEntry = requests.find((r) => r.request.id === selectedRequestId) ?? null;
+  const pickupQuery = usePrivatePickup(
+    selectedEntry?.request.id ?? null,
+    selectedEntry?.request.version ?? 0,
+    revealPickup,
+  );
+  const exactPickup = pickupQuery.data?.preciseCoordinates ?? null;
 
   const handleOpenRow = (id: string) => {
-    setExactPickup(null);
+    setRevealPickup(false);
     verifyMutation.clearErrors();
     selectRequest(id);
   };
 
-  const handleRevealExact = async () => {
-    if (!selectedEntry) return;
-    const rec = await appTransport.getRequestPickup(selectedEntry.request.id);
-    if (rec) {
-      setExactPickup(rec.preciseCoordinates);
-    }
-  };
+  const handleRevealExact = () => setRevealPickup(true);
 
   const handleVerify = () => {
     if (!selectedEntry) return;
@@ -118,7 +118,7 @@ export function QueueScreen(): ReactElement {
       },
       {
         onSuccess: () => {
-          setExactPickup(null);
+          setRevealPickup(false);
           selectRequest(null);
         },
       },
@@ -161,9 +161,7 @@ export function QueueScreen(): ReactElement {
           }}
           showControls={false}
           attribution={
-            exactPickup
-              ? "EXACT PICKUP REVEALED (COORDINATOR AUDIT LOGGED)"
-              : "COARSE GRID CELL CENTER"
+            exactPickup ? "CONSENTED PICKUP · COORDINATOR ACCESS" : "COARSE GRID CELL CENTER"
           }
         >
           {exactPickup ? (
@@ -184,6 +182,12 @@ export function QueueScreen(): ReactElement {
           label="SHOW EXACT PICKUP (COORDINATORS ONLY)"
           icon="map-point"
           onPress={() => void handleRevealExact()}
+        />
+      ) : null}
+      {revealPickup && pickupQuery.isError ? (
+        <NoticeBanner
+          variant="info"
+          message="EXACT PICKUP UNAVAILABLE · CONSENT MAY HAVE EXPIRED OR ACCESS CHANGED"
         />
       ) : null}
 
@@ -358,7 +362,7 @@ export function QueueScreen(): ReactElement {
           title={selectedEntry ? `VERIFY ${selectedEntry.request.id.toUpperCase()}` : ""}
           testID={TEST_IDS.verifySheet}
           onClose={() => {
-            setExactPickup(null);
+            setRevealPickup(false);
             selectRequest(null);
           }}
         >

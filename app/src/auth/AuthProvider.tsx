@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Platform } from "react-native";
 import { environment } from "../config/environment";
+import { registerAccessTokenProvider } from "../api/authTransport";
 import {
   useCurrentRequestStore,
   useMapSelectionStore,
@@ -63,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     discovery,
   );
+
+  useEffect(() => registerAccessTokenProvider(session.getAccessToken), [session]);
 
   useEffect(() => {
     let current = true;

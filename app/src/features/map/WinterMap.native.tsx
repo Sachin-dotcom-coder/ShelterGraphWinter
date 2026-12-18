@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactElement } from "react";
 import { StyleSheet, View } from "react-native";
 import MapView, { PROVIDER_GOOGLE, type Region } from "react-native-maps";
+import Constants from "expo-constants";
 import { ErrorState } from "@/components/domain/StateEmptyError";
 import { IconButton } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -27,8 +28,9 @@ export function WinterMap({
 }: WinterMapProps): ReactElement {
   const mapRef = useRef<MapView | null>(null);
   const [mapFailed, setMapFailed] = useState(false);
+  const configured = Constants.expoConfig?.extra?.nativeMapsConfigured === true;
 
-  if (mapFailed) {
+  if (mapFailed || !configured) {
     return (
       <View style={[styles.fallbackContainer, style]} testID={testID}>
         <ErrorState

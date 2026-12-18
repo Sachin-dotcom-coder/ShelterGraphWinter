@@ -9,6 +9,7 @@ import {
 } from "@/api/client";
 import { mockTransport } from "@/mocks/transport";
 import { useDevScenarioStore } from "@/state/stores";
+import { resolveAccessToken } from "./authTransport";
 
 function isMocksEnabled(): boolean {
   return useDevScenarioStore.getState().useMocks;
@@ -17,19 +18,25 @@ function isMocksEnabled(): boolean {
 export const appTransport = {
   getShelters: () => (isMocksEnabled() ? mockTransport.getShelters() : apiClient.getShelters()),
 
-  getMembership: (accessToken: string | null) =>
-    isMocksEnabled() ? mockTransport.getMembership() : apiClient.getMembership(accessToken ?? ""),
+  getMembership: async (accessToken: string | null) =>
+    isMocksEnabled()
+      ? mockTransport.getMembership()
+      : apiClient.getMembership(await resolveAccessToken(accessToken)),
 
-  getCoordinatorState: (accessToken: string | null) =>
+  getCoordinatorState: async (accessToken: string | null) =>
     isMocksEnabled()
       ? mockTransport.getCoordinatorState()
-      : apiClient.getCoordinatorState(accessToken ?? ""),
+      : apiClient.getCoordinatorState(await resolveAccessToken(accessToken)),
 
-  getRequest: (id: string, accessToken: string | null) =>
-    isMocksEnabled() ? mockTransport.getRequest(id) : apiClient.getRequest(id, accessToken ?? ""),
+  getRequest: async (id: string, accessToken: string | null) =>
+    isMocksEnabled()
+      ? mockTransport.getRequest(id)
+      : apiClient.getRequest(id, await resolveAccessToken(accessToken)),
 
-  getRequestPickup: (id: string) =>
-    isMocksEnabled() ? mockTransport.getRequestPickup(id) : Promise.resolve(null),
+  getRequestPickup: async (id: string) => {
+    if (isMocksEnabled()) return mockTransport.getRequestPickup(id);
+    return apiClient.getRequestPickup(id, await resolveAccessToken(null));
+  },
 
   createRequest: (
     body: CreateRequestInput,
@@ -77,10 +84,10 @@ export const appTransport = {
           idempotencyKey: context.idempotencyKey,
         }),
 
-  getMyAssignments: (accessToken: string | null) =>
+  getMyAssignments: async (accessToken: string | null) =>
     isMocksEnabled()
       ? mockTransport.getMyAssignments()
-      : apiClient.getMyAssignments(accessToken ?? ""),
+      : apiClient.getMyAssignments(await resolveAccessToken(accessToken)),
 
   updateAssignment: (
     id: string,

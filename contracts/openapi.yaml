@@ -160,6 +160,30 @@ paths:
         "503":
           $ref: "#/components/responses/CommunityErrorResponse"
 
+  /requests/{id}/pickup:
+    get:
+      operationId: getRequestPickup
+      summary: Read consented unexpired pickup for the owner, coordinator or currently assigned responder
+      security:
+        - AccessToken: []
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: Sensitive pickup data. Responses must use Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivatePickupView"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "404":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
   /requests/{id}/verify:
     parameters:
       - $ref: "#/components/parameters/RequestId"
@@ -909,6 +933,23 @@ components:
     TransportMode:
       type: string
       enum: [ASSISTED, SELF_TRAVEL]
+
+    PrivatePickupView:
+      type: object
+      additionalProperties: false
+      required: [preciseCoordinates, capturedAt, expiresAt]
+      properties:
+        preciseCoordinates:
+          $ref: "#/components/schemas/Coordinates"
+        capturedAt:
+          type: string
+          format: date-time
+        accuracyMeters:
+          type: number
+          minimum: 0
+        expiresAt:
+          type: integer
+          description: Epoch seconds. Clients must stop displaying this data at expiry.
 
     PickupInput:
       type: object

@@ -1,7 +1,7 @@
 # ADR-002: AWS Backend & State Consistency
 
 - **Owner:** Shresth
-- **Status:** Implemented locally. Cloud activation pending.
+- **Status:** Deployed to the existing Sydney development stack.
 - **Date:** 2026-12-17
 
 ## Context
@@ -11,7 +11,7 @@ and attempt incompatible approvals. Every mutation must preserve capacity,
 group integrity, authorization and durable operation identity.
 
 ## Decision
-- Deploy Python 3.12 Lambda handlers behind API Gateway `HttpApi` in `ap-south-1` (Mumbai) via AWS SAM.
+- Deploy Python 3.12 Lambda handlers behind API Gateway `HttpApi` in `ap-southeast-2` (Sydney) via AWS SAM. Mumbai was the original target.
 - Persist operational entities (`Shelters`, `Requests`, `Teams`, `Plans`, `Assignments`) in DynamoDB with conditional writes / transactions keyed on `version`.
 - Scope records to workspaceId and id, with strong reads and a shared revision
   that fences snapshots and approvals. Each approval atomically writes the
@@ -43,5 +43,6 @@ group integrity, authorization and durable operation identity.
   per approval keeps the transaction bounded.
 - Synchronous planning minimizes infrastructure. Background processing adds
   queue costs and operational recovery responsibilities.
-- Live routing, cloud permissions, cloud latency and physical Android
-  verification require further integration and measurement.
+- The authenticated synthetic journey and bounded cloud measurements are
+  recorded in `docs/acceptance-results.md`. Live provider routing and physical
+  Android acceptance require further integration and verification.

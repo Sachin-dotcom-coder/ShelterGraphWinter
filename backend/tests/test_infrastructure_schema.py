@@ -112,7 +112,7 @@ def test_public_routes_and_private_data_permissions(template: dict[str, Any]) ->
                 if route.get("Auth", {}).get("Authorizer") == "NONE":
                     public.add((route["Method"], route["Path"]))
     assert public == {("GET", "/health"), ("GET", "/shelters")}
-    assert private == {"CreateRequestFunction"}
+    assert private == {"CreateRequestFunction", "GetPickupFunction"}
     assert resources["MobileUserPoolClient"]["Properties"]["GenerateSecret"] == "false"
     statements = resources["RunSimulationFunction"]["Properties"]["Policies"][0]["Statement"]
     assert statements == [
@@ -121,3 +121,14 @@ def test_public_routes_and_private_data_permissions(template: dict[str, Any]) ->
     ]
     bucket = resources["ArtifactsBucket"]["Properties"]["PublicAccessBlockConfiguration"]
     assert len(bucket) == 4 and set(bucket.values()) == {"true"}
+
+
+def test_synchronous_solver_timeouts_fit_inside_the_http_budget(template: dict[str, Any]) -> None:
+    resources = template["Resources"]
+    optimizer = resources["OptimizerFunction"]["Properties"]
+    plan = resources["CreatePlanFunction"]["Properties"]
+    simulation = resources["RunSimulationFunction"]["Properties"]
+    assert int(optimizer["Timeout"]) < 24 < int(plan["Timeout"]) < 30
+    assert int(simulation["Timeout"]) == int(plan["Timeout"])
+    assert optimizer["Environment"]["Variables"]["OPENBLAS_NUM_THREADS"] == "1"
+    assert int(optimizer["MemorySize"]) >= 1769

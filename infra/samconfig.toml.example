@@ -4,8 +4,10 @@ version = 0.1
 [default.deploy.parameters]
 stack_name = "sheltergraph-dev"
 resolve_s3 = true
+resolve_image_repos = true
 s3_prefix = "sheltergraph-dev"
-region = "ap-south-1"
+region = "ap-southeast-2"
+profile = "winterlink-dev"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
-parameter_overrides = "EnvironmentName=\"dev\" LogRetentionDays=14 EnableOptimizer=\"false\""
+parameter_overrides = "EnvironmentName=\"dev\" LogRetentionDays=14 EnableOptimizer=\"true\" EnableBackgroundPlanning=\"false\""
