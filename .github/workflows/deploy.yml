@@ -183,7 +183,7 @@ jobs:
 
       - name: Execute reviewed change set
         if: >-
-          (github.event_name == 'workflow_call' &&
+          (github.event_name == 'push' &&
           inputs.execute == true &&
           inputs.verify_only != true &&
           steps.inspect.outputs.has_changes == 'true') ||
@@ -208,7 +208,7 @@ jobs:
       - name: Verify API and optimizer resources
         id: resources
         if: >-
-          (github.event_name == 'workflow_call' &&
+          (github.event_name == 'push' &&
           inputs.execute == true &&
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
@@ -255,7 +255,7 @@ jobs:
 
       - name: Verify optimizer computes a synthetic proposal
         if: >-
-          (github.event_name == 'workflow_call' &&
+          (github.event_name == 'push' &&
           inputs.execute == true &&
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
@@ -270,7 +270,7 @@ jobs:
 
       - name: Health and authentication smoke tests
         if: >-
-          (github.event_name == 'workflow_call' &&
+          (github.event_name == 'push' &&
           inputs.execute == true &&
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
@@ -291,7 +291,7 @@ jobs:
 
       - name: Check post-deployment CloudWatch errors
         if: >-
-          (github.event_name == 'workflow_call' &&
+          (github.event_name == 'push' &&
           inputs.execute == true &&
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&

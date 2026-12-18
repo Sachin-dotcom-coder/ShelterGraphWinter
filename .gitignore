@@ -47,3 +47,7 @@ optimizer/benchmarks/results/*
 Thumbs.db
 *.swp
 *.swo
+
+# Personal notes
+SachinPlan.md
+sachincodeexplain.md

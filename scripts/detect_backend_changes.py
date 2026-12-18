@@ -7,6 +7,9 @@ from collections.abc import Callable
 from typing import Any
 
 DEPLOYMENT_JOB_NAMES = {"deploy verified backend", "deploy"}
+EXECUTE_STEP = "execute reviewed change set"
+VERIFY_STEP = "check post-deployment cloudwatch errors"
+NO_CHANGE_STEP = "report empty change set"
 DEPLOYMENT_PATHS = [
     "backend/src/",
     "backend/optimizer_lambda/",
@@ -43,6 +46,31 @@ def _paginated(url: str, token: str, key: str) -> list[dict[str, Any]]:
         page += 1
 
 
+def _is_deployment_job(job: dict[str, Any]) -> bool:
+    name = job.get("name", "").strip().lower()
+    return any(
+        name == candidate or name.startswith(f"{candidate} /") for candidate in DEPLOYMENT_JOB_NAMES
+    )
+
+
+def _step_succeeded(job: dict[str, Any], step_name: str) -> bool:
+    return any(
+        step.get("name", "").strip().lower() == step_name and step.get("conclusion") == "success"
+        for step in job.get("steps", [])
+    )
+
+
+def job_completed_deployment(job: dict[str, Any]) -> bool:
+    """A deployment counts only if a change set was executed and verified,
+    or inspection confirmed there was nothing to deploy. A skipped execute
+    step does not count even when the job itself concluded successfully."""
+    if job.get("conclusion") != "success":
+        return False
+    if _step_succeeded(job, NO_CHANGE_STEP):
+        return True
+    return _step_succeeded(job, EXECUTE_STEP) and _step_succeeded(job, VERIFY_STEP)
+
+
 def last_successful_deployment_sha(
     runs: list[dict[str, Any]],
     fetch_jobs: Callable[[dict[str, Any]], list[dict[str, Any]]],
@@ -51,8 +79,7 @@ def last_successful_deployment_sha(
         if run.get("conclusion") != "success":
             continue
         for job in fetch_jobs(run):
-            name = job.get("name", "").strip().lower()
-            if name in DEPLOYMENT_JOB_NAMES and job.get("conclusion") == "success":
+            if _is_deployment_job(job) and job_completed_deployment(job):
                 return run.get("head_sha")
     return None
 

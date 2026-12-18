@@ -58,9 +58,10 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 ## Contribution and CI/CD
 Direct pushes to `main` currently work; pull requests are optional. CI runs on
 pushes and pull requests, but required checks run after a direct push and do
-not prevent it. Automatic AWS deployment remains disabled. Manual deployment
-workflow dispatch is inspection-only and will not execute infrastructure
-changes. See [CI/CD and deployment](docs/cicd.md) for deployment safeguards,
+not prevent it. Automatic AWS deployment is enabled for qualifying backend pushes to
+`main`; confirm in the Actions run that the execute step ran. Manual
+workflow dispatch is inspection-only unless the owner supplies a reviewed
+change-set ID. See [CI/CD and deployment](docs/cicd.md) for deployment safeguards,
 current verification status, and remaining limitations.
 
 ## Repository Docs

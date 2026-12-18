@@ -152,11 +152,15 @@ through its `AWS_DEPLOY_ROLE_ARN` secret; no permanent AWS access key is used.
 4. Backend/optimizer/template changes are detected relative to the last
    successful deployment, not just the preceding commit. Mobile-only,
    tests-only, and documentation-only changes do not trigger deployment.
-5. Automatic deployment is disabled. Manual `workflow_dispatch` defaults to
+5. Automatic deployment is enabled (`AWS_AUTO_DEPLOY=true`) and executes the
+   reviewed change set on qualifying pushes to `main`. It is not considered
+   verified until a real push runs `Execute reviewed change set` and every
+   post-deployment check. Manual `workflow_dispatch` defaults to
    inspection-only; only the repository owner can request execution in a
-   second dispatch that supplies the reviewed run's exact change-set ID. Do
-   not enable `AWS_AUTO_DEPLOY` until that controlled deployment and its
-   post-deployment checks succeed.
+   second dispatch that supplies the reviewed run's exact change-set ID. The
+   deployment baseline advances only when a change set was executed and
+   verified, or inspection found no changes; a skipped execute step does not
+   count.
 6. If the change set proposes deletion/replacement or modifies a protected
    resource class, stop. The deploy role cannot perform the corresponding
    destructive/IAM operations; discuss and review a separate migration plan.
