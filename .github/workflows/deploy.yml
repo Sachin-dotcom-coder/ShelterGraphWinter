@@ -45,6 +45,17 @@ jobs:
           test "$account" = "774051615661"
           [[ "$arn" == arn:aws:sts::774051615661:assumed-role/ShelterGraphGitHubDeploy/* ]]
 
+      - if: github.event_name == 'workflow_dispatch'
+        name: Verify Lambda update permission
+        run: |
+          aws lambda update-function-code \
+            --function-name sheltergraph-dev-HealthFunction-oU27L28kLeKp \
+            --s3-bucket aws-sam-cli-managed-default-samclisourcebucket-dv1aerprjpz1 \
+            --s3-key d8f86c61938b93f1fc68c84e01ac8439 \
+            --dry-run \
+            --region ap-southeast-2 \
+            --query '{FunctionName:FunctionName,LastUpdateStatus:LastUpdateStatus}'
+
       - if: github.event_name != 'workflow_dispatch'
         uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17
         with:
