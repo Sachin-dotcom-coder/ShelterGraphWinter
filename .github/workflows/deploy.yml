@@ -2,14 +2,7 @@ name: Deploy backend to Sydney
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "backend/src/**"
-      - "backend/optimizer_lambda/**"
-      - "optimizer/src/**"
-      - "optimizer/pyproject.toml"
-      - "infra/template.yaml"
+  workflow_call:
 
 permissions:
   contents: read
@@ -52,16 +45,16 @@ jobs:
           test "$account" = "774051615661"
           [[ "$arn" == arn:aws:sts::774051615661:assumed-role/ShelterGraphGitHubDeploy/* ]]
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17
         with:
           use-installer: true
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Validate template
         run: sam validate --lint --template-file infra/template.yaml --region ap-southeast-2
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Verify target stack
         id: baseline
         shell: bash
@@ -81,11 +74,11 @@ jobs:
             --output text)
           echo "api_id=$api_id" >> "$GITHUB_OUTPUT"
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Build
         run: sam build --template-file infra/template.yaml
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Create reviewed change set
         shell: bash
         run: |
@@ -103,12 +96,12 @@ jobs:
             --no-execute-changeset \
             --no-confirm-changeset
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Inspect change set
         id: inspect
         run: python scripts/inspect_change_set.py --stack sheltergraph-dev --region ap-southeast-2 --require-review --github-output "$GITHUB_OUTPUT"
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Execute change set
         shell: bash
         run: |
@@ -121,7 +114,7 @@ jobs:
             --stack-name sheltergraph-dev \
             --region ap-southeast-2
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Verify API and optimizer resources
         id: resources
         shell: bash
@@ -160,7 +153,7 @@ jobs:
           echo "optimizer_function=$optimizer_function" >> "$GITHUB_OUTPUT"
           echo "deployed_at_ms=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Health and authentication smoke tests
         run: |
           BASE_URL="${{ vars.WINTERLINK_HEALTH_URL }}"
@@ -172,7 +165,7 @@ jobs:
           test "$missing_token" = "401"
           test "$invalid_token" = "401"
 
-      - if: github.event_name == 'push'
+      - if: github.event_name != 'workflow_dispatch'
         name: Check post-deployment CloudWatch errors
         shell: bash
         run: |
