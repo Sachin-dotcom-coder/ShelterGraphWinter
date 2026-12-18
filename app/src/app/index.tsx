@@ -103,7 +103,10 @@ export default function WelcomeScreen() {
               {realHome ? (
                 <ButtonSecondary
                   label="OPEN AUTHENTICATED WORKSPACE"
-                  onPress={() => router.push(realHome)}
+                  onPress={() => {
+                    scenario.setUseMocks(false);
+                    router.push(realHome);
+                  }}
                 />
               ) : null}
               <ButtonSecondary

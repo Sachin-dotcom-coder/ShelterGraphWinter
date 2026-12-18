@@ -55,5 +55,3 @@ export function createAppQueryClient(): QueryClient {
     },
   });
 }
-
-export const appQueryClient = createAppQueryClient();

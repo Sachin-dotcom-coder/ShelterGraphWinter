@@ -6,6 +6,19 @@ export type RefreshStorage = {
   clear(): Promise<void>;
 };
 
+export function createMemoryRefreshStorage(): RefreshStorage {
+  let token: string | null = null;
+  return {
+    read: async () => token,
+    save: async (value) => {
+      token = value;
+    },
+    clear: async () => {
+      token = null;
+    },
+  };
+}
+
 export function createSession(
   storage: RefreshStorage,
   refresh: (token: string) => Promise<Tokens>,

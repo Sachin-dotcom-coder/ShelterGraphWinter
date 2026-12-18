@@ -57,6 +57,10 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 
 ## Repository Docs
 - [Architecture](docs/architecture.md)
+- [Backend architecture decision](backend/docs/adr-backend.md)
+- [Backend verification and benchmark](backend/docs/verification.md)
+- [Security and deployment review](backend/docs/security-review.md)
+- [Cloud and mobile engineering contributions](backend/docs/contribution-summary.md)
 - [88-Hour Timeline](docs/timeline.md)
 - [Design System](design.md) & [Task Plan](tasks.md)
 - [Android Device Setup](docs/setup-android.md) & [Device Matrix](docs/device-matrix.md)
@@ -71,5 +75,5 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 - **Prototype only:** Designed for hackathon demonstration with synthetic or authorized public shelter data; not an operational emergency dispatch service.
 - **Human-in-the-loop:** Optimizer outputs are proposals only; human coordinators must approve reservations before dispatch.
 - **Coarse location & fallback routing:** Community report coordinates are snapped to coarse cells; straight-line distance fallback estimates are explicitly labeled `ESTIMATE`.
-- **Contract fallbacks:** Deferred endpoints (`GET /requests/mine`, `POST /simulation/runs`, `REPORT PROBLEM`, responder availability toggle) follow documented fallbacks in `docs/contract-gaps.md`.
+- **Contract fallbacks:** Deferred endpoints (`GET /requests/mine`, persistent simulation run retrieval, `REPORT PROBLEM`, responder availability toggle) follow documented fallbacks in `docs/contract-gaps.md`. The backend supports isolated synthetic solver comparisons.
 - **Attribution:** Map basemap tiles include Google / synthetic overlay attribution in the map footer.

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import * as Linking from "expo-linking";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -8,27 +8,27 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { MembershipProvider } from "../auth/MembershipProvider";
 import { useEffectiveSession } from "../auth/RoleGate";
-import { appQueryClient } from "../state/queryClient";
+import { createAppQueryClient } from "../state/queryClient";
 import { useCurrentRequestStore, useDevScenarioStore } from "../state/stores";
 import { useAppFonts } from "../theme/useAppFonts";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function Routes() {
-  const { role } = useEffectiveSession();
+  const { role, membership } = useEffectiveSession();
   const useMocks = useDevScenarioStore((s) => s.useMocks);
 
   return (
     <Stack screenOptions={{ headerShown: false, animation: "none" }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="demo" />
-      <Stack.Protected guard={role === "COMMUNITY"}>
+      <Stack.Protected guard={Boolean(membership) && role === "COMMUNITY"}>
         <Stack.Screen name="community" />
       </Stack.Protected>
-      <Stack.Protected guard={role === "COORDINATOR"}>
+      <Stack.Protected guard={Boolean(membership) && role === "COORDINATOR"}>
         <Stack.Screen name="coordinator" />
       </Stack.Protected>
-      <Stack.Protected guard={role === "RESPONDER"}>
+      <Stack.Protected guard={Boolean(membership) && role === "RESPONDER"}>
         <Stack.Screen name="responder" />
       </Stack.Protected>
       <Stack.Protected guard={__DEV__ || useMocks}>
@@ -38,11 +38,29 @@ function Routes() {
   );
 }
 
+function SessionQueries() {
+  const [client] = useState(createAppQueryClient);
+  useEffect(() => () => client.clear(), [client]);
+  return (
+    <QueryClientProvider client={client}>
+      <Routes />
+    </QueryClientProvider>
+  );
+}
+
+function ScopedRoutes() {
+  const { membership, isMockMode } = useEffectiveSession();
+  const scope = isMockMode
+    ? "synthetic"
+    : JSON.stringify([membership?.workspaceId, membership?.id, membership?.role]);
+  return <SessionQueries key={scope} />;
+}
+
 function MembershipRoutes() {
   const { status } = useAuth();
   return (
     <MembershipProvider key={status} enabled={status === "signed-in"}>
-      <Routes />
+      <ScopedRoutes />
     </MembershipProvider>
   );
 }
@@ -82,12 +100,10 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={appQueryClient}>
-        <StatusBar style="dark" />
-        <AuthProvider>
-          <MembershipRoutes />
-        </AuthProvider>
-      </QueryClientProvider>
+      <StatusBar style="dark" />
+      <AuthProvider>
+        <MembershipRoutes />
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

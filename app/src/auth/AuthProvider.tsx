@@ -5,7 +5,12 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Platform } from "react-native";
 import { environment } from "../config/environment";
-import { createSession, requestTokens } from "./session";
+import {
+  useCurrentRequestStore,
+  useMapSelectionStore,
+  useRequestDraftStore,
+} from "../state/stores";
+import { createMemoryRefreshStorage, createSession, requestTokens } from "./session";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -30,38 +35,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<"loading" | "signed-out" | "signed-in">(
     configured ? "loading" : "signed-out",
   );
-  const session = useMemo(
-    () =>
-      createSession(
-        {
-          read: async () =>
-            Platform.OS === "web"
-              ? (globalThis.localStorage?.getItem(refreshKey) ?? null)
-              : SecureStore.getItemAsync(refreshKey),
-          save: async (token) => {
-            if (Platform.OS === "web") {
-              globalThis.localStorage?.setItem(refreshKey, token);
-              return;
-            }
-            await SecureStore.setItemAsync(refreshKey, token);
+  const session = useMemo(() => {
+    return createSession(
+      Platform.OS === "web"
+        ? createMemoryRefreshStorage()
+        : {
+            read: () => SecureStore.getItemAsync(refreshKey),
+            save: (token) => SecureStore.setItemAsync(refreshKey, token),
+            clear: () => SecureStore.deleteItemAsync(refreshKey),
           },
-          clear: async () => {
-            if (Platform.OS === "web") {
-              globalThis.localStorage?.removeItem(refreshKey);
-              return;
-            }
-            await SecureStore.deleteItemAsync(refreshKey);
-          },
-        },
-        (refreshToken) =>
-          requestTokens(discovery.tokenEndpoint, {
-            grant_type: "refresh_token",
-            client_id: clientId,
-            refresh_token: refreshToken,
-          }),
-      ),
-    [],
-  );
+      (refreshToken) =>
+        requestTokens(discovery.tokenEndpoint, {
+          grant_type: "refresh_token",
+          client_id: clientId,
+          refresh_token: refreshToken,
+        }),
+    );
+  }, []);
   const [request, , prompt] = useAuthRequest(
     {
       clientId,
@@ -114,6 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await session.logout();
+    useRequestDraftStore.getState().discard();
+    useMapSelectionStore.getState().clearSelection();
+    await useCurrentRequestStore.getState().setRequestId(null);
     setStatus("signed-out");
     if (configured) {
       const query = new URLSearchParams({ client_id: clientId, logout_uri: environment.logout });

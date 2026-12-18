@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSession } from "../../src/auth/session";
+import { createMemoryRefreshStorage, createSession } from "../../src/auth/session";
 
 describe("mobile session", () => {
+  it("isolates web refresh tokens in memory and clears them on logout", async () => {
+    const first = createMemoryRefreshStorage();
+    const next = createMemoryRefreshStorage();
+    await first.save("temporary-token");
+    expect(await first.read()).toBe("temporary-token");
+    expect(await next.read()).toBeNull();
+    await first.clear();
+    expect(await first.read()).toBeNull();
+  });
+
   it("shares one refresh and clears the refresh token on logout", async () => {
     const storage = {
       read: vi.fn().mockResolvedValue("test-refresh"),

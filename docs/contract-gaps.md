@@ -6,7 +6,7 @@ Tracks frontend requirements from `design.md` / `tasks.md` against `contracts/op
 |---|---|---|---|
 | List "my requests" (`GET /requests/mine`) | E10, E2 | Not in `openapi.yaml` (`GET /requests/{id}` exists) | Persist `requestId` in `currentRequestStore` after `POST /requests` and poll `GET /requests/{id}`; clear on 403/404 |
 | Cancel request (`POST /requests/{id}/cancel`) | E9, F3 | Not in `openapi.yaml` | Coordinator cancels via `PATCH /assignments/{id}` (`status: "CANCELLED"`) when an assignment exists; hide request-cancel button when unassigned |
-| `GET /simulation/runs/{id}` & `POST /simulation/runs` | H2–H7 | Not in `openapi.yaml` | Deterministic client-side simulation runner over contract `Snapshot` + `Plan` fixtures (`contracts/fixtures/`) behind `MockTransport` / `LabTransport` interface |
+| `GET /simulation/runs/{id}` & `POST /simulation/runs` | H2–H7 | POST supports isolated synthetic solver comparison. Persistent run retrieval is deferred. | Deterministic client-side simulation runner over contract `Snapshot` + `Plan` fixtures (`contracts/fixtures/`) behind `MockTransport` / `LabTransport` interface |
 | Responder "REPORT PROBLEM" endpoint | G2 | Not in `openapi.yaml` | Omit `REPORT PROBLEM` button per §3 fallback (G2) |
 | Responder availability toggle endpoint | G7 | Not in `openapi.yaml` | Display responder availability read-only in Me tab (G7) |
 | `PublicShelter` occupied/reserved breakdown | F9 | `PublicShelter` has `availableBeds`; `Shelter` in `Snapshot` has `capacity/occupied/reserved` | Use `Snapshot` / `CoordinatorState` shelter details when available, derive `capacity/occupied` gracefully for `PublicShelter` |

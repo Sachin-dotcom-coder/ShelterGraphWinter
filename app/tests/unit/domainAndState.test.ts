@@ -31,11 +31,21 @@ import {
   shelterToPublic,
 } from "../../src/mocks/fixtures/data";
 import { mockTransport, resetMockState } from "../../src/mocks/transport";
-import { shouldDehydratePublicQuery } from "../../src/state/queryClient";
+import { createAppQueryClient, shouldDehydratePublicQuery } from "../../src/state/queryClient";
 import { useDevScenarioStore } from "../../src/state/stores";
 import { mergeByVersion, mergeEntityListByVersion } from "../../src/state/versionMerge";
 
 describe("Track C/K1 pure utilities and state", () => {
+  it("keeps cached responder assignments isolated between session clients", () => {
+    const first = createAppQueryClient();
+    const second = createAppQueryClient();
+    const key = ["assignments", "mine"];
+    first.setQueryData(key, [{ id: "first-session-assignment" }]);
+    expect(second.getQueryData(key)).toBeUndefined();
+    first.clear();
+    expect(first.getQueryData(key)).toBeUndefined();
+  });
+
   it("formats distances, beds, counts, ETAs, and times", () => {
     expect(formatDistance(0.85)).toBe("850 M");
     expect(formatDistance(3.24)).toBe("3.2 KM");

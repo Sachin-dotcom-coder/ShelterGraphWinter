@@ -91,3 +91,33 @@ def test_identity_and_revision_reads_have_scoped_permissions(template: dict[str,
             props["Policies"][0]["Statement"]
         )
         assert "PrivatePickupTable" not in str(props["Policies"])
+
+
+def test_public_routes_and_private_data_permissions(template: dict[str, Any]) -> None:
+    resources = template["Resources"]
+    auth = resources["ShelterGraphHttpApi"]["Properties"]["Auth"]
+    assert auth["DefaultAuthorizer"] == "CognitoAccessToken"
+    assert auth["Authorizers"]["CognitoAccessToken"]["AuthorizationScopes"] == ["winterlink/api"]
+    public = set()
+    private = set()
+    for name, resource in resources.items():
+        if resource["Type"] != "AWS::Serverless::Function":
+            continue
+        props = resource["Properties"]
+        if "PrivatePickupTable" in str(props.get("Policies", [])):
+            private.add(name)
+        for event in props.get("Events", {}).values():
+            if event["Type"] == "HttpApi":
+                route = event["Properties"]
+                if route.get("Auth", {}).get("Authorizer") == "NONE":
+                    public.add((route["Method"], route["Path"]))
+    assert public == {("GET", "/health"), ("GET", "/shelters")}
+    assert private == {"CreateRequestFunction"}
+    assert resources["MobileUserPoolClient"]["Properties"]["GenerateSecret"] == "false"
+    statements = resources["RunSimulationFunction"]["Properties"]["Policies"][0]["Statement"]
+    assert statements == [
+        {"Effect": "Allow", "Action": "dynamodb:GetItem", "Resource": "UsersTable.Arn"},
+        {"Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": "OptimizerFunction.Arn"},
+    ]
+    bucket = resources["ArtifactsBucket"]["Properties"]["PublicAccessBlockConfiguration"]
+    assert len(bucket) == 4 and set(bucket.values()) == {"true"}

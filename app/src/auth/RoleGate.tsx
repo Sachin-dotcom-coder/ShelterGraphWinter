@@ -20,7 +20,7 @@ export function useEffectiveSession(): {
   const useMocks = useDevScenarioStore((s) => s.useMocks);
   const devRole = useDevScenarioStore((s) => s.activeRole);
 
-  if (useMocks || auth.status !== "signed-in") {
+  if (useMocks) {
     const mockMembership = buildMembership(devRole);
     return {
       membership: mockMembership,
@@ -32,7 +32,7 @@ export function useEffectiveSession(): {
   }
 
   return {
-    membership: realMembership,
+    membership: auth.status === "signed-in" ? realMembership : undefined,
     role: realMembership?.role ?? "COMMUNITY",
     workspaceId: realMembership?.workspaceId ?? "default",
     unavailable,

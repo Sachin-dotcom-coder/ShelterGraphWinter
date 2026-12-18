@@ -11,19 +11,20 @@ import { GroupHeader } from "@/components/ui/ListRow";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { environment } from "@/config/environment";
 import { resetMockState } from "@/mocks/transport";
-import { appQueryClient } from "@/state/queryClient";
+import { useQueryClient } from "@tanstack/react-query";
 import { useDevScenarioStore, type ForcedErrorMode } from "@/state/stores";
 import { TEST_IDS } from "@/testing/ids";
 import { color, space } from "@/theme/tokens";
 
 export function DevPanelScreen(): ReactElement {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const scenario = useDevScenarioStore();
 
   const handleResetAll = async () => {
     resetMockState();
     scenario.resetScenario();
-    await appQueryClient.invalidateQueries();
+    await queryClient.invalidateQueries();
   };
 
   return (
