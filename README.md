@@ -10,7 +10,7 @@ ShelterGraph helps municipal coordinators and NGOs match outreach requests to ni
 
 ## Quickstart
 ```bash
-git clone <YOUR_REPO_URL> && cd ShelterGraphWinter
+git clone https://github.com/Shresth2006/ShelterGraphWinter.git && cd ShelterGraphWinter
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1   # macOS/Linux: ./scripts/setup.sh
 powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./scripts/dev.sh
 ```
@@ -56,6 +56,7 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 | Shared API & fixture contracts | `contracts/` | All three | OpenAPI 3.0, JSON Schema, synthetic fixtures |
 
 ## Repository Docs
+- [CI/CD and deployment](docs/cicd.md)
 - [Architecture](docs/architecture.md)
 - [Sydney deployment and live acceptance](docs/deployment-sydney.md)
 - [Backend architecture decision](backend/docs/adr-backend.md)

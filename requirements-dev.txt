@@ -8,6 +8,7 @@ pydantic==2.14.4
 ortools==9.15.6755
 boto3==1.45.2
 PyYAML==6.0.5
+cfn-lint==1.64.0
 
 -e ./optimizer
 -e ./backend
