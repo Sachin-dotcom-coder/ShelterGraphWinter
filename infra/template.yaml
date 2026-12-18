@@ -135,6 +135,8 @@ Resources:
       CodeUri: ../backend/src/
       Handler: sheltergraph_backend.handlers.health.handler
       Runtime: python3.12
+      Tags:
+        DeploymentPipeline: GitHubActions
       Events:
         Health:
           Type: HttpApi

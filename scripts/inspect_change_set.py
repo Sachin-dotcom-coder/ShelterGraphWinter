@@ -1,16 +1,18 @@
 import argparse
 import json
 import sys
-from typing import Iterable
 
 import boto3
-
 
 PROTECTED_TYPES = {
     "AWS::DynamoDB::Table",
     "AWS::Cognito::UserPool",
     "AWS::Cognito::UserPoolClient",
     "AWS::Cognito::UserPoolDomain",
+    "AWS::ApiGatewayV2::Api",
+    "AWS::IAM::Role",
+    "AWS::IAM::Policy",
+    "AWS::S3::Bucket",
 }
 
 DESTRUCTIVE_ACTIONS = {"Remove", "Replace"}
@@ -37,6 +39,8 @@ def inspect(client, change_set_id: str) -> dict:
         "status": change_set["Status"],
         "additions": [],
         "modifications": [],
+        "removals": [],
+        "replacements": [],
         "destructive": [],
     }
     for change in changes:
@@ -55,9 +59,16 @@ def inspect(client, change_set_id: str) -> dict:
             report["additions"].append(item)
         elif action == "Modify":
             report["modifications"].append(item)
-        if action in DESTRUCTIVE_ACTIONS or replacement == "True":
-            report["destructive"].append(item)
-        if action == "Modify" and resource_type in PROTECTED_TYPES:
+        elif action == "Remove":
+            report["removals"].append(item)
+        if replacement != "False":
+            report["replacements"].append(item)
+        if (
+            action in DESTRUCTIVE_ACTIONS
+            or replacement != "False"
+            or action not in {"Add", "Modify"}
+            or (action in {"Add", "Modify"} and resource_type in PROTECTED_TYPES)
+        ):
             report["destructive"].append(item)
     return report
 
@@ -68,6 +79,7 @@ def main() -> int:
     parser.add_argument("--region", default="ap-southeast-2")
     parser.add_argument("--change-set")
     parser.add_argument("--require-review", action="store_true")
+    parser.add_argument("--github-output")
     args = parser.parse_args()
 
     client = boto3.client("cloudformation", region_name=args.region)
@@ -83,6 +95,9 @@ def main() -> int:
         return 2
     if args.require_review:
         print("Change set contains no deletion, replacement, or protected-resource modification.")
+    if args.github_output:
+        with open(args.github_output, "a", encoding="utf-8") as output:
+            output.write(f"change_set_id={change_set_id}\n")
     return 0
 
 
