@@ -52,6 +52,116 @@ def _template_property_is_unchanged(
     )
 
 
+def _is_verified_lambda_code_update(
+    resource: dict[str, Any],
+    current_template: dict[str, Any],
+    proposed_template: dict[str, Any],
+) -> bool:
+    if (
+        resource.get("ResourceType") != "AWS::Lambda::Function"
+        or resource.get("Action") != "Modify"
+        or resource.get("Replacement") != "False"
+    ):
+        return False
+
+    details = resource.get("Details", [])
+    if not details:
+        return False
+    has_code_update = False
+    for detail in details:
+        target = detail.get("Target", {})
+        causing_entity = detail.get("CausingEntity")
+        if target.get("Attribute") == "Metadata":
+            continue
+        if (
+            target.get("Attribute") == "Properties"
+            and target.get("Name") == "Code"
+            and detail.get("Evaluation") == "Static"
+            and detail.get("ChangeSource") == "DirectModification"
+        ):
+            has_code_update = True
+        elif (
+            target.get("Attribute") == "Properties"
+            and target.get("Name") == "Role"
+            and detail.get("Evaluation") == "Dynamic"
+            and detail.get("ChangeSource") == "ResourceAttribute"
+            and isinstance(causing_entity, str)
+            and causing_entity.endswith(".Arn")
+            and _template_property_is_unchanged(
+                current_template,
+                proposed_template,
+                resource.get("LogicalResourceId", ""),
+                "Role",
+            )
+        ):
+            continue
+        else:
+            return False
+    return has_code_update
+
+
+def _is_verified_noop_lambda_role_update(
+    resource: dict[str, Any],
+    changes: list[dict[str, Any]],
+    current_template: dict[str, Any],
+    proposed_template: dict[str, Any],
+) -> bool:
+    if (
+        resource.get("ResourceType") != "AWS::Lambda::Function"
+        or resource.get("Action") != "Modify"
+        or resource.get("Replacement") != "False"
+    ):
+        return False
+
+    details = resource.get("Details", [])
+    if not details:
+        return False
+    role_ids: set[str] = set()
+    for detail in details:
+        target = detail.get("Target", {})
+        causing_entity = detail.get("CausingEntity")
+        if target.get("Attribute") == "Metadata":
+            continue
+        if (
+            target.get("Attribute") != "Properties"
+            or target.get("Name") != "Role"
+            or detail.get("Evaluation") != "Dynamic"
+            or detail.get("ChangeSource") != "ResourceAttribute"
+            or not isinstance(causing_entity, str)
+            or not causing_entity.endswith(".Arn")
+        ):
+            return False
+        role_ids.add(causing_entity[: -len(".Arn")])
+
+    logical_id = resource.get("LogicalResourceId")
+    if (
+        not role_ids
+        or not isinstance(logical_id, str)
+        or not _template_property_is_unchanged(
+            current_template,
+            proposed_template,
+            logical_id,
+            "Role",
+        )
+    ):
+        return False
+
+    for role_id in role_ids:
+        role_changes = [
+            change["ResourceChange"]
+            for change in changes
+            if change.get("ResourceChange", {}).get("LogicalResourceId") == role_id
+        ]
+        if len(role_changes) != 1 or not _is_verified_noop_dependency_update(
+            role_changes[0],
+            changes,
+            current_template,
+            proposed_template,
+        ):
+            return False
+    return True
+
+
 def list_change_sets(client: Any, stack: str) -> list[dict[str, Any]]:
     paginator = client.get_paginator("list_change_sets")
     return [
@@ -126,33 +236,21 @@ def _is_verified_noop_dependency_update(
         if len(dependency_changes) != 1:
             return False
         dependency = dependency_changes[0]
-        dependency_details = dependency.get("Details", [])
-        if (
-            dependency.get("ResourceType") != "AWS::Lambda::Function"
-            or dependency.get("Action") != "Modify"
-            or dependency.get("Replacement") != "False"
-        ):
-            return False
-        has_code_update = False
-        for detail in dependency_details:
-            target = detail.get("Target", {})
-            if target.get("Attribute") == "Metadata":
-                continue
-            if target.get("Attribute") != "Properties" or target.get("Name") not in {
-                "Code",
-                "Role",
-            }:
-                return False
-            if target.get("Name") == "Code":
-                has_code_update = True
-            elif not _template_property_is_unchanged(
+        is_code_update = _is_verified_lambda_code_update(
+            dependency,
+            current_template,
+            proposed_template,
+        )
+        is_noop_role_update = (
+            resource_type == "AWS::ApiGatewayV2::Api"
+            and _is_verified_noop_lambda_role_update(
+                dependency,
+                changes,
                 current_template,
                 proposed_template,
-                dependency_id,
-                "Role",
-            ):
-                return False
-        if not has_code_update:
+            )
+        )
+        if not is_code_update and not is_noop_role_update:
             return False
 
     logical_id = resource.get("LogicalResourceId")

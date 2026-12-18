@@ -111,13 +111,14 @@ The guard in `scripts/inspect_change_set.py` blocks:
 - IAM role or API Gateway API modifications unless they are verified no-op
   dependency updates: the processed current and proposed templates must have
   identical `Policies` or API `Body` properties, respectively, and the only
-  cause must be non-replacing Lambda code updates with unchanged role
-  references.
+  causes must be non-replacing Lambda code updates or, for API `Body`, Lambda
+  role-reference updates whose role policies are also verified unchanged.
 
 The workflow can execute only a non-empty, non-destructive inspected set. The
 CI caller passes its `execute` input only when `AWS_AUTO_DEPLOY` is enabled;
-it is currently disabled. For manual execution, first dispatch with the
-default `execute=false`, inspect the reported change-set actions and exact ID,
+it is currently enabled for qualifying pushes to `main`. For manual execution,
+first dispatch with the default `execute=false`, inspect the reported change-set
+actions and exact ID,
 then dispatch again as the repository owner with `execute=true` and that ID.
 The second run re-inspects that exact set before executing it. Owner-only
 `verify_only=true` runs post-deployment checks without creating or executing a
@@ -180,8 +181,8 @@ Stack deletion or cleanup of retained resources requires separate owner review.
 
 - The approved IAM change set `winterlink-iam-final-20261218-1930` completed
   with `UPDATE_COMPLETE`, adding scoped cleanup and ECR manifest-read actions.
-  The local IAM template, deployment workflow, helper, tests, and docs include
-  further updates that are not pushed.
+  The live role has the approved permissions, and `infra/github-oidc.yaml`
+  remains synchronized with the live policy.
 - GitHub Actions run
   [50334643376](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50334643376)
   authenticated with OIDC and passed template/stack checks, then failed at
@@ -224,9 +225,19 @@ Stack deletion or cleanup of retained resources requires separate owner review.
   tables remain `ACTIVE` with item counts matching the recorded baseline;
   Cognito estimated users remain 7.
 - `AWS_AUTO_DEPLOY` remains `false`. The deployed application passed manual
-  post-deployment checks, but a fresh OIDC `verify_only` run is needed to
-  confirm the new invoke permission through GitHub Actions before enabling
-  automatic deployment.
+- GitHub Actions run
+  [50344995072](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50344995072)
+  completed the OIDC `verify_only` checks successfully without creating or
+  executing a change set.
+- `AWS_AUTO_DEPLOY` is now `true`. Automatic run
+  [50346161576](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50346161576)
+  authenticated with OIDC, built and packaged, and created an available
+  run-owned change set. Inspection stopped before execution because the guard
+  did not recognize the unchanged API body dependency chain through Lambda
+  role references. The processed API body, Lambda role references, and related
+  IAM policies were identical; there were no removals or replacements, and the
+  CloudFormation stack remained `UPDATE_COMPLETE`. The local guard fix and
+  regression tests for this case have not been pushed.
 - The live deployment role has scoped change-set cleanup, ECR manifest-read,
   exact SAM transform, and optimizer-only invoke permissions. The role trust
   remained unchanged.

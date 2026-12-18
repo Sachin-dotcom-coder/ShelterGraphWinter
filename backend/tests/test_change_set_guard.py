@@ -1,4 +1,5 @@
 import importlib.util
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -102,6 +103,88 @@ def resource_change(action, resource_type, logical_id, replacement="False", deta
     if details is not None:
         resource["Details"] = details
     return {"ResourceChange": resource}
+
+
+def api_body_role_dependency_changes():
+    changes = [
+        resource_change(
+            "Modify",
+            "AWS::ApiGatewayV2::Api",
+            "ShelterGraphHttpApi",
+            details=[
+                {
+                    "Target": {"Attribute": "Properties", "Name": "Body"},
+                    "Evaluation": "Dynamic",
+                    "ChangeSource": "ResourceAttribute",
+                    "CausingEntity": f"{function_id}.Arn",
+                }
+                for function_id in ("CreatePlanFunction", "RunSimulationFunction")
+            ],
+        )
+    ]
+    for function_id, role_id in (
+        ("CreatePlanFunction", "CreatePlanFunctionRole"),
+        ("RunSimulationFunction", "RunSimulationFunctionRole"),
+    ):
+        changes.extend(
+            [
+                resource_change(
+                    "Modify",
+                    "AWS::Lambda::Function",
+                    function_id,
+                    details=[
+                        {
+                            "Target": {"Attribute": "Properties", "Name": "Role"},
+                            "Evaluation": "Dynamic",
+                            "ChangeSource": "ResourceAttribute",
+                            "CausingEntity": f"{role_id}.Arn",
+                        }
+                    ],
+                ),
+                resource_change(
+                    "Modify",
+                    "AWS::IAM::Role",
+                    role_id,
+                    details=[
+                        {
+                            "Target": {"Attribute": "Properties", "Name": "Policies"},
+                            "Evaluation": "Dynamic",
+                            "ChangeSource": "ResourceAttribute",
+                            "CausingEntity": "OptimizerFunction.Arn",
+                        }
+                    ],
+                ),
+            ]
+        )
+    changes.append(
+        resource_change(
+            "Modify",
+            "AWS::Lambda::Function",
+            "OptimizerFunction",
+            details=[
+                {
+                    "Target": {"Attribute": "Properties", "Name": "Code"},
+                    "Evaluation": "Static",
+                    "ChangeSource": "DirectModification",
+                }
+            ],
+        )
+    )
+    template = {
+        "Resources": {
+            "ShelterGraphHttpApi": {"Properties": {"Body": {"paths": {"/plans": {}}}}},
+            "CreatePlanFunction": {
+                "Properties": {"Role": {"Fn::GetAtt": ["CreatePlanFunctionRole", "Arn"]}}
+            },
+            "RunSimulationFunction": {
+                "Properties": {"Role": {"Fn::GetAtt": ["RunSimulationFunctionRole", "Arn"]}}
+            },
+            "CreatePlanFunctionRole": {"Properties": {"Policies": [{"Action": ["read"]}]}},
+            "RunSimulationFunctionRole": {"Properties": {"Policies": [{"Action": ["read"]}]}},
+            "OptimizerFunction": {"Properties": {"Code": {"S3Key": "optimizer.zip"}}},
+        }
+    }
+    return changes, template
 
 
 def summary(name, change_set_id, status="CREATE_COMPLETE", execution_status="AVAILABLE"):
@@ -282,6 +365,41 @@ def test_guard_allows_unchanged_dynamic_properties_from_lambda_code_updates(
     assert report["verified_noop_dependency_updates"] == [
         {"logical_id": logical_id, "property": property_name}
     ]
+
+
+def test_guard_allows_unchanged_api_body_through_noop_lambda_role_updates():
+    changes, template = api_body_role_dependency_changes()
+    client = FakeCloudFormation(changes)
+    client.current_template = template
+    client.proposed_template = template
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
+    assert report["destructive"] == []
+    assert {
+        "logical_id": "ShelterGraphHttpApi",
+        "property": "Body",
+    } in report["verified_noop_dependency_updates"]
+
+
+@pytest.mark.parametrize(
+    ("logical_id", "property_name"),
+    [
+        ("ShelterGraphHttpApi", "Body"),
+        ("CreatePlanFunctionRole", "Policies"),
+    ],
+)
+def test_guard_blocks_api_body_chain_when_protected_properties_change(logical_id, property_name):
+    changes, current_template = api_body_role_dependency_changes()
+    proposed_template = deepcopy(current_template)
+    proposed_template["Resources"][logical_id]["Properties"][property_name] = {"changed": True}
+    client = FakeCloudFormation(changes)
+    client.current_template = current_template
+    client.proposed_template = proposed_template
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
+    assert report["destructive"]
 
 
 def test_guard_blocks_dynamic_protected_property_changes():
