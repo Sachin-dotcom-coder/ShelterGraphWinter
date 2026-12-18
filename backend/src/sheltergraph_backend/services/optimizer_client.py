@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from time import perf_counter
 from typing import Any
 
 import boto3
 from botocore.config import Config
 
 from sheltergraph_backend.errors import ApiProblem
+from sheltergraph_backend.observability import solver_metrics
 from sheltergraph_backend.runtime import setting
 
 MAX_PAYLOAD = 1024 * 1024
@@ -24,6 +26,17 @@ def lambda_client() -> Any:
 
 
 def invoke_optimizer(snapshot: dict[str, Any], solver: str) -> dict[str, Any]:
+    started = perf_counter()
+    succeeded = False
+    try:
+        result = _invoke(snapshot, solver)
+        succeeded = True
+        return result
+    finally:
+        solver_metrics(solver, (perf_counter() - started) * 1000, succeeded)
+
+
+def _invoke(snapshot: dict[str, Any], solver: str) -> dict[str, Any]:
     body = json.dumps(
         {"solver": solver, "snapshot": snapshot}, separators=(",", ":"), allow_nan=False
     ).encode()

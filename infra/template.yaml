@@ -451,6 +451,63 @@ Resources:
         - DynamoDBReadPolicy:
             TableName: !Ref AssignmentsTable
 
+  RunSimulationFunction:
+    Type: AWS::Serverless::Function
+    Condition: OptimizerEnabled
+    Properties:
+      CodeUri: ../backend/src/
+      Runtime: python3.12
+      Handler: sheltergraph_backend.handlers.run_simulation.handler
+      Timeout: 25
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          OPTIMIZER_FUNCTION: !Ref OptimizerFunction
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt OptimizerFunction.Arn
+      Events:
+        RunSimulation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ShelterGraphHttpApi
+            Path: /simulation/runs
+            Method: POST
+
+  SimulationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: OptimizerEnabled
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${RunSimulationFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  PlanningJobLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${GetPlanningJobFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  OutboxForwarderLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${OutboxForwarderFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  PlanningWorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: BackgroundPlanningEnabled
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${PlanningWorkerFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
   GetPlanningJobFunction:
     Type: AWS::Serverless::Function
     Condition: BackgroundPlanningEnabled

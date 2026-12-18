@@ -54,6 +54,20 @@ lease and the original job ID as its durable planning key. Retryable
 failures go back to the source queue. Exhausted failures go to the
 dead-letter queue. A change to the workspace revision makes the job stale.
 
+### Synthetic simulation and metrics
+
+With the optimizer enabled, an authenticated coordinator can submit
+`POST /simulation/runs` with `{"scenario":"scarce_capacity","seed":9}` or
+`shelter_closure`. Both solvers run against the same generated self-travel
+snapshot. The response contains independently validated proposals and is
+isolated from operational capacity. The Lambda can read membership and invoke
+the optimizer. The mobile replay interface remains fixture-backed.
+
+CloudWatch receives embedded metrics under `WinterLink/Operations` for API
+duration, conflicts, server errors, and optimizer invocations. Dimensions are
+limited to known route templates and solver names. Tokens, private pickup
+coordinates, raw paths, and request bodies are omitted.
+
 ## Deploy
 1. Run `aws sts get-caller-identity` with the intended development profile and check the account and region. Keep credentials in the AWS credential chain.
 2. Review the proposed CloudFormation changes, including IAM roles, Cognito, the API, log retention, on-demand DynamoDB tables and the private S3 bucket. Check the budget alert. Service usage and stored data can incur costs.

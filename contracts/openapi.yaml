@@ -266,6 +266,34 @@ paths:
         "503":
           $ref: "#/components/responses/CommunityErrorResponse"
 
+  /simulation/runs:
+    post:
+      operationId: runSimulation
+      summary: Compare solvers on a synthetic scenario without changing operational data
+      security:
+        - AccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationInput"
+      responses:
+        "200":
+          description: Two validated proposals for the synthetic scenario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+        "400":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "401":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "403":
+          $ref: "#/components/responses/CommunityErrorResponse"
+        "503":
+          $ref: "#/components/responses/CommunityErrorResponse"
+
   /plans/{id}/approve:
     post:
       operationId: approvePlan
@@ -1251,6 +1279,39 @@ components:
               type: integer
               nullable: true
               enum: [null]
+
+    SimulationInput:
+      type: object
+      additionalProperties: false
+      required: [scenario, seed]
+      properties:
+        scenario:
+          type: string
+          enum: [scarce_capacity, shelter_closure]
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+
+    SimulationResult:
+      type: object
+      additionalProperties: false
+      required: [scenario, seed, isolated, greedy, optimized]
+      properties:
+        scenario:
+          type: string
+          enum: [scarce_capacity, shelter_closure]
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        isolated:
+          type: boolean
+          enum: [true]
+        greedy:
+          $ref: "#/components/schemas/PlanningProposal"
+        optimized:
+          $ref: "#/components/schemas/PlanningProposal"
 
     PlanningProposal:
       type: object

@@ -6,6 +6,7 @@ import base64
 import binascii
 import json
 from collections.abc import Callable
+from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
@@ -14,6 +15,7 @@ from pydantic import ValidationError
 
 from sheltergraph_backend.errors import ApiProblem
 from sheltergraph_backend.handlers._common import json_response
+from sheltergraph_backend.observability import http_metrics
 
 
 def _reject_constant(value: str) -> None:
@@ -69,13 +71,22 @@ def _error(event: dict[str, Any], problem: ApiProblem) -> dict[str, Any]:
 
 
 def serve(event: dict[str, Any], action: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    started = perf_counter()
     try:
-        return action()
+        response = action()
     except ApiProblem as exc:
-        return _error(event, exc)
+        response = _error(event, exc)
     except ValidationError:
-        return _error(event, ApiProblem(400, "INVALID_INPUT", "The request fields are invalid."))
+        response = _error(
+            event, ApiProblem(400, "INVALID_INPUT", "The request fields are invalid.")
+        )
     except (ClientError, BotoCoreError):
-        return _error(
+        response = _error(
             event, ApiProblem(503, "DEPENDENCY_UNAVAILABLE", "Please retry.", retryable=True)
         )
+    except Exception:
+        response = _error(
+            event, ApiProblem(500, "INTERNAL_ERROR", "The operation could not be completed.")
+        )
+    http_metrics(event, response, (perf_counter() - started) * 1000)
+    return response

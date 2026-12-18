@@ -179,6 +179,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/simulation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare solvers on a synthetic scenario without changing operational data */
+        post: operations["runSimulation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plans/{id}/approve": {
         parameters: {
             query?: never;
@@ -571,6 +588,20 @@ export interface components {
             /** @enum {integer|null} */
             minutes?: null;
         });
+        SimulationInput: {
+            /** @enum {string} */
+            scenario: "scarce_capacity" | "shelter_closure";
+            seed: number;
+        };
+        SimulationResult: {
+            /** @enum {string} */
+            scenario: "scarce_capacity" | "shelter_closure";
+            seed: number;
+            /** @enum {boolean} */
+            isolated: true;
+            greedy: components["schemas"]["PlanningProposal"];
+            optimized: components["schemas"]["PlanningProposal"];
+        };
         PlanningProposal: {
             id: string;
             snapshotVersion: number;
@@ -929,6 +960,34 @@ export interface operations {
             401: components["responses"]["CommunityErrorResponse"];
             403: components["responses"]["CommunityErrorResponse"];
             404: components["responses"]["CommunityErrorResponse"];
+            503: components["responses"]["CommunityErrorResponse"];
+        };
+    };
+    runSimulation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationInput"];
+            };
+        };
+        responses: {
+            /** @description Two validated proposals for the synthetic scenario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationResult"];
+                };
+            };
+            400: components["responses"]["CommunityErrorResponse"];
+            401: components["responses"]["CommunityErrorResponse"];
+            403: components["responses"]["CommunityErrorResponse"];
             503: components["responses"]["CommunityErrorResponse"];
         };
     };
