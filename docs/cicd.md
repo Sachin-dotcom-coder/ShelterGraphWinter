@@ -57,6 +57,12 @@ requires `cloudformation:CreateChangeSet` on the AWS-managed
 `Serverless-2016-10-31` transform ARN. The local template proposes that exact
 transform resource only; this additional IAM change is pending approval and
 has not been applied live.
+IAM change set
+`arn:aws:cloudformation:ap-southeast-2:774051615661:changeSet/winterlink-iam-transform-50336277534/f397ea95-5014-48f1-ae39-ba3c662a872d`
+is `CREATE_COMPLETE` / `AVAILABLE`. It modifies only the
+`ShelterGraphGitHubDeploy` role's inline `Policies` property in place; it
+contains no trust-policy change and requires no replacement. Do not execute it
+without explicit owner approval.
 
 The approved IAM stack update also reconciled the stored trust expression to
 the working live immutable-ID subject. The target trust value was verified
@@ -189,8 +195,16 @@ Stack deletion or cleanup of retained resources requires separate owner review.
 - The live deployment role has scoped cleanup and ECR manifest-read
   permissions. It still lacks the narrowly scoped SAM transform permission
   proposed locally; owner approval and a separate IAM stack update are needed.
+- The pending IAM change set above is available for review but has not been
+  executed. The role currently has no permission on the SAM transform ARN.
 - Direct pushes are accepted by the current repository configuration; mandatory
   PR approvals are not in effect.
+- Local verification: backend suite `113 passed, 5 skipped`; Ruff, mypy for
+  the changed deployment helpers, cfn-lint, AWS template validation, workflow
+  YAML parsing, and `git diff --check` passed. GitHub-hosted CI still needs to
+  validate the committed workflow after the owner pushes it.
+- The local commit is `8d555fcdb2acb26dc570f1b941db0f5c811d45ea`; it has not
+  been pushed.
 - The AWS monthly budget target remains USD 5. This change does not raise the
   budget or enable background planning. The budget is an alert, not a hard cap.
 - CI/CD is not complete until the owner-approved workflow performs a successful
