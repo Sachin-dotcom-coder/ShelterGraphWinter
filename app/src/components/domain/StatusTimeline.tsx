@@ -1,21 +1,21 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
-import { formatLocalTime } from "@/lib/format";
 import { REQUEST_STEPS, type RequestLifecycleStatus } from "@/lib/stateMachines";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import type { SolarIconName } from "../../../assets/icons/solar";
 
 const STEP_COPY: Record<
   Exclude<RequestLifecycleStatus, "CANCELLED">,
-  { label: string; icon: SolarIconName }
+  { labelKey: string; icon: SolarIconName }
 > = {
-  PENDING_VERIFICATION: { label: "PENDING VERIFICATION", icon: "clock-circle" },
-  VERIFIED: { label: "VERIFIED", icon: "checklist-minimalistic" },
-  RESERVED: { label: "RESERVED", icon: "shield-check" },
-  PICKED_UP: { label: "PICKED UP", icon: "bus" },
-  ADMITTED: { label: "ADMITTED", icon: "home-2" },
+  PENDING_VERIFICATION: { labelKey: "label.statusWaiting", icon: "hourglass" },
+  VERIFIED: { labelKey: "label.statusVerified", icon: "check-circle" },
+  RESERVED: { labelKey: "label.statusReserved", icon: "home-2" },
+  PICKED_UP: { labelKey: "label.statusPickedUp", icon: "bus" },
+  ADMITTED: { labelKey: "label.statusAdmitted", icon: "shield-check" },
 };
 
 export interface StatusTimelineProps {
@@ -28,143 +28,139 @@ export interface StatusTimelineProps {
 export function StatusTimeline({
   currentStatus,
   selfTravel = false,
-  timestamps = {},
   testID,
 }: StatusTimelineProps): ReactElement {
-  const currentIdx = REQUEST_STEPS.indexOf(
-    currentStatus === "CANCELLED" ? "PENDING_VERIFICATION" : currentStatus,
-  );
+  const { t } = useTranslation();
+  const isCancelled = currentStatus === "CANCELLED";
+  const currentIdx = isCancelled ? -1 : REQUEST_STEPS.indexOf(currentStatus);
+
+  const visibleCurrentLabel = isCancelled
+    ? t("label.statusCancelled")
+    : t(STEP_COPY[currentStatus]?.labelKey ?? "label.statusWaiting");
 
   return (
     <View testID={testID} accessibilityRole="list" style={styles.container}>
-      {REQUEST_STEPS.map((step, index) => {
-        const isSkipped = selfTravel && step === "PICKED_UP";
-        const isCurrent = currentStatus !== "CANCELLED" && step === currentStatus;
-        const isCompleted = !isSkipped && currentStatus !== "CANCELLED" && currentIdx > index;
-        const meta = STEP_COPY[step];
-        const stepNum = String(index + 1).padStart(2, "0");
-        const ts = timestamps[step];
+      <View style={styles.dotsRow}>
+        {REQUEST_STEPS.map((step, index) => {
+          const isSkipped = selfTravel && step === "PICKED_UP";
+          const isCurrent = !isCancelled && step === currentStatus;
+          const isCompleted = !isSkipped && !isCancelled && currentIdx > index;
+          const meta = STEP_COPY[step];
 
-        const stateLabel = isSkipped
-          ? "SKIPPED (SELF-TRAVEL)"
-          : isCurrent
-            ? ts
-              ? `CURRENT · ${formatLocalTime(ts)}`
-              : "CURRENT"
-            : isCompleted
-              ? ts
-                ? `COMPLETED · ${formatLocalTime(ts)}`
-                : "COMPLETED"
-              : "UPCOMING";
-
-        return (
-          <View
-            key={step}
-            accessibilityLabel={`Step ${index + 1} of ${REQUEST_STEPS.length}, ${meta.label}: ${stateLabel}`}
-            style={[
-              styles.row,
-              index > 0 ? styles.rowSeparator : undefined,
-              isCurrent
-                ? styles.rowCurrent
-                : isSkipped
-                  ? styles.rowSkipped
-                  : !isCompleted
-                    ? styles.rowUpcoming
-                    : styles.rowCompleted,
-            ]}
-          >
-            <View
-              style={[
-                styles.numberCol,
-                isCompleted ? styles.numberColCompleted : undefined,
-                isCurrent ? styles.numberColCurrent : undefined,
-              ]}
-            >
-              <Text variant="monoData" tone={isCompleted || isCurrent ? "inverse" : "muted"}>
-                {stepNum}
-              </Text>
-            </View>
-            <View style={styles.contentCol}>
-              <View style={styles.labelRow}>
+          return (
+            <View key={step} style={styles.stepSlot}>
+              {index > 0 ? (
+                <View
+                  style={[
+                    styles.connector,
+                    isCompleted || isCurrent ? styles.connectorDone : undefined,
+                  ]}
+                />
+              ) : null}
+              <View
+                accessible
+                accessibilityLabel={`${t(meta.labelKey)}`}
+                style={[
+                  styles.dot,
+                  isCurrent
+                    ? styles.dotCurrent
+                    : isCompleted
+                      ? styles.dotCompleted
+                      : isSkipped
+                        ? styles.dotSkipped
+                        : styles.dotUpcoming,
+                ]}
+              >
                 <Icon
-                  name={meta.icon}
+                  name={isSkipped ? "minus" : isCompleted ? "check" : meta.icon}
                   variant={isCurrent ? "bold" : "linear"}
                   size={16}
-                  colorToken={
-                    isCurrent ? "surface" : isCompleted ? "onSurface" : "onSurfaceVariant"
-                  }
+                  colorToken={isCurrent ? "onNavy" : isCompleted ? "navy" : "onSurfaceVariant"}
                 />
-                <Text
-                  variant="labelUppercase"
-                  tone={isCurrent ? "inverse" : isCompleted ? "default" : "muted"}
-                >
-                  {meta.label}
-                </Text>
               </View>
-              <Text variant="monoData" tone={isCurrent ? "inverse" : "muted"}>
-                {stateLabel}
-              </Text>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
+
+      <View style={styles.currentLabelRow}>
+        <Text variant="label" tone="navy">
+          {visibleCurrentLabel}
+        </Text>
+        {selfTravel ? (
+          <Text variant="caption" tone="muted">
+            {t("label.selfTravel")}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
-    backgroundColor: color.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
   },
-  row: {
-    minHeight: 56,
+  dotsRow: {
     flexDirection: "row",
-    alignItems: "stretch",
-  },
-  rowSeparator: {
-    borderTopWidth: 1,
-    borderColor: color.border,
-  },
-  rowCompleted: {
-    backgroundColor: color.surfaceAlt,
-  },
-  rowCurrent: {
-    backgroundColor: color.onSurface,
-  },
-  rowUpcoming: {
-    backgroundColor: color.surface,
-    borderStyle: "dashed",
-  },
-  rowSkipped: {
-    backgroundColor: color.surfaceMuted,
-  },
-  numberCol: {
-    width: 48,
-    borderRightWidth: 1,
-    borderColor: color.border,
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: color.surface,
+    justifyContent: "space-between",
   },
-  numberColCompleted: {
-    backgroundColor: color.onSurface,
-  },
-  numberColCurrent: {
-    backgroundColor: color.onSurface,
-    borderColor: color.surfaceMuted,
-  },
-  contentCol: {
+  stepSlot: {
     flex: 1,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    justifyContent: "center",
-    gap: space.xs,
-  },
-  labelRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs,
+    justifyContent: "center",
+    position: "relative",
+  },
+  connector: {
+    position: "absolute",
+    left: "-50%",
+    right: "50%",
+    height: 2,
+    backgroundColor: color.surfaceMuted,
+    zIndex: 0,
+  },
+  connectorDone: {
+    backgroundColor: color.navy,
+  },
+  dot: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: color.border,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  dotCurrent: {
+    backgroundColor: color.navy,
+    borderColor: color.navy,
+    width: 36,
+    height: 36,
+  },
+  dotCompleted: {
+    backgroundColor: color.iceStrong,
+    borderColor: color.navy,
+  },
+  dotSkipped: {
+    backgroundColor: color.surfaceMuted,
+    borderColor: color.borderSubtle,
+  },
+  dotUpcoming: {
+    backgroundColor: color.surfaceAlt,
+    borderColor: color.border,
+  },
+  currentLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
   },
 });

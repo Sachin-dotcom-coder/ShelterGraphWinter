@@ -1,16 +1,17 @@
 import { useEffect, useRef, type ComponentRef, type ReactElement, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import {
-  AccessibilityInfo,
   BackHandler,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
-  findNodeHandle,
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { focusForScreenReader } from "@/lib/a11y";
 import { color, overlayScrim, radius, space } from "@/theme/tokens";
 import { ButtonPrimary, ButtonText } from "./Button";
 import { Text } from "./Text";
@@ -35,8 +36,8 @@ export interface BottomSheetProps {
 }
 
 /**
- * Brutalist bottom sheet (D5): opens instantly without easing/slide animations.
- * Uses flat 1px top border, rectangular 40x4 grabber, and overlayScrim backdrop.
+ * Rounded Theme v2 bottom sheet: opens without blocking transitions,
+ * uses top xl corners (24px), pill grabber, 40% navy scrim, and web-safe focus.
  */
 export function BottomSheet({
   visible,
@@ -47,20 +48,19 @@ export function BottomSheet({
   testID,
   confirmAction,
 }: BottomSheetProps): ReactElement | null {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const titleRef = useRef<ComponentRef<typeof View> | null>(null);
 
   useEffect(() => {
     if (!visible) return;
+    focusForScreenReader(titleRef);
+    if (Platform.OS === "web") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       onClose();
       return true;
     });
-    const node = findNodeHandle(titleRef.current);
-    if (node) {
-      AccessibilityInfo.setAccessibilityFocus(node);
-    }
     return () => sub.remove();
   }, [visible, onClose]);
 
@@ -74,23 +74,29 @@ export function BottomSheet({
       <View style={styles.root}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close sheet"
+          accessibilityLabel={t("btn.close")}
           style={styles.backdrop}
           onPress={onClose}
         />
         <View
           testID={testID}
           accessibilityViewIsModal
-          style={[styles.sheet, { maxHeight, paddingBottom: Math.max(insets.bottom, space.md) }]}
+          style={[styles.sheet, { maxHeight, paddingBottom: Math.max(insets.bottom, space.lg) }]}
         >
           <View style={styles.grabberRow}>
             <View style={styles.grabber} />
           </View>
-          <View ref={titleRef} accessible accessibilityRole="header" style={styles.headerRow}>
-            <Text variant="headlineMd" style={styles.title}>
+          <View
+            ref={titleRef}
+            accessible
+            accessibilityRole="header"
+            style={styles.headerRow}
+            {...(Platform.OS === "web" ? ({ tabIndex: -1 } as Record<string, unknown>) : {})}
+          >
+            <Text variant="headlineMd" tone="navy" style={styles.title}>
               {title}
             </Text>
-            <ButtonText label="CLOSE" onPress={onClose} />
+            <ButtonText label={t("btn.close")} onPress={onClose} />
           </View>
           <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.bodyContent}>
             {children}
@@ -105,7 +111,7 @@ export function BottomSheet({
                 pressLockMs={1000}
                 testID={confirmAction.testID}
               />
-              <ButtonText label={confirmAction.cancelLabel ?? "CANCEL"} onPress={onClose} />
+              <ButtonText label={confirmAction.cancelLabel ?? t("btn.cancel")} onPress={onClose} />
             </View>
           ) : null}
         </View>
@@ -126,28 +132,31 @@ const styles = StyleSheet.create({
   sheet: {
     backgroundColor: color.surfaceAlt,
     borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     borderColor: color.border,
-    borderRadius: radius.none,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
   },
   grabberRow: {
     alignItems: "center",
-    paddingTop: space.sm,
+    paddingTop: space.md,
     paddingBottom: space.xs,
   },
   grabber: {
-    width: 40,
+    width: 44,
     height: 4,
-    backgroundColor: color.onSurface,
-    borderRadius: radius.none,
+    backgroundColor: color.border,
+    borderRadius: radius.full,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingBottom: space.sm,
     borderBottomWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
   },
   title: {
     flex: 1,
@@ -156,14 +165,14 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   bodyContent: {
-    padding: space.md,
+    padding: space.lg,
     gap: space.md,
   },
   confirmFooter: {
-    paddingHorizontal: space.md,
-    paddingTop: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
     borderTopWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
     gap: space.xs,
     alignItems: "center",
   },

@@ -132,13 +132,18 @@ vi.mock("@shopify/flash-list", () => ({
       "rn-flashlist",
       null,
       ListHeaderComponent,
-      data.length > 0 ? data.map((item, index) => renderItem({ item, index })) : ListEmptyComponent,
+      data.length > 0
+        ? data.map((item, index) =>
+            React.createElement(React.Fragment, { key: index }, renderItem({ item, index })),
+          )
+        : ListEmptyComponent,
     );
   },
 }));
 
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useLocalSearchParams: () => ({ id: "sh-kashmere-gate" }),
   usePathname: () => "/community",
   useFocusEffect: vi.fn(),
   Redirect: ({ href }: { href: string }) => React.createElement("expo-redirect", { href }),
@@ -192,6 +197,10 @@ vi.mock("expo-location", () => ({
   requestForegroundPermissionsAsync: vi.fn(async () => ({ granted: false })),
   hasServicesEnabledAsync: vi.fn(async () => false),
   getCurrentPositionAsync: vi.fn(async () => null),
+}));
+
+vi.mock("expo-localization", () => ({
+  getLocales: () => [{ languageCode: "en", languageTag: "en-US" }],
 }));
 
 vi.mock("@react-native-community/netinfo", () => ({

@@ -1,54 +1,65 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ButtonSecondary } from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import type { WinterMapProps } from "./WinterMap.types";
 
 export type { WinterMapProps };
 
 /**
- * Web/fallback WinterMap (tasks.md §3.6):
- * Never imports react-native-maps; renders the Editorial Grid Mono fallback notice.
+ * Platform-neutral WinterMap fallback (used in Node/SSR tests and fallback states).
+ * Never imports react-native-maps or maplibre-gl runtime.
  */
 export function WinterMap({
-  region,
+  center,
   onFallbackToList,
-  onPressEmpty,
-  attribution = "MAP UNAVAILABLE ON WEB · USE LIST OR DEVICE",
+  onMapPress,
+  onStatus,
+  attribution,
   style,
   testID,
 }: WinterMapProps): ReactElement {
+  const { t } = useTranslation();
+
   return (
-    <View testID={testID} accessibilityRole="alert" style={[styles.container, style]}>
-      <NoticeBanner variant="info" message="MAP UNAVAILABLE ON WEB · USE LIST" />
+    <View testID={testID ?? "map-container"} style={[styles.container, style]}>
+      <NoticeBanner
+        variant="info"
+        message={t("msg.mapLoadError")}
+        actionLabel={onStatus ? t("btn.retry") : undefined}
+        onAction={onStatus ? () => onStatus("loading") : undefined}
+      />
       <View style={styles.centerBox}>
         <Text variant="monoData" tone="muted">
-          VIEWPORT {region.latitude.toFixed(4)}, {region.longitude.toFixed(4)}
+          {`${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`}
         </Text>
-        {onPressEmpty ? (
+        {onMapPress ? (
           <ButtonSecondary
-            label="SET PIN AT CENTER"
+            label={t("btn.usePin")}
             icon="map-point"
             fullWidth={false}
-            onPress={() => onPressEmpty({ lat: region.latitude, lng: region.longitude })}
+            onPress={() => onMapPress(center)}
           />
         ) : null}
         {onFallbackToList ? (
           <ButtonSecondary
-            label="OPEN LIST VIEW"
+            label={t("btn.openList")}
             icon="list"
             fullWidth={false}
             onPress={onFallbackToList}
           />
         ) : null}
       </View>
-      <View style={styles.attributionBar}>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {attribution}
-        </Text>
-      </View>
+      {attribution ? (
+        <View style={styles.attributionBar}>
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {attribution}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -57,9 +68,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     minHeight: 200,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.ice,
     borderWidth: 1,
     borderColor: color.border,
+    borderRadius: radius.lg,
+    overflow: "hidden",
     justifyContent: "space-between",
   },
   centerBox: {
@@ -70,9 +83,9 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   attributionBar: {
-    backgroundColor: color.surface,
+    backgroundColor: color.surfaceAlt,
     borderTopWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },

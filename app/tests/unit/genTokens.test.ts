@@ -23,14 +23,18 @@ describe("token generator (A5)", () => {
     const markdown = fs.readFileSync(designPath, "utf8");
     const tokens = buildTokensFromMarkdown(markdown);
 
+    expect(tokens.version).toBe(2);
     expect(tokens.colors.primary).toBe("#E30613");
-    expect(tokens.colors.surface).toBe("#F5F5F5");
-    expect(tokens.typography.displayXl?.lineHeight).toBe(115.2);
-    expect(tokens.typography.displayXl?.letterSpacing).toBe(-5.76);
-    expect(tokens.typography.labelUppercase?.letterSpacing).toBe(1);
+    expect(tokens.colors.navy).toBe("#0B2A4A");
+    expect(tokens.colors.surface).toBe("#F3F7FB");
+    expect(tokens.rounded.lg).toBe(16);
+    expect(tokens.typography.displayXl?.fontSize).toBe(88);
+    expect(tokens.typography.label?.fontSize).toBe(12);
+    expect(tokens.typography.labelUppercaseSm).toBeUndefined();
     expect(tokens.components.buttonPrimary?.backgroundColor).toBe("#E30613");
+    expect(tokens.components.buttonPrimary?.rounded).toBe(16);
     expect(tokens.components.card?.padding).toBe(16);
-    expect(tokens.components.card?.rounded).toBe(0);
+    expect(tokens.components.card?.rounded).toBe(16);
   });
 
   it("keeps tokens.generated.ts in sync with design.md", () => {

@@ -1,33 +1,39 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { appTransport } from "@/api/transport";
-import { DataGrid } from "@/components/domain/DataGrid";
 import { FreshnessCaption } from "@/components/domain/FreshnessCaption";
-import { MapLegend } from "@/components/domain/MapLegend";
 import { ErrorState } from "@/components/domain/StateEmptyError";
 import { StatusBadge } from "@/components/ui/Badges";
-import { ButtonPrimary, ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
+import {
+  ButtonPrimary,
+  ButtonSecondary,
+  ButtonText,
+  ScreenRedGuardProvider,
+} from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { ShelterMapMarker, UserLocationOverlay } from "@/features/map/MapMarkers";
-import { RouteLine, RouteUnavailableNotice } from "@/features/map/RouteLine";
 import { WinterMap } from "@/features/map/WinterMap";
-import { formatDistance, formatEta, formatLocalTime } from "@/lib/format";
+import type { MapLineItem, MapMarkerItem } from "@/features/map/WinterMap.types";
+import { formatDistance, formatEta, type FormatLang } from "@/lib/format";
 import { estimateTravelMinutes, haversineKm, type LatLng } from "@/lib/geo";
 import { getForegroundFix } from "@/location/foreground";
 import { queryKeys } from "@/state/queryClient";
 import { useDevScenarioStore, useRequestDraftStore } from "@/state/stores";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 
 export function ShelterDetailScreen(): ReactElement {
+  const { t, i18n: activeI18n } = useTranslation();
+  const lang: FormatLang = activeI18n.language === "hi" ? "hi" : "en";
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const shelterId = typeof params.id === "string" ? params.id : "";
   const gpsDenied = useDevScenarioStore((s) => s.gpsDenied);
   const setDraftSource = useRequestDraftStore((s) => s.setSource);
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const sheltersQuery = useQuery({
     queryKey: queryKeys.shelters.list({}),
@@ -50,14 +56,39 @@ export function ShelterDetailScreen(): ReactElement {
 
   const shelter = sheltersQuery.data?.find((s) => s.id === shelterId);
 
+  const mapMarkers = useMemo<MapMarkerItem[]>(() => {
+    if (!shelter) return [];
+    return [
+      {
+        id: shelter.id,
+        kind: "shelter",
+        lat: shelter.coordinates.lat,
+        lng: shelter.coordinates.lng,
+        closed: shelter.status === "CLOSED",
+        label: shelter.name,
+      },
+    ];
+  }, [shelter]);
+
+  const mapLines = useMemo<MapLineItem[]>(() => {
+    if (!shelter || !userLocation) return [];
+    return [
+      {
+        id: "shelter-detail-est",
+        kind: "estimate",
+        points: [userLocation, shelter.coordinates],
+      },
+    ];
+  }, [shelter, userLocation]);
+
   if (!shelter && !sheltersQuery.isLoading) {
     return (
       <View style={styles.pad}>
         <ErrorState
-          title="SHELTER NOT FOUND"
-          body="This shelter record is unavailable or no longer listed."
+          title={t("title.shelterNotFound")}
+          body={t("msg.shelterNotFound")}
           onRetry={() => router.back()}
-          retryLabel="GO BACK"
+          retryLabel={t("btn.back")}
         />
       </View>
     );
@@ -74,101 +105,87 @@ export function ShelterDetailScreen(): ReactElement {
   const distanceKm = userLocation ? haversineKm(userLocation, shelter.coordinates) : null;
   const etaMin = distanceKm !== null ? estimateTravelMinutes(distanceKm) : null;
   const isClosed = shelter.status === "CLOSED";
+  const bedsLabel = t("label.bedsFree", { count: shelter.availableBeds });
 
   return (
     <ScreenRedGuardProvider>
       <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        <View style={styles.heroHeader}>
-          <Text variant="headlineLg">{shelter.name.toUpperCase()}</Text>
-          <View style={styles.heroMeta}>
+        <View style={styles.heroCard}>
+          <View style={styles.heroTop}>
+            <Text variant="headlineLg" style={styles.titleText}>
+              {shelter.name}
+            </Text>
             <StatusBadge status={shelter.status} />
-            <FreshnessCaption updatedAt={shelter.updatedAt} />
+          </View>
+          <View style={styles.factsRow}>
+            <Text variant="headlineMd" tone="navy">
+              {bedsLabel}
+            </Text>
+            {distanceKm !== null ? (
+              <Text variant="monoData" tone="muted">
+                {formatDistance(distanceKm, lang)}
+              </Text>
+            ) : null}
           </View>
         </View>
 
-        <DataGrid
-          items={[
-            { label: "OPEN BEDS", value: String(shelter.availableBeds), mono: true },
-            { label: "STATUS", value: shelter.status },
-            {
-              label: "SUITABILITY",
-              value:
-                shelter.suitability.length > 0
-                  ? shelter.suitability.map((s) => s.toUpperCase()).join(" · ")
-                  : "GENERAL",
-            },
-            { label: "UPDATED", value: formatLocalTime(shelter.updatedAt), mono: true },
-            {
-              label: "EST. DISTANCE",
-              value: distanceKm !== null ? formatDistance(distanceKm) : "ENABLE GPS",
-              mono: true,
-            },
-            {
-              label: "EST. TRAVEL",
-              value: etaMin !== null ? `${formatEta(etaMin)} (EST.)` : "ETA UNAVAILABLE",
-              mono: true,
-            },
-          ]}
-        />
-
-        <NoticeBanner
-          variant="info"
-          message="AVAILABLE ≠ RESERVED · BEDS ARE HELD ONLY AFTER COORDINATOR APPROVAL"
-        />
-
-        <MapLegend />
-
         <View style={styles.mapBox}>
           <WinterMap
-            region={{
-              latitude: shelter.coordinates.lat,
-              longitude: shelter.coordinates.lng,
-              latitudeDelta: 0.04,
-              longitudeDelta: 0.04,
-            }}
+            testID="map-container"
+            center={shelter.coordinates}
+            markers={mapMarkers}
+            lines={mapLines}
+            userLocation={userLocation}
+            selectedId={isClosed ? null : shelter.id}
+            fitToContent
             showControls={false}
-          >
-            <ShelterMapMarker
-              id={shelter.id}
-              coordinate={shelter.coordinates}
-              selected={!isClosed}
-              closed={isClosed}
-            />
-            {userLocation ? <UserLocationOverlay coordinate={userLocation} /> : null}
-            {userLocation ? (
-              <RouteLine coordinates={[userLocation, shelter.coordinates]} kind="estimate" />
-            ) : null}
-          </WinterMap>
+          />
         </View>
 
-        <View style={styles.section}>
-          {userLocation ? (
-            <NoticeBanner
-              variant="info"
-              message="STRAIGHT-LINE ESTIMATE · DOES NOT GUARANTEE SAFE TRAVEL"
-            />
-          ) : (
-            <RouteUnavailableNotice />
-          )}
-
-          <ButtonSecondary
-            label="OPEN DESTINATION IN MAPS (INFO ONLY)"
-            icon="routing-2"
+        {!isClosed ? (
+          <ButtonPrimary
+            label={t("btn.getHelpHere")}
+            icon="hand-heart"
             onPress={() => {
-              const url = `https://www.google.com/maps/dir/?api=1&destination=${shelter.coordinates.lat},${shelter.coordinates.lng}`;
-              void Linking.openURL(url);
+              setDraftSource("SELF");
+              router.push("/community/request");
             }}
           />
+        ) : null}
 
-          {!isClosed ? (
-            <ButtonPrimary
-              label="REQUEST ASSISTANCE"
-              icon="hand-heart"
-              onPress={() => {
-                setDraftSource("SELF");
-                router.push("/community/location");
-              }}
+        <ButtonSecondary
+          label={t("btn.directions")}
+          icon="routing-2"
+          onPress={() => {
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${shelter.coordinates.lat},${shelter.coordinates.lng}`;
+            void Linking.openURL(url);
+          }}
+        />
+
+        <View style={styles.detailsCard}>
+          <View style={styles.detailsHeader}>
+            <ButtonText
+              label={t("btn.details")}
+              icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
+              onPress={() => setDetailsOpen((v) => !v)}
             />
+            <FreshnessCaption updatedAt={shelter.updatedAt} />
+          </View>
+          {detailsOpen ? (
+            <View style={styles.detailsBody}>
+              <Text variant="caption" tone="muted">
+                {t("label.suitableFor")}:{" "}
+                {shelter.suitability.length > 0
+                  ? shelter.suitability.join(" · ")
+                  : t("label.general")}
+              </Text>
+              <Text variant="caption" tone="muted">
+                {etaMin !== null
+                  ? `${t("label.routeEstimate")}: ${formatEta(etaMin, lang)} · ${t("msg.estimateWarning")}`
+                  : t("msg.routeUnavailable")}
+              </Text>
+              <NoticeBanner variant="info" message={t("msg.bedsNotHeld")} />
+            </View>
           ) : null}
         </View>
       </ScrollView>
@@ -182,37 +199,64 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   content: {
-    paddingBottom: space.xl,
+    padding: space.lg,
+    gap: space.md,
+    paddingBottom: space.xxl,
   },
   pad: {
     flex: 1,
-    padding: space.md,
+    padding: space.lg,
     backgroundColor: color.surface,
   },
   skeleton: {
     height: 220,
     backgroundColor: color.surfaceMuted,
+    borderRadius: radius.lg,
+  },
+  heroCard: {
+    backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
-  },
-  heroHeader: {
-    padding: space.md,
+    borderRadius: radius.lg,
+    padding: space.cardPadding,
     gap: space.sm,
-    borderBottomWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.surfaceAlt,
   },
-  heroMeta: {
+  heroTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: space.sm,
   },
-  mapBox: {
-    height: 220,
+  titleText: {
+    flex: 1,
   },
-  section: {
+  factsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  mapBox: {
+    height: 200,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+  },
+  detailsCard: {
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.lg,
     padding: space.md,
-    gap: space.md,
+    gap: space.sm,
+  },
+  detailsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  detailsBody: {
+    gap: space.sm,
+    paddingTop: space.xs,
+    borderTopWidth: 1,
+    borderColor: color.borderSubtle,
   },
 });

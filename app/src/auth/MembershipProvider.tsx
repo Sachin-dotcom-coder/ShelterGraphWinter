@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import i18n from "@/i18n";
 import { apiClient } from "../api/client";
 import type { Membership } from "../api/client";
 import { useAuth } from "./AuthProvider";
@@ -24,7 +25,7 @@ export function MembershipProvider({
     let current = true;
     accessToken()
       .then((token) => {
-        if (!token) throw new Error("No active session");
+        if (!token) throw new Error(i18n.t("msg.sessionExpired"));
         return apiClient.getMembership(token);
       })
       .then((membership) => {

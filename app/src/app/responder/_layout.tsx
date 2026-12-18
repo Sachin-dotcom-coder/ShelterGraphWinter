@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { RoleGate } from "../../auth/RoleGate";
@@ -7,35 +8,36 @@ import { useOnlineFocusWiring } from "../../state/useOnlineFocus";
 import { TEST_IDS } from "../../testing/ids";
 import { color } from "../../theme/tokens";
 
-const RESPONDER_TABS = [
-  { key: "index", label: "TASKS", icon: "checklist-minimalistic" as const },
-  { key: "map", label: "MAP", icon: "map" as const },
-  { key: "me", label: "ME", icon: "user" as const },
-];
-
 export default function ResponderLayout() {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const { isOnline } = useOnlineFocusWiring();
+
+  const responderTabs = [
+    { key: "index", label: t("label.tabTasks"), icon: "checklist-minimalistic" as const },
+    { key: "map", label: t("label.tabMap"), icon: "map" as const },
+    { key: "me", label: t("label.tabMe"), icon: "user" as const },
+  ];
 
   const activeKey = pathname.includes("/map") ? "map" : pathname.includes("/me") ? "me" : "index";
 
   return (
     <RoleGate allowedRole="RESPONDER">
       <View style={styles.container}>
-        <TopAppBar title="WINTERLINK" role="RESPONDER" />
+        <TopAppBar title={t("title.app")} role="RESPONDER" />
         {!isOnline ? (
           <NoticeBanner
             testID={TEST_IDS.offlineBanner}
             variant="offline"
-            message="OFFLINE · ACTIONS DISABLED UNTIL RECONNECTED"
+            message={t("msg.offlineDisabled")}
           />
         ) : null}
         <Tabs
           screenOptions={{ headerShown: false, animation: "none" }}
           tabBar={() => (
             <TabBar
-              items={RESPONDER_TABS}
+              items={responderTabs}
               activeKey={activeKey}
               onSelect={(key) => {
                 if (key === "index") router.replace("/responder");

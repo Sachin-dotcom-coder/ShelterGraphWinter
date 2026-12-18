@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { Defs, Line, Pattern, Rect, Svg } from "react-native-svg";
+import i18n from "@/i18n";
 import {
   SOLAR_ICON_NAMES,
   SOLAR_ICON_REGISTRY,
@@ -7,9 +8,9 @@ import {
 } from "../../../assets/icons/solar";
 import { color, type ColorToken } from "@/theme/tokens";
 
-export type IconSize = 16 | 20 | 24;
+export type IconSize = 16 | 20 | 24 | 28 | 32;
 export type IconVariant = "linear" | "bold";
-export type IconTone = "default" | "muted" | "inverse" | "primary";
+export type IconTone = "default" | "muted" | "inverse" | "primary" | "navy" | "danger" | "success";
 
 export interface IconProps {
   name: SolarIconName | (string & {});
@@ -23,8 +24,11 @@ export interface IconProps {
 const TONE_COLOR_MAP: Record<IconTone, string> = {
   default: color.onSurface,
   muted: color.onSurfaceVariant,
-  inverse: color.surface,
+  inverse: color.onNavy,
   primary: color.primary,
+  navy: color.navy,
+  danger: color.danger,
+  success: color.success,
 };
 
 export function isKnownIconName(name: string): name is SolarIconName {
@@ -38,7 +42,12 @@ export function resolveIconColor(tone: IconTone = "default", colorToken?: ColorT
 
 function MissingIconFallback({ size, stroke }: { size: number; stroke: string }): ReactElement {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Missing icon">
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      accessibilityLabel={i18n.t("label.iconMissing")}
+    >
       <Defs>
         <Pattern
           id="missing-hatch"

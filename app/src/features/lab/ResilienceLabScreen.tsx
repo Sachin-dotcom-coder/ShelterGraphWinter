@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { appTransport } from "@/api/transport";
@@ -10,14 +11,9 @@ import { Strip } from "@/components/ui/HairlineGrid";
 import { GroupHeader, ListRow } from "@/components/ui/ListRow";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Text } from "@/components/ui/Text";
-import {
-  buildCoarseDemandGrid,
-  CoarseGridOverlayCaption,
-  GridLayer,
-} from "@/features/map/GridLayer";
-import { RequestCoarseMarker, ShelterMapMarker, TeamMapMarker } from "@/features/map/MapMarkers";
-import { RouteLine } from "@/features/map/RouteLine";
+import { buildCoarseDemandGrid, CoarseGridOverlayCaption } from "@/features/map/GridLayer";
 import { WinterMap } from "@/features/map/WinterMap";
+import type { MapCellItem, MapLineItem, MapMarkerItem } from "@/features/map/WinterMap.types";
 import type { SimulationComparisonMetrics } from "@/mocks/fixtures/data";
 import { queryKeys } from "@/state/queryClient";
 import { TEST_IDS } from "@/testing/ids";
@@ -35,6 +31,7 @@ interface MetricRowSpec {
 }
 
 export function ResilienceLabScreen(): ReactElement {
+  const { t } = useTranslation();
   const [state, dispatch] = useReducer(playbackReducer, INITIAL_PLAYBACK_STATE);
   const [seed, setSeed] = useState(4821);
   const [layers, setLayers] = useState<LabLayer[]>(["SHELTERS", "DEMAND_GRID", "FLOWS"]);
@@ -66,45 +63,43 @@ export function ResilienceLabScreen(): ReactElement {
     const o: SimulationComparisonMetrics = currentSnapshot.optimizedMetrics;
     return [
       {
-        label: "WEIGHTED UNMATCHED",
+        label: t("label.weightedUnmatched"),
         greedy: g.weightedUnmatchedPeople,
         optimized: o.weightedUnmatchedPeople,
         lowerIsBetter: true,
       },
       {
-        label: "PEOPLE PLACED",
+        label: t("label.peoplePlaced"),
         greedy: g.peoplePlaced,
         optimized: o.peoplePlaced,
         lowerIsBetter: false,
       },
       {
-        label: "TRAVEL",
+        label: t("label.travel"),
         greedy: g.travelMinutes,
         optimized: o.travelMinutes,
-        unit: " MIN",
         lowerIsBetter: true,
       },
       {
-        label: "REASSIGNMENT CHURN",
+        label: t("label.reassignmentChurn"),
         greedy: g.reassignmentChurn,
         optimized: o.reassignmentChurn,
         lowerIsBetter: true,
       },
       {
-        label: "RUNTIME",
+        label: t("label.runtime"),
         greedy: g.runtimeMs,
         optimized: o.runtimeMs,
-        unit: " MS",
         lowerIsBetter: true,
       },
       {
-        label: "HARD VIOLATIONS",
+        label: t("label.hardViolations"),
         greedy: g.hardViolations,
         optimized: o.hardViolations,
         lowerIsBetter: true,
       },
     ];
-  }, [currentSnapshot]);
+  }, [currentSnapshot, t]);
 
   const demandCells = useMemo(() => {
     if (!currentSnapshot) return [];
@@ -114,6 +109,61 @@ export function ResilienceLabScreen(): ReactElement {
       1,
     );
   }, [currentSnapshot]);
+
+  const mapCells = useMemo<MapCellItem[]>(() => {
+    if (!layers.includes("DEMAND_GRID")) return [];
+    return demandCells.map((c) => {
+      const level: 0 | 1 | 2 | 3 = c.count >= 12 ? 3 : c.count >= 6 ? 2 : c.count >= 3 ? 1 : 0;
+      return {
+        id: c.cellId,
+        sw: { lat: c.bounds.south, lng: c.bounds.west },
+        ne: { lat: c.bounds.north, lng: c.bounds.east },
+        level,
+      };
+    });
+  }, [layers, demandCells]);
+
+  const mapMarkers = useMemo<MapMarkerItem[]>(() => {
+    if (!currentSnapshot) return [];
+    const out: MapMarkerItem[] = [];
+    if (layers.includes("SHELTERS")) {
+      for (const sh of currentSnapshot.shelters) {
+        out.push({
+          id: sh.id,
+          kind: "shelter",
+          lat: sh.lat,
+          lng: sh.lng,
+          closed: sh.status === "closed",
+          label: sh.id,
+        });
+      }
+    }
+    for (const r of currentSnapshot.requests) {
+      out.push({ id: r.id, kind: "request", lat: r.lat, lng: r.lng, label: r.id });
+    }
+    for (const team of currentSnapshot.teams) {
+      out.push({ id: team.id, kind: "team", lat: team.lat, lng: team.lng, label: team.id });
+    }
+    return out;
+  }, [currentSnapshot, layers]);
+
+  const mapLines = useMemo<MapLineItem[]>(() => {
+    if (!currentSnapshot || !layers.includes("FLOWS")) return [];
+    const out: MapLineItem[] = [];
+    for (const r of currentSnapshot.requests) {
+      const target = currentSnapshot.shelters.find((s) => s.id === r.assignedShelterId);
+      if (!target) continue;
+      out.push({
+        id: `flow-${r.id}`,
+        kind: "estimate",
+        points: [
+          { lat: r.lat, lng: r.lng },
+          { lat: target.lat, lng: target.lng },
+        ],
+      });
+    }
+    return out;
+  }, [currentSnapshot, layers]);
 
   const handleBranch = async () => {
     if (!state.run || !currentSnapshot) return;
@@ -133,24 +183,18 @@ export function ResilienceLabScreen(): ReactElement {
       <Strip
         testID={TEST_IDS.simulationBanner}
         mono
-        label={`FIXTURE REPLAY · SIMULATION · SEED ${state.run?.seed ?? seed} · ${
-          currentSnapshot?.timestampLabel ?? "T+00:00"
+        label={`${t("msg.simBanner")} · ${state.run?.seed ?? seed} · ${
+          currentSnapshot?.timestampLabel ?? ""
         }`}
       />
 
       {runQuery.isError ? (
         <View style={styles.pad}>
-          <ErrorState
-            body="Failed to load simulation run."
-            onRetry={() => void runQuery.refetch()}
-          />
+          <ErrorState body={t("msg.simLoadError")} onRetry={() => void runQuery.refetch()} />
         </View>
       ) : !state.run || !currentSnapshot ? (
         <View style={styles.pad}>
-          <EmptyState
-            title="NO RUN · START ONE"
-            body="Loading deterministic simulation snapshots…"
-          />
+          <EmptyState title={t("title.noSimulationRun")} body={t("msg.labLoading")} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
@@ -172,11 +216,11 @@ export function ResilienceLabScreen(): ReactElement {
               else if (action === "BRANCH") void handleBranch();
             }}
             options={[
-              { value: "PLAY", label: "PLAY", icon: "play" },
-              { value: "PAUSE", label: "PAUSE", icon: "pause" },
-              { value: "STEP", label: "STEP", icon: "skip-next" },
-              { value: "RESET", label: "RESET", icon: "restart" },
-              { value: "BRANCH", label: "BRANCH", icon: "git-branch" },
+              { value: "PLAY", label: t("label.play"), icon: "play" },
+              { value: "PAUSE", label: t("label.pause"), icon: "pause" },
+              { value: "STEP", label: t("label.step"), icon: "skip-next" },
+              { value: "RESET", label: t("label.reset"), icon: "restart" },
+              { value: "BRANCH", label: t("label.branch"), icon: "git-branch" },
             ]}
           />
 
@@ -191,7 +235,7 @@ export function ResilienceLabScreen(): ReactElement {
           />
 
           <ProgressBar
-            label="SCENARIO TIMELINE"
+            label={t("label.timeline")}
             value={state.cursor + 1}
             max={state.run.snapshots.length}
             valueLabel={`${currentSnapshot.timestampLabel} (${state.cursor + 1}/${
@@ -199,17 +243,17 @@ export function ResilienceLabScreen(): ReactElement {
             })`}
           />
 
-          <GroupHeader label="GREEDY VS OPTIMIZED (IDENTICAL SNAPSHOT)" />
+          <GroupHeader label={t("title.labCompare")} />
           <View testID={TEST_IDS.labComparisonTable} style={styles.table}>
             <View style={styles.tableHeaderRow}>
-              <Text variant="labelUppercaseSm" style={styles.colMetric}>
-                METRIC
+              <Text variant="caption" style={styles.colMetric}>
+                {t("label.metric")}
               </Text>
-              <Text variant="labelUppercaseSm" style={styles.colVal}>
-                GREEDY
+              <Text variant="caption" style={styles.colVal}>
+                {t("label.greedy")}
               </Text>
-              <Text variant="labelUppercaseSm" style={styles.colVal}>
-                OPTIMIZED
+              <Text variant="caption" style={styles.colVal}>
+                {t("label.optimized")}
               </Text>
             </View>
             {metricRows.map((row) => {
@@ -223,18 +267,16 @@ export function ResilienceLabScreen(): ReactElement {
               return (
                 <View key={row.label} style={styles.tableRow}>
                   <View style={styles.colMetric}>
-                    <Text variant="labelUppercaseSm">{row.label}</Text>
+                    <Text variant="caption">{row.label}</Text>
                   </View>
                   <View style={[styles.colVal, greedyBetter ? styles.cellWinner : undefined]}>
                     <Text variant="monoData" tone={greedyBetter ? "inverse" : "default"}>
                       {row.greedy}
-                      {row.unit ?? ""}
                     </Text>
                   </View>
                   <View style={[styles.colVal, optBetter ? styles.cellWinner : undefined]}>
                     <Text variant="monoData" tone={optBetter ? "inverse" : "default"}>
                       {row.optimized}
-                      {row.unit ?? ""}
                     </Text>
                   </View>
                 </View>
@@ -242,78 +284,45 @@ export function ResilienceLabScreen(): ReactElement {
             })}
             <View style={styles.tableFooter}>
               <Text variant="monoData" tone="muted">
-                SAME INPUT · SEED {state.run.seed} · {state.run.id.toUpperCase()}
+                {t("label.labCompareHint", {
+                  seed: state.run.seed,
+                  id: state.run.id.toUpperCase(),
+                })}
               </Text>
             </View>
           </View>
 
-          <GroupHeader label="SIMULATION MAP LAYERS" />
+          <GroupHeader label={t("label.mapLayers")} />
           <ChipStrip<LabLayer>
             mode="multi"
             value={layers}
             onChange={setLayers}
             options={[
-              { value: "SHELTERS", label: "SHELTERS", icon: "home-2" },
-              { value: "DEMAND_GRID", label: "COARSE GRID", icon: "layers" },
-              { value: "FLOWS", label: "FLOWS", icon: "routing-2" },
+              { value: "SHELTERS", label: t("label.shelters"), icon: "home-2" },
+              { value: "DEMAND_GRID", label: t("label.coarseGrid"), icon: "layers" },
+              { value: "FLOWS", label: t("label.flows"), icon: "routing-2" },
             ]}
           />
           <MapLegend />
           {layers.includes("DEMAND_GRID") ? <CoarseGridOverlayCaption /> : null}
           <View style={styles.mapBox}>
             <WinterMap
-              region={{
-                latitude: 28.638,
-                longitude: 77.217,
-                latitudeDelta: 0.03,
-                longitudeDelta: 0.03,
-              }}
+              testID="map-container"
+              center={{ lat: 28.638, lng: 77.217 }}
+              zoom={13}
+              markers={mapMarkers}
+              lines={mapLines}
+              cells={mapCells}
               showControls={false}
-              attribution="COARSE GRID · SYNTHETIC DATA ONLY"
-            >
-              {layers.includes("DEMAND_GRID") ? <GridLayer cells={demandCells} /> : null}
-              {layers.includes("SHELTERS")
-                ? currentSnapshot.shelters.map((sh) => (
-                    <ShelterMapMarker
-                      key={sh.id}
-                      id={sh.id}
-                      coordinate={{ lat: sh.lat, lng: sh.lng }}
-                      closed={sh.status === "closed"}
-                    />
-                  ))
-                : null}
-              {currentSnapshot.requests.map((r) => (
-                <RequestCoarseMarker key={r.id} id={r.id} coordinate={{ lat: r.lat, lng: r.lng }} />
-              ))}
-              {currentSnapshot.teams.map((t) => (
-                <TeamMapMarker key={t.id} id={t.id} coordinate={{ lat: t.lat, lng: t.lng }} />
-              ))}
-              {layers.includes("FLOWS")
-                ? currentSnapshot.requests.map((r) => {
-                    const target = currentSnapshot.shelters.find(
-                      (s) => s.id === r.assignedShelterId,
-                    );
-                    if (!target) return null;
-                    return (
-                      <RouteLine
-                        key={`flow-${r.id}`}
-                        coordinates={[
-                          { lat: r.lat, lng: r.lng },
-                          { lat: target.lat, lng: target.lng },
-                        ]}
-                        kind="estimate"
-                      />
-                    );
-                  })
-                : null}
-            </WinterMap>
+              attribution={t("hint.coarseGrid")}
+            />
           </View>
 
           <GroupHeader
-            label={`EVENT FEED & SNAPSHOTS (${state.run.events.length})`}
+            label={t("label.eventsCount", { count: state.run.events.length })}
             right={
               <ButtonSecondary
-                label="CLEAR SIM CACHE"
+                label={t("btn.clearSim")}
                 fullWidth={false}
                 onPress={() => dispatch({ type: "RESET" })}
               />

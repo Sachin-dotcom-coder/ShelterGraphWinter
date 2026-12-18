@@ -197,14 +197,30 @@ export function buildTokensFromMarkdown(markdown: string): GeneratedTokens {
   const rawTypography = (raw.typography ?? {}) as Record<string, YamlObject>;
   const typography: Record<string, ConvertedTypography> = {};
   for (const [key, spec] of Object.entries(rawTypography)) {
+    const camelKey = toCamelCase(key);
+    if (camelKey === "labelUppercaseSm") {
+      throw new Error("label-uppercase-sm was removed in Design v2 (min fontSize is 12px).");
+    }
     const fontSize = stripPx(spec.fontSize as string | number);
-    typography[toCamelCase(key)] = {
+    if (fontSize < 12) {
+      throw new Error(`Typography token '${key}' fontSize (${fontSize}px) is below 12px minimum.`);
+    }
+    typography[camelKey] = {
       fontFamily: String(spec.fontFamily),
       fontSize,
       fontWeight: Number(spec.fontWeight),
       lineHeight: lineHeightToPx(spec.lineHeight as string | number, fontSize),
       letterSpacing: emToPx(spec.letterSpacing as string | number, fontSize),
     };
+  }
+
+  for (const reqRadius of ["none", "sm", "md", "lg", "xl", "full"]) {
+    if (!(reqRadius in rounded)) {
+      throw new Error(`Missing required rounded token '${reqRadius}' in design.md.`);
+    }
+  }
+  if (!("cardPaddingCompact" in spacing)) {
+    throw new Error("Missing spacing.card-padding-compact token in design.md.");
   }
 
   const rawIcons = (raw.icons ?? {}) as Record<string, string | number>;

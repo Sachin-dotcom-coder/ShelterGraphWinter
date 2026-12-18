@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { ApiClientError } from "./client";
 
 export type AppErrorKind =
@@ -51,7 +52,7 @@ export function mapErrorToAppError(error: unknown): AppError {
     };
   }
 
-  const msg = error instanceof Error ? error.message : "Unexpected error occurred.";
+  const msg = error instanceof Error ? error.message : i18n.t("msg.unexpectedError");
   return {
     kind: "unknown",
     status: 0,
@@ -75,40 +76,40 @@ export function describeAppError(err: AppError): ErrorUiSpec {
     case "invalid":
       return {
         bannerVariant: "error",
-        title: "CHECK YOUR INPUT",
-        message: err.message,
+        title: i18n.t("title.errorGeneric"),
+        message: err.message || i18n.t("msg.errorUnknownCode", { code: err.code }),
         shouldSignOut: false,
         isConflict: false,
       };
     case "unauthenticated":
       return {
         bannerVariant: "info",
-        title: "SESSION EXPIRED",
-        message: "SIGN IN AGAIN TO CONTINUE",
+        title: i18n.t("title.sessionExpired"),
+        message: i18n.t("msg.sessionExpired"),
         shouldSignOut: true,
         isConflict: false,
       };
     case "forbidden":
       return {
         bannerVariant: "error",
-        title: "NOT AUTHORIZED FOR THIS ROLE",
-        message: err.message,
+        title: i18n.t("title.notAuthorized"),
+        message: err.message || i18n.t("msg.notAuthorizedRole"),
         shouldSignOut: false,
         isConflict: false,
       };
     case "conflict":
       return {
         bannerVariant: "stale",
-        title: "DATA CHANGED — REFRESH REQUIRED",
-        message: err.message,
+        title: i18n.t("label.statusNeedsReview"),
+        message: err.message || i18n.t("msg.stalePlan"),
         shouldSignOut: false,
         isConflict: true,
       };
     case "rateLimited":
       return {
         bannerVariant: "stale",
-        title: "TOO MANY REQUESTS",
-        message: `TOO MANY REQUESTS · TRY AGAIN IN ${err.retryAfterSec ?? 15}S`,
+        title: i18n.t("title.rateLimited"),
+        message: i18n.t("msg.rateLimited"),
         shouldSignOut: false,
         isConflict: false,
       };
@@ -116,16 +117,16 @@ export function describeAppError(err: AppError): ErrorUiSpec {
     case "network":
       return {
         bannerVariant: "offline",
-        title: "CONNECTION UNAVAILABLE",
-        message: "SHOWING LAST KNOWN DATA · RETRY WHEN READY",
+        title: i18n.t("title.networkError"),
+        message: i18n.t("msg.networkError"),
         shouldSignOut: false,
         isConflict: false,
       };
     default:
       return {
         bannerVariant: "error",
-        title: "REQUEST FAILED",
-        message: err.message,
+        title: i18n.t("title.errorGeneric"),
+        message: err.message || i18n.t("msg.errorUnknownCode", { code: err.code }),
         shouldSignOut: false,
         isConflict: false,
       };

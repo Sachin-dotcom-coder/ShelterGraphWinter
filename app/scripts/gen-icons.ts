@@ -11,20 +11,25 @@ export const SOLAR_ICON_NAMES = [
   "bed",
   "bus",
   "check",
+  "check-circle",
   "check-square",
   "checklist-minimalistic",
   "clock-circle",
+  "close-circle",
   "close-square",
   "danger",
+  "danger-circle",
   "danger-square",
   "danger-triangle",
   "double-alt-arrow-up",
   "eye",
+  "filter",
   "flag",
   "git-branch",
   "gps",
   "hand-heart",
   "home-2",
+  "hourglass",
   "info-circle",
   "layers",
   "list",
@@ -44,6 +49,7 @@ export const SOLAR_ICON_NAMES = [
   "skip-next",
   "sort-vertical",
   "test-tube",
+  "tuning-2",
   "user",
   "users-group-rounded",
   "wi-fi-router-minimalistic",
@@ -203,6 +209,7 @@ function main() {
   const defaultH = collection.height ?? 24;
   const imports: string[] = [];
   const entries: string[] = [];
+  const svgBodyEntries: string[] = [];
 
   for (const name of SOLAR_ICON_NAMES) {
     const linear = collection.icons[`${name}-linear`];
@@ -215,7 +222,27 @@ function main() {
     fs.writeFileSync(path.join(outDir, `${name}.tsx`), fileSource, "utf8");
     imports.push(`import { ${componentName} } from "./${name}";`);
     entries.push(`  "${name}": ${componentName},`);
+    const vw = linear.width ?? defaultW;
+    const vh = linear.height ?? defaultH;
+    svgBodyEntries.push(
+      `  "${name}": { viewBox: "0 0 ${vw} ${vh}", linear: ${JSON.stringify(linear.body)}, bold: ${JSON.stringify(bold.body)} },`,
+    );
   }
+
+  const svgBodiesSource = `// AUTO-GENERATED from @iconify-json/solar — DO NOT EDIT MANUALLY.
+import type { SolarIconName } from "./index";
+
+export interface SolarSvgBodyEntry {
+  viewBox: string;
+  linear: string;
+  bold: string;
+}
+
+export const SOLAR_SVG_BODIES: Record<SolarIconName, SolarSvgBodyEntry> = {
+${svgBodyEntries.join("\n")}
+};
+`;
+  fs.writeFileSync(path.join(outDir, "svgBodies.ts"), svgBodiesSource, "utf8");
 
   const indexSource = `// AUTO-GENERATED from @iconify-json/solar — DO NOT EDIT MANUALLY.
 import type { ComponentType } from "react";

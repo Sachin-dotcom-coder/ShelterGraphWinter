@@ -1,16 +1,31 @@
+import "@/i18n";
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 import * as Linking from "expo-linking";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { MembershipProvider } from "../auth/MembershipProvider";
 import { useEffectiveSession } from "../auth/RoleGate";
 import { createAppQueryClient } from "../state/queryClient";
+import { useLanguageStore } from "../state/languageStore";
 import { useCurrentRequestStore, useDevScenarioStore } from "../state/stores";
 import { useAppFonts } from "../theme/useAppFonts";
+
+export { ErrorBoundary } from "expo-router";
+
+const WEB_INITIAL_METRICS: Metrics = {
+  frame: {
+    x: 0,
+    y: 0,
+    width: typeof window !== "undefined" ? window.innerWidth : 390,
+    height: typeof window !== "undefined" ? window.innerHeight : 844,
+  },
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+};
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -67,18 +82,21 @@ function MembershipRoutes() {
 
 export default function RootLayout() {
   const { ready } = useAppFonts(3000);
+  const langHydrated = useLanguageStore((s) => s.hydrated);
+  const hydrateLanguage = useLanguageStore((s) => s.hydrate);
   const hydrateRequest = useCurrentRequestStore((s) => s.hydrate);
   const applyScenarioPreset = useDevScenarioStore((s) => s.applyScenarioPreset);
 
   useEffect(() => {
+    void hydrateLanguage();
     void hydrateRequest();
-  }, [hydrateRequest]);
+  }, [hydrateLanguage, hydrateRequest]);
 
   useEffect(() => {
-    if (ready) {
+    if (ready && langHydrated) {
       void SplashScreen.hideAsync().catch(() => undefined);
     }
-  }, [ready]);
+  }, [ready, langHydrated]);
 
   useEffect(() => {
     const handleUrl = (url: string | null) => {
@@ -94,12 +112,12 @@ export default function RootLayout() {
     return () => sub.remove();
   }, [applyScenarioPreset]);
 
-  if (!ready) {
+  if (Platform.OS !== "web" && (!ready || !langHydrated)) {
     return null;
   }
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={Platform.OS === "web" ? WEB_INITIAL_METRICS : undefined}>
       <StatusBar style="dark" />
       <AuthProvider>
         <MembershipRoutes />

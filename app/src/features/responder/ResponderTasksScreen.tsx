@@ -1,39 +1,44 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { CommittedAssignment, UpdateAssignmentInput } from "@/api/client";
 import { describeAppError, mapErrorToAppError } from "@/api/errorMap";
 import { appTransport } from "@/api/transport";
-import { DataGrid } from "@/components/domain/DataGrid";
 import { FreshnessCaption } from "@/components/domain/FreshnessCaption";
 import { EmptyState, ErrorState } from "@/components/domain/StateEmptyError";
 import { StatusBadge } from "@/components/ui/Badges";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { ButtonPrimary, ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
-import { HeroNumeral } from "@/components/ui/HeroNumeral";
-import { GroupHeader, ListRow } from "@/components/ui/ListRow";
+import {
+  ButtonPrimary,
+  ButtonSecondary,
+  ButtonText,
+  ScreenRedGuardProvider,
+} from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
 import { estimateTravelMinutes, haversineKm } from "@/lib/geo";
-import { formatEta } from "@/lib/format";
+import { formatEta, type FormatLang } from "@/lib/format";
 import { getNextResponderAction } from "@/lib/stateMachines";
 import { usePrivatePickup } from "@/query/privatePickup";
 import { queryKeys } from "@/state/queryClient";
 import { useApiMutation } from "@/state/useApiMutation";
 import { useOnlineFocusWiring, usePollWhileFocused } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { useScreenCaptureGuard } from "./useScreenCaptureGuard";
 
 export function ResponderTasksScreen(): ReactElement {
   // J7 privacy: block screenshots while viewing privileged pickup coordinates
   useScreenCaptureGuard();
 
+  const { t, i18n: activeI18n } = useTranslation();
+  const lang: FormatLang = activeI18n.language === "hi" ? "hi" : "en";
   const router = useRouter();
   const { isOnline } = useOnlineFocusWiring();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const assignmentsQuery = useQuery({
     queryKey: queryKeys.assignments.mine(),
@@ -56,7 +61,7 @@ export function ResponderTasksScreen(): ReactElement {
     return [...raw].sort((a, b) => rank(a.status) - rank(b.status));
   }, [assignmentsQuery.data]);
 
-  const activeAssignment = assignments.find((a) => a.id === selectedId) ?? assignments[0] ?? null;
+  const activeAssignment = assignments[0] ?? null;
 
   const pickupQuery = usePrivatePickup(
     activeAssignment?.requestId ?? null,
@@ -91,6 +96,12 @@ export function ResponderTasksScreen(): ReactElement {
   const nextAction = activeAssignment
     ? getNextResponderAction(activeAssignment.status, activeAssignment.mode)
     : null;
+  const friendlyActionLabel =
+    nextAction?.nextStatus === "PICKED_UP"
+      ? t("btn.pickedUp")
+      : nextAction?.nextStatus === "ADMITTED"
+        ? t("btn.droppedAtShelter")
+        : null;
 
   const queryErr = assignmentsQuery.error ? mapErrorToAppError(assignmentsQuery.error) : null;
 
@@ -107,7 +118,7 @@ export function ResponderTasksScreen(): ReactElement {
     return (
       <View style={styles.pad}>
         <ErrorState
-          body={queryErr?.message ?? "Unable to load assigned tasks."}
+          body={queryErr?.message ?? t("title.unableToLoad")}
           requestId={queryErr?.requestId}
           onRetry={() => void assignmentsQuery.refetch()}
         />
@@ -127,16 +138,31 @@ export function ResponderTasksScreen(): ReactElement {
           />
         }
       >
-        <EmptyState
-          title="NO ASSIGNMENTS"
-          body="No active rescue assignments for your team right now."
-        />
+        <EmptyState title={t("title.noAssignments")} body={t("msg.noAssignments")} />
         <View style={styles.freshnessWrap}>
-          <FreshnessCaption updatedAt={assignmentsQuery.dataUpdatedAt} prefix="LAST SYNCED" />
+          <FreshnessCaption updatedAt={assignmentsQuery.dataUpdatedAt} />
         </View>
       </ScrollView>
     );
   }
+
+  const singleBanner = transitionMutation.conflictError ? (
+    <NoticeBanner
+      variant="stale"
+      message={t("msg.stalePlan")}
+      refId={transitionMutation.conflictError.requestId}
+      actionLabel={t("btn.refresh")}
+      onAction={() => {
+        transitionMutation.clearErrors();
+        void assignmentsQuery.refetch();
+      }}
+    />
+  ) : activeAssignment.status === "NEEDS_REVIEW" ? (
+    <NoticeBanner variant="stale" message={t("msg.needsReview")} />
+  ) : null;
+
+  const groupLabel = t("title.pickUpPeople", { count: activeAssignment.groupSize });
+  const destName = destShelter?.name ?? activeAssignment.shelterId;
 
   return (
     <ScreenRedGuardProvider>
@@ -150,117 +176,80 @@ export function ResponderTasksScreen(): ReactElement {
           />
         }
       >
-        {transitionMutation.conflictError ? (
-          <NoticeBanner
-            variant="stale"
-            message="ASSIGNMENT CHANGED — REVIEW"
-            refId={transitionMutation.conflictError.requestId}
-            actionLabel="REFRESH"
-            onAction={() => {
+        {singleBanner}
+
+        <View style={styles.jobCard} testID={TEST_IDS.responderHeroGroup}>
+          <View style={styles.jobTopRow}>
+            <Text variant="headlineLg" style={styles.jobTitle}>
+              {groupLabel}
+            </Text>
+            <StatusBadge status={activeAssignment.status} />
+          </View>
+          <Text variant="bodyMd">{destName}</Text>
+          <Text variant="monoData" tone="muted">
+            {estEta !== null ? formatEta(estEta, lang) : t("label.etaUnavailable")}
+          </Text>
+        </View>
+
+        {activeAssignment.status === "NEEDS_REVIEW" ? null : nextAction && friendlyActionLabel ? (
+          <ButtonPrimary
+            testID={TEST_IDS.responderNextActionBtn}
+            label={isOnline ? friendlyActionLabel : t("msg.offlineDisabled")}
+            icon={nextAction.nextStatus === "PICKED_UP" ? "bus" : "home-2"}
+            disabled={!isOnline}
+            onPress={() => {
               transitionMutation.clearErrors();
-              void assignmentsQuery.refetch();
+              setConfirmOpen(true);
             }}
           />
         ) : null}
 
-        {activeAssignment.status === "NEEDS_REVIEW" ? (
-          <NoticeBanner
-            variant="stale"
-            message="SHELTER OR ASSIGNMENT FLAGGED FOR REVIEW · CONTACT COORDINATOR"
-          />
-        ) : null}
-
-        <HeroNumeral
-          testID={TEST_IDS.responderHeroGroup}
-          value={String(activeAssignment.groupSize).padStart(2, "0")}
-          kicker="PICK UP · GROUP OF"
-          caption={`ASSIGNMENT ${activeAssignment.id.toUpperCase()} · V${activeAssignment.version}`}
-          accessibilityLabel={`Pick up group of ${activeAssignment.groupSize}`}
+        <ButtonSecondary
+          label={t("btn.openMap")}
+          icon="routing-2"
+          onPress={() => router.push("/responder/map")}
         />
 
-        <View style={styles.section}>
-          <DataGrid
-            items={[
-              {
-                label: "PICKUP (ASSIGNED ONLY)",
-                value: pickupCoords
-                  ? `${pickupCoords.lat.toFixed(5)}, ${pickupCoords.lng.toFixed(5)}`
-                  : "COARSE / PROTECTED",
-                mono: true,
-              },
-              {
-                label: "DESTINATION",
-                value: destShelter?.name.toUpperCase() ?? activeAssignment.shelterId.toUpperCase(),
-              },
-              {
-                label: "EST. TRAVEL",
-                value: estEta !== null ? `${formatEta(estEta)} (EST.)` : "ETA UNAVAILABLE",
-                mono: true,
-              },
-              {
-                label: "STATUS",
-                value: activeAssignment.status.replace(/_/g, " "),
-              },
-            ]}
-          />
-
-          <View style={styles.statusRow}>
-            <StatusBadge status={activeAssignment.status} />
+        <View style={styles.detailsCard}>
+          <View style={styles.detailsHeader}>
+            <ButtonText
+              label={t("btn.details")}
+              icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
+              onPress={() => setDetailsOpen((v) => !v)}
+            />
             <FreshnessCaption
               updatedAt={assignmentsQuery.dataUpdatedAt}
               isStale={assignmentsQuery.isError}
-              prefix="LAST SYNCED"
             />
           </View>
-
-          {activeAssignment.status === "NEEDS_REVIEW" ? (
-            <NoticeBanner variant="info" message="CONTACT COORDINATOR BEFORE MOVING GROUP" />
-          ) : nextAction ? (
-            <ButtonPrimary
-              testID={TEST_IDS.responderNextActionBtn}
-              label={isOnline ? nextAction.label : "OFFLINE · ACTIONS DISABLED"}
-              icon={nextAction.nextStatus === "PICKED_UP" ? "bus" : "home-2"}
-              disabled={!isOnline}
-              onPress={() => {
-                transitionMutation.clearErrors();
-                setConfirmOpen(true);
-              }}
-            />
-          ) : null}
-
-          <ButtonSecondary
-            label="OPEN ROUTE MAP"
-            icon="routing-2"
-            onPress={() => router.push("/responder/map")}
-          />
-
-          {assignments.length > 1 ? (
-            <>
-              <GroupHeader label={`ALL TEAM ASSIGNMENTS (${assignments.length})`} />
-              {assignments.map((asg) => (
-                <ListRow
-                  key={asg.id}
-                  leadingIcon="bus"
-                  title={`${asg.requestId.toUpperCase()} · GROUP OF ${asg.groupSize}`}
-                  meta={asg.shelterId.toUpperCase()}
-                  selected={asg.id === activeAssignment.id}
-                  trailingSlot={<StatusBadge status={asg.status} />}
-                  onPress={() => setSelectedId(asg.id)}
-                />
-              ))}
-            </>
+          {detailsOpen ? (
+            <View style={styles.detailsBody}>
+              <Text variant="monoData" tone="muted">
+                {t("label.pickupCoords")}:{" "}
+                {pickupCoords
+                  ? `${pickupCoords.lat.toFixed(5)}, ${pickupCoords.lng.toFixed(5)}`
+                  : t("label.approximate")}
+              </Text>
+              <Text variant="monoData" tone="muted">
+                {`${activeAssignment.id.toUpperCase()} · ${activeAssignment.requestId.toUpperCase()} · v${activeAssignment.version}`}
+              </Text>
+            </View>
           ) : null}
         </View>
       </ScrollView>
 
       <BottomSheet
         visible={confirmOpen && Boolean(nextAction)}
-        title={nextAction ? `CONFIRM: ${nextAction.label}` : ""}
+        title={
+          nextAction?.nextStatus === "PICKED_UP"
+            ? t("title.confirmPickup")
+            : t("title.confirmDropoff")
+        }
         onClose={() => setConfirmOpen(false)}
         confirmAction={
-          nextAction
+          nextAction && friendlyActionLabel
             ? {
-                label: nextAction.label,
+                label: t("btn.confirm"),
                 testID: TEST_IDS.responderConfirmActionBtn,
                 loading: transitionMutation.isPending,
                 onConfirm: () => {
@@ -277,10 +266,10 @@ export function ResponderTasksScreen(): ReactElement {
         }
       >
         <View style={styles.sheetBody}>
-          <Text variant="bodyMd" align="left">
-            Confirming updates assignment {activeAssignment.id.toUpperCase()} (V
-            {activeAssignment.version}) to {nextAction?.nextStatus.replace(/_/g, " ")}. This action
-            is sent directly to the backend and is not marked complete until acknowledged.
+          <Text variant="bodyMd">
+            {nextAction?.nextStatus === "PICKED_UP"
+              ? t("msg.confirmPickup")
+              : t("msg.confirmDropoff")}
           </Text>
           {transitionMutation.appError ? (
             <NoticeBanner
@@ -301,20 +290,49 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   content: {
-    paddingBottom: space.xl,
+    padding: space.lg,
+    gap: space.md,
+    paddingBottom: space.xxl,
   },
   pad: {
-    padding: space.md,
+    padding: space.lg,
     gap: space.md,
   },
-  section: {
-    padding: space.md,
-    gap: space.md,
+  jobCard: {
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.lg,
+    padding: space.cardPadding,
+    gap: space.sm,
   },
-  statusRow: {
+  jobTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: space.sm,
+  },
+  jobTitle: {
+    flex: 1,
+  },
+  detailsCard: {
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.lg,
+    padding: space.md,
+    gap: space.xs,
+  },
+  detailsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  detailsBody: {
+    gap: space.xs,
+    paddingTop: space.xs,
+    borderTopWidth: 1,
+    borderColor: color.borderSubtle,
   },
   freshnessWrap: {
     alignItems: "flex-start",
@@ -323,19 +341,17 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   skeletonWrap: {
-    padding: space.md,
+    padding: space.lg,
     gap: space.md,
   },
   skeletonHero: {
     height: 150,
     backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.border,
+    borderRadius: radius.lg,
   },
   skeletonBox: {
     height: 180,
     backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.border,
+    borderRadius: radius.lg,
   },
 });

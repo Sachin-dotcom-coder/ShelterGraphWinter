@@ -9,20 +9,25 @@ import { SolarAltArrowUpIcon } from "./alt-arrow-up";
 import { SolarBedIcon } from "./bed";
 import { SolarBusIcon } from "./bus";
 import { SolarCheckIcon } from "./check";
+import { SolarCheckCircleIcon } from "./check-circle";
 import { SolarCheckSquareIcon } from "./check-square";
 import { SolarChecklistMinimalisticIcon } from "./checklist-minimalistic";
 import { SolarClockCircleIcon } from "./clock-circle";
+import { SolarCloseCircleIcon } from "./close-circle";
 import { SolarCloseSquareIcon } from "./close-square";
 import { SolarDangerIcon } from "./danger";
+import { SolarDangerCircleIcon } from "./danger-circle";
 import { SolarDangerSquareIcon } from "./danger-square";
 import { SolarDangerTriangleIcon } from "./danger-triangle";
 import { SolarDoubleAltArrowUpIcon } from "./double-alt-arrow-up";
 import { SolarEyeIcon } from "./eye";
+import { SolarFilterIcon } from "./filter";
 import { SolarFlagIcon } from "./flag";
 import { SolarGitBranchIcon } from "./git-branch";
 import { SolarGpsIcon } from "./gps";
 import { SolarHandHeartIcon } from "./hand-heart";
 import { SolarHome2Icon } from "./home-2";
+import { SolarHourglassIcon } from "./hourglass";
 import { SolarInfoCircleIcon } from "./info-circle";
 import { SolarLayersIcon } from "./layers";
 import { SolarListIcon } from "./list";
@@ -42,6 +47,7 @@ import { SolarShieldWarningIcon } from "./shield-warning";
 import { SolarSkipNextIcon } from "./skip-next";
 import { SolarSortVerticalIcon } from "./sort-vertical";
 import { SolarTestTubeIcon } from "./test-tube";
+import { SolarTuning2Icon } from "./tuning-2";
 import { SolarUserIcon } from "./user";
 import { SolarUsersGroupRoundedIcon } from "./users-group-rounded";
 import { SolarWiFiRouterMinimalisticIcon } from "./wi-fi-router-minimalistic";
@@ -60,20 +66,25 @@ export const SOLAR_ICON_NAMES = [
   "bed",
   "bus",
   "check",
+  "check-circle",
   "check-square",
   "checklist-minimalistic",
   "clock-circle",
+  "close-circle",
   "close-square",
   "danger",
+  "danger-circle",
   "danger-square",
   "danger-triangle",
   "double-alt-arrow-up",
   "eye",
+  "filter",
   "flag",
   "git-branch",
   "gps",
   "hand-heart",
   "home-2",
+  "hourglass",
   "info-circle",
   "layers",
   "list",
@@ -93,6 +104,7 @@ export const SOLAR_ICON_NAMES = [
   "skip-next",
   "sort-vertical",
   "test-tube",
+  "tuning-2",
   "user",
   "users-group-rounded",
   "wi-fi-router-minimalistic",
@@ -111,20 +123,25 @@ export const SOLAR_ICON_REGISTRY: Record<SolarIconName, ComponentType<SolarIconS
   "bed": SolarBedIcon,
   "bus": SolarBusIcon,
   "check": SolarCheckIcon,
+  "check-circle": SolarCheckCircleIcon,
   "check-square": SolarCheckSquareIcon,
   "checklist-minimalistic": SolarChecklistMinimalisticIcon,
   "clock-circle": SolarClockCircleIcon,
+  "close-circle": SolarCloseCircleIcon,
   "close-square": SolarCloseSquareIcon,
   "danger": SolarDangerIcon,
+  "danger-circle": SolarDangerCircleIcon,
   "danger-square": SolarDangerSquareIcon,
   "danger-triangle": SolarDangerTriangleIcon,
   "double-alt-arrow-up": SolarDoubleAltArrowUpIcon,
   "eye": SolarEyeIcon,
+  "filter": SolarFilterIcon,
   "flag": SolarFlagIcon,
   "git-branch": SolarGitBranchIcon,
   "gps": SolarGpsIcon,
   "hand-heart": SolarHandHeartIcon,
   "home-2": SolarHome2Icon,
+  "hourglass": SolarHourglassIcon,
   "info-circle": SolarInfoCircleIcon,
   "layers": SolarLayersIcon,
   "list": SolarListIcon,
@@ -144,6 +161,7 @@ export const SOLAR_ICON_REGISTRY: Record<SolarIconName, ComponentType<SolarIconS
   "skip-next": SolarSkipNextIcon,
   "sort-vertical": SolarSortVerticalIcon,
   "test-tube": SolarTestTubeIcon,
+  "tuning-2": SolarTuning2Icon,
   "user": SolarUserIcon,
   "users-group-rounded": SolarUsersGroupRoundedIcon,
   "wi-fi-router-minimalistic": SolarWiFiRouterMinimalisticIcon,

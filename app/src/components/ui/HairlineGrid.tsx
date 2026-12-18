@@ -6,7 +6,7 @@ import {
   type ViewStyle,
   useWindowDimensions,
 } from "react-native";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 export type CellBackground = "surface" | "surfaceAlt" | "muted" | "inverse";
@@ -141,11 +141,7 @@ export function Strip({
 }): ReactElement {
   return (
     <View testID={testID} style={[styles.strip, style]}>
-      <Text
-        variant={mono ? "monoData" : "labelUppercase"}
-        numberOfLines={2}
-        style={styles.stripLabel}
-      >
+      <Text variant={mono ? "monoData" : "label"} numberOfLines={2} style={styles.stripLabel}>
         {label}
       </Text>
       {right}
@@ -155,7 +151,9 @@ export function Strip({
 
 const styles = StyleSheet.create({
   gridContainer: {
-    backgroundColor: color.border,
+    backgroundColor: color.borderSubtle,
+    borderRadius: radius.lg,
+    overflow: "hidden",
     gap: 1,
   },
   gridBordered: {
@@ -176,12 +174,12 @@ const styles = StyleSheet.create({
   dividerHorizontal: {
     height: 1,
     width: "100%",
-    backgroundColor: color.border,
+    backgroundColor: color.borderSubtle,
   },
   dividerVertical: {
     width: 1,
     height: "100%",
-    backgroundColor: color.border,
+    backgroundColor: color.borderSubtle,
   },
   dividerDashed: {
     backgroundColor: "transparent",
@@ -190,11 +188,11 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
   },
   strip: {
-    minHeight: 30,
-    backgroundColor: color.surfaceMuted,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: color.border,
+    minHeight: 34,
+    backgroundColor: color.ice,
+    borderWidth: 1,
+    borderColor: color.borderSubtle,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     flexDirection: "row",

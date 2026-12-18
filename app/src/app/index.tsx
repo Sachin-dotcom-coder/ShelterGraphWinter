@@ -1,29 +1,44 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "../auth/AuthProvider";
 import { useMembership } from "../auth/MembershipProvider";
 import { roleHome, type Role } from "../auth/roleRouting";
 import { DataGrid } from "../components/domain/DataGrid";
-import { ButtonPrimary, ButtonSecondary, ScreenRedGuardProvider } from "../components/ui/Button";
+import {
+  ButtonPrimary,
+  ButtonSecondary,
+  ButtonText,
+  ScreenRedGuardProvider,
+} from "../components/ui/Button";
 import { ChipStrip } from "../components/ui/ChipStrip";
-import { Strip } from "../components/ui/HairlineGrid";
+import { TopAppBar } from "../components/ui/NavigationChrome";
 import { NoticeBanner } from "../components/ui/NoticeBanner";
 import { Text } from "../components/ui/Text";
-import { COMMUNITY_DISCLAIMER } from "../features/community/copy";
 import { useDevScenarioStore } from "../state/stores";
 import { TEST_IDS } from "../testing/ids";
-import { color, space } from "../theme/tokens";
+import { color, radius, space } from "../theme/tokens";
+
+const ROLE_KEY_MAP: Record<Role, string> = {
+  COMMUNITY: "role.community",
+  COORDINATOR: "role.coordinator",
+  RESPONDER: "role.responder",
+};
 
 export default function WelcomeScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const auth = useAuth();
   const { membership, unavailable } = useMembership();
   const scenario = useDevScenarioStore();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [devOpen, setDevOpen] = useState(false);
 
   const realHome = roleHome(membership?.role);
+  const showDevSection = __DEV__ || scenario.useMocks;
+  const activeRoleValue = membership?.role ?? scenario.activeRole;
 
   async function signIn() {
     setError("");
@@ -31,7 +46,7 @@ export default function WelcomeScreen() {
     try {
       await auth.login();
     } catch {
-      setError("Sign-in failed. Try again.");
+      setError(t("msg.signInFailed"));
     } finally {
       setBusy(false);
     }
@@ -44,99 +59,111 @@ export default function WelcomeScreen() {
     if (target) router.push(target);
   };
 
+  const cognitoBlock = (
+    <View style={styles.section}>
+      <Text variant="label" tone="muted">
+        {t("label.signInSection")}
+      </Text>
+      {!auth.configured ? <NoticeBanner variant="info" message={t("hint.connectCognito")} /> : null}
+      {auth.status === "signed-in" ? (
+        <View style={styles.btnStack}>
+          {realHome ? (
+            <ButtonSecondary label={t("btn.openWorkspace")} onPress={() => router.push(realHome)} />
+          ) : null}
+          <ButtonSecondary
+            label={t("btn.signOut")}
+            onPress={() => {
+              void auth.logout().catch(() => setError(t("msg.signOutFailed")));
+            }}
+          />
+        </View>
+      ) : (
+        <ButtonSecondary
+          label={t("btn.signInCognito")}
+          disabled={!auth.configured || busy || auth.status === "loading"}
+          loading={busy}
+          onPress={() => void signIn()}
+        />
+      )}
+      {error ? <NoticeBanner variant="error" message={error} /> : null}
+      {auth.status === "signed-in" && unavailable ? (
+        <NoticeBanner variant="error" message={t("msg.noWorkspaceAccess")} />
+      ) : null}
+    </View>
+  );
+
   return (
     <ScreenRedGuardProvider>
       <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        <Strip label="WINTERLINK · COLD-WAVE LOGISTICS PROTOTYPE" mono />
-        <NoticeBanner
-          testID={TEST_IDS.disclaimerBanner}
-          variant="disclaimer"
-          message={COMMUNITY_DISCLAIMER}
-        />
-
-        <View style={styles.heroCard}>
-          <Text variant="labelUppercase" tone="muted">
-            SHELTERGRAPH MOBILE
-          </Text>
-          <Text variant="headlineLg">CHOOSE ROLE OR SIGN IN</Text>
-          <Text variant="bodyMd" align="left">
-            Three role-based consoles share one contract: Community shelter discovery and outreach
-            requests, Coordinator verification and optimization, and Responder pickup updates.
-          </Text>
+        <TopAppBar title={t("title.app")} />
+        <View style={styles.bannerPad}>
+          <NoticeBanner
+            testID={TEST_IDS.disclaimerBanner}
+            variant="disclaimer"
+            message={t("msg.disclaimerSlim")}
+          />
         </View>
 
-        <DataGrid
-          items={[
-            { label: "MODE", value: scenario.useMocks ? "SYNTHETIC MOCKS" : "LIVE API" },
-            { label: "ACTIVE ROLE", value: membership?.role ?? scenario.activeRole },
-          ]}
-        />
+        <View style={styles.heroCard}>
+          <Text variant="headlineLg">{t("title.chooseRole")}</Text>
+        </View>
+
+        <View style={styles.gridWrap}>
+          <DataGrid
+            items={[
+              {
+                label: t("label.mode"),
+                value: scenario.useMocks ? t("label.demoData") : t("label.liveApi"),
+              },
+              {
+                label: t("label.activeRole"),
+                value: t(ROLE_KEY_MAP[activeRoleValue]),
+              },
+            ]}
+          />
+        </View>
 
         <View style={styles.section}>
-          <Text variant="labelUppercase">SYNTHETIC DEMO CONSOLE (NO LOGIN REQUIRED)</Text>
+          <Text variant="label" tone="muted">
+            {t("label.demoConsole")}
+          </Text>
           <ChipStrip<Role>
             value={scenario.activeRole}
             onChange={(r) => scenario.setActiveRole(r)}
             options={[
-              { value: "COMMUNITY", label: "COMMUNITY" },
-              { value: "COORDINATOR", label: "COORDINATOR" },
-              { value: "RESPONDER", label: "RESPONDER" },
+              { value: "COMMUNITY", label: t("role.community") },
+              { value: "COORDINATOR", label: t("role.coordinator") },
+              { value: "RESPONDER", label: t("role.responder") },
             ]}
           />
           <ButtonPrimary
-            label={`OPEN ${scenario.activeRole} WORKSPACE`}
+            label={t("btn.openRole", { role: t(ROLE_KEY_MAP[scenario.activeRole]) })}
             icon="home-2"
             onPress={() => openRoleWorkspace(scenario.activeRole)}
           />
         </View>
 
-        <View style={styles.section}>
-          <Text variant="labelUppercase">AUTHENTICATED STACK (COGNITO)</Text>
-          {!auth.configured ? (
-            <NoticeBanner
-              variant="info"
-              message="CONNECT A COGNITO STACK IN .ENV TO ENABLE LIVE SIGN-IN"
-            />
-          ) : null}
-          {auth.status === "signed-in" ? (
-            <View style={styles.btnStack}>
-              {realHome ? (
-                <ButtonSecondary
-                  label="OPEN AUTHENTICATED WORKSPACE"
-                  onPress={() => {
-                    scenario.setUseMocks(false);
-                    router.push(realHome);
-                  }}
-                />
-              ) : null}
-              <ButtonSecondary
-                label="SIGN OUT"
-                onPress={() => {
-                  void auth.logout().catch(() => setError("Sign-out could not finish."));
-                }}
-              />
-            </View>
-          ) : (
-            <ButtonSecondary
-              label="SIGN IN WITH COGNITO"
-              disabled={!auth.configured || busy || auth.status === "loading"}
-              loading={busy}
-              onPress={() => void signIn()}
-            />
-          )}
-          {error ? <NoticeBanner variant="error" message={error} /> : null}
-          {auth.status === "signed-in" && unavailable ? (
-            <NoticeBanner variant="error" message="NO ACTIVE WORKSPACE ACCESS" />
-          ) : null}
-        </View>
+        {auth.configured ? cognitoBlock : null}
 
-        <View style={styles.section}>
-          <ButtonSecondary
-            label="DEV PANEL & DESIGN GALLERY"
-            icon="test-tube"
-            onPress={() => router.push("/dev/panel")}
-          />
-        </View>
+        {showDevSection ? (
+          <View style={styles.devCard}>
+            <ButtonText
+              label={t("label.developerOptions")}
+              icon={devOpen ? "alt-arrow-up" : "alt-arrow-down"}
+              onPress={() => setDevOpen((v) => !v)}
+            />
+            {devOpen ? (
+              <View style={styles.devBody}>
+                {!auth.configured ? cognitoBlock : null}
+                <ButtonSecondary
+                  label={t("btn.devPanel")}
+                  icon="test-tube"
+                  onPress={() => router.push("/dev/panel")}
+                />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
     </ScreenRedGuardProvider>
   );
@@ -148,20 +175,36 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   content: {
-    paddingBottom: space.xl,
+    paddingBottom: space.xxl,
+    gap: space.md,
+  },
+  bannerPad: {
+    paddingHorizontal: space.lg,
   },
   heroCard: {
-    padding: space.md,
-    gap: space.sm,
-    borderBottomWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.surfaceAlt,
+    paddingHorizontal: space.lg,
+    paddingTop: space.xs,
+  },
+  gridWrap: {
+    paddingHorizontal: space.lg,
   },
   section: {
-    padding: space.md,
+    paddingHorizontal: space.lg,
     gap: space.sm,
   },
   btnStack: {
     gap: space.sm,
+  },
+  devCard: {
+    marginHorizontal: space.lg,
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.lg,
+    padding: space.sm,
+  },
+  devBody: {
+    gap: space.md,
+    paddingTop: space.xs,
   },
 });

@@ -3,6 +3,7 @@ import type { ColorToken, RoundedToken, SpacingToken, TypographyToken } from "./
 
 export { generatedTokens };
 export type { ColorToken, RoundedToken, SpacingToken, TypographyToken };
+export { getDensityForRole, useDensity, type DensityMode, type DensityTokens } from "./density";
 
 export const color = generatedTokens.colors;
 export const space = generatedTokens.spacing;
@@ -12,6 +13,6 @@ export const componentRecipes = generatedTokens.components;
 
 /**
  * Only translucent element permitted in the design system (modal backdrop scrim).
- * Not a surface/chrome color token.
+ * Cool navy 40% tint matching Theme v2 BottomSheet spec.
  */
-export const overlayScrim = "rgba(0, 0, 0, 0.4)" as const;
+export const overlayScrim = "rgba(11, 42, 74, 0.4)" as const;

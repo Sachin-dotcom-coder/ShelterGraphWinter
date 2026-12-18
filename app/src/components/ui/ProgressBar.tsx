@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 export interface ProgressBarProps {
@@ -9,6 +9,7 @@ export interface ProgressBarProps {
   max: number;
   valueLabel: string;
   hatched?: boolean;
+  tone?: "navy" | "capacity";
   label?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -19,6 +20,7 @@ export function ProgressBar({
   max,
   valueLabel,
   hatched = false,
+  tone = "capacity",
   label,
   testID,
   style,
@@ -37,7 +39,7 @@ export function ProgressBar({
     >
       <View style={styles.headerRow}>
         {label ? (
-          <Text variant="labelUppercaseSm" tone="muted">
+          <Text variant="caption" tone="muted">
             {label}
           </Text>
         ) : (
@@ -57,13 +59,19 @@ export function ProgressBar({
                 patternUnits="userSpaceOnUse"
                 patternTransform="rotate(45)"
               >
-                <Line x1={0} y1={0} x2={0} y2={6} stroke={color.onSurface} strokeWidth={1} />
+                <Line x1={0} y1={0} x2={0} y2={6} stroke={color.onSurfaceVariant} strokeWidth={1} />
               </Pattern>
             </Defs>
             <Rect x={0} y={0} width="100%" height={8} fill="url(#progress-hatch)" />
           </Svg>
         ) : (
-          <View style={[styles.fill, { width: pct }]} />
+          <View
+            style={[
+              styles.fill,
+              tone === "capacity" ? styles.fillCapacity : styles.fillNavy,
+              { width: pct },
+            ]}
+          />
         )}
       </View>
     </View>
@@ -83,12 +91,17 @@ const styles = StyleSheet.create({
     height: 8,
     width: "100%",
     backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.border,
+    borderRadius: radius.full,
     overflow: "hidden",
   },
   fill: {
     height: "100%",
-    backgroundColor: color.onSurface,
+    borderRadius: radius.full,
+  },
+  fillNavy: {
+    backgroundColor: color.navy,
+  },
+  fillCapacity: {
+    backgroundColor: color.success,
   },
 });

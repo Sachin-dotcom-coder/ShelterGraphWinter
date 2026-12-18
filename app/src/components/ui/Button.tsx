@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { color, radius, space } from "@/theme/tokens";
 import { Icon, type IconVariant } from "./Icon";
@@ -94,11 +95,12 @@ export function ButtonPrimary({
   style,
   fullWidth = true,
 }: ButtonProps): ReactElement {
+  const { t } = useTranslation();
   const guard = useContext(RedGuardContext);
   useEffect(() => guard?.registerPrimary(), [guard]);
 
   const { isDisabled, handlePress } = usePressGuard(onPress, pressLockMs, disabled, loading);
-  const displayLabel = loading ? "WORKING…" : label;
+  const displayLabel = loading ? t("btn.working") : label;
 
   return (
     <Pressable
@@ -124,7 +126,7 @@ export function ButtonPrimary({
         />
       ) : null}
       <Text
-        variant="labelUppercase"
+        variant="button"
         style={{
           color: isDisabled ? color.onSurfaceVariant : color.onPrimary,
         }}
@@ -149,8 +151,9 @@ export function ButtonSecondary({
   style,
   fullWidth = true,
 }: ButtonProps): ReactElement {
+  const { t } = useTranslation();
   const { isDisabled, handlePress } = usePressGuard(onPress, pressLockMs, disabled, loading);
-  const displayLabel = loading ? "WORKING…" : label;
+  const displayLabel = loading ? t("btn.working") : label;
 
   return (
     <Pressable
@@ -171,31 +174,25 @@ export function ButtonSecondary({
         style,
       ]}
     >
-      {({ pressed }) => (
-        <View style={styles.innerRow}>
-          {icon && !loading ? (
-            <Icon
-              name={icon}
-              variant={iconVariant}
-              size={20}
-              colorToken={isDisabled ? "onSurfaceVariant" : pressed ? "onPrimary" : "onSurface"}
-            />
-          ) : null}
-          <Text
-            variant="labelUppercase"
-            style={{
-              color: isDisabled
-                ? color.onSurfaceVariant
-                : pressed
-                  ? color.onPrimary
-                  : color.onSurface,
-            }}
-            numberOfLines={2}
-          >
-            {displayLabel}
-          </Text>
-        </View>
-      )}
+      <View style={styles.innerRow}>
+        {icon && !loading ? (
+          <Icon
+            name={icon}
+            variant={iconVariant}
+            size={20}
+            colorToken={isDisabled ? "onSurfaceVariant" : "navy"}
+          />
+        ) : null}
+        <Text
+          variant="button"
+          style={{
+            color: isDisabled ? color.onSurfaceVariant : color.navy,
+          }}
+          numberOfLines={2}
+        >
+          {displayLabel}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -212,8 +209,9 @@ export function ButtonText({
   accessibilityLabel,
   style,
 }: Omit<ButtonProps, "fullWidth">): ReactElement {
+  const { t } = useTranslation();
   const { isDisabled, handlePress } = usePressGuard(onPress, pressLockMs, disabled, loading);
-  const displayLabel = loading ? "WORKING…" : label;
+  const displayLabel = loading ? t("btn.working") : label;
 
   return (
     <Pressable
@@ -236,18 +234,17 @@ export function ButtonText({
               name={icon}
               variant={iconVariant}
               size={16}
-              colorToken={isDisabled ? "onSurfaceVariant" : pressed ? "onPrimary" : "onSurface"}
+              colorToken={isDisabled ? "onSurfaceVariant" : "navy"}
             />
           ) : null}
           <Text
-            variant="labelUppercase"
-            style={{
-              color: isDisabled
-                ? color.onSurfaceVariant
-                : pressed
-                  ? color.onPrimary
-                  : color.onSurface,
-            }}
+            variant="label"
+            style={[
+              {
+                color: isDisabled ? color.onSurfaceVariant : color.navy,
+              },
+              pressed && !isDisabled ? styles.textPressedUnderline : undefined,
+            ]}
           >
             {displayLabel}
           </Text>
@@ -261,6 +258,7 @@ export interface IconButtonProps {
   icon: SolarIconName;
   iconVariant?: IconVariant;
   onPress: () => void;
+  active?: boolean;
   disabled?: boolean;
   testID?: string;
   accessibilityLabel: string;
@@ -272,10 +270,11 @@ export function IconButton({
   icon,
   iconVariant = "linear",
   onPress,
+  active = false,
   disabled = false,
   testID,
   accessibilityLabel,
-  bordered = true,
+  bordered = false,
   style,
 }: IconButtonProps): ReactElement {
   return (
@@ -283,36 +282,40 @@ export function IconButton({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, selected: active }}
       disabled={disabled}
       hitSlop={4}
       onPress={onPress}
       style={({ pressed }) => [
         styles.iconButton,
         bordered ? styles.iconButtonBordered : undefined,
-        disabled ? styles.disabledButton : pressed ? styles.secondaryPressed : undefined,
+        disabled
+          ? styles.disabledButton
+          : active
+            ? styles.iconButtonActive
+            : pressed
+              ? styles.secondaryPressed
+              : undefined,
         style,
       ]}
     >
-      {({ pressed }) => (
-        <Icon
-          name={icon}
-          variant={iconVariant}
-          size={20}
-          colorToken={disabled ? "onSurfaceVariant" : pressed ? "onPrimary" : "onSurface"}
-        />
-      )}
+      <Icon
+        name={icon}
+        variant={active ? "bold" : iconVariant}
+        size={20}
+        colorToken={disabled ? "onSurfaceVariant" : active ? "onNavy" : "navy"}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   baseButton: {
-    minHeight: 48,
+    minHeight: 52,
     minWidth: 48,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.none,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    borderRadius: radius.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -331,44 +334,50 @@ const styles = StyleSheet.create({
     backgroundColor: color.primary,
   },
   primaryPressed: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.primaryPressed,
   },
   secondaryButton: {
-    backgroundColor: color.surfaceAlt,
+    backgroundColor: color.ice,
     borderWidth: 1,
     borderColor: color.border,
   },
   secondaryPressed: {
-    backgroundColor: color.primary,
+    backgroundColor: color.iceStrong,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderStrong,
   },
   disabledButton: {
     backgroundColor: color.surfaceMuted,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
   },
   textButton: {
     minHeight: 48,
     minWidth: 48,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    borderRadius: radius.none,
+    borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
   textButtonPressed: {
-    backgroundColor: color.primary,
+    backgroundColor: color.ice,
+  },
+  textPressedUnderline: {
+    textDecorationLine: "underline",
   },
   iconButton: {
-    width: 40,
-    height: 40,
-    minWidth: 40,
-    minHeight: 40,
-    backgroundColor: color.surface,
-    borderRadius: radius.none,
+    width: 44,
+    height: 44,
+    minWidth: 44,
+    minHeight: 44,
+    backgroundColor: color.ice,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
+  },
+  iconButtonActive: {
+    backgroundColor: color.navy,
   },
   iconButtonBordered: {
     borderWidth: 1,

@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import type { MapRegion } from "@/config/environment";
@@ -90,11 +91,12 @@ export function RadiusOverlay(_props: RadiusOverlayProps): null {
 }
 
 export function CoarseGridOverlayCaption(): ReactElement {
+  const { t } = useTranslation();
   return (
     <View style={styles.captionStrip}>
-      <Text variant="monoData">COARSE GRID · SYNTHETIC DATA</Text>
+      <Text variant="monoData">{t("hint.coarseGrid")}</Text>
       <Text variant="caption" tone="muted">
-        10% / 25% / 50% / 75% STEPS
+        10% / 25% / 50% / 75%
       </Text>
     </View>
   );

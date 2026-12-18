@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { apiClient } from "./client";
 import type { CreatePlanInput, PlanningProposal } from "./client";
 import { newOperationKey } from "./idempotency";
@@ -11,7 +12,7 @@ export function preparePlanning(body: CreatePlanInput) {
 
 export function prepareApproval(plan: PlanningProposal, candidateId: string) {
   if (plan.status !== "PROPOSED" || !plan.assignments.some((item) => item.id === candidateId)) {
-    throw new Error("Select a candidate from a fresh proposal.");
+    throw new Error(i18n.t("msg.selectFreshProposal"));
   }
   const body = {
     assignmentIds: [candidateId],

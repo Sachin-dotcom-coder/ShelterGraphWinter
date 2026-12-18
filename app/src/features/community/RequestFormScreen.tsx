@@ -1,17 +1,17 @@
 import { useState, type ReactElement } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { CreateRequestInput } from "@/api/client";
 import { describeAppError } from "@/api/errorMap";
 import { appTransport } from "@/api/transport";
-import { DataGrid } from "@/components/domain/DataGrid";
 import {
   ButtonPrimary,
   ButtonSecondary,
   ButtonText,
   ScreenRedGuardProvider,
 } from "@/components/ui/Button";
-import { ChipStrip } from "@/components/ui/ChipStrip";
+import { Icon } from "@/components/ui/Icon";
 import { Stepper, ToggleStrip } from "@/components/ui/Inputs";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
@@ -20,18 +20,32 @@ import { queryKeys } from "@/state/queryClient";
 import { useCurrentRequestStore, useRequestDraftStore, type RequirementKey } from "@/state/stores";
 import { useApiMutation } from "@/state/useApiMutation";
 import { useOnlineFocusWiring } from "@/state/useOnlineFocus";
-import { formatLocalTime } from "@/lib/format";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
-import { requestFormSchema } from "./validation";
+import { color, radius, space } from "@/theme/tokens";
+import type { SolarIconName } from "../../../assets/icons/solar";
+import { LocationStepPanel } from "./LocationConfirmScreen";
+
+type WizardStep = 1 | 2 | 3 | 4;
+
+const REQUIREMENT_TILES: {
+  key: RequirementKey;
+  labelKey: string;
+  icon: SolarIconName;
+}[] = [
+  { key: "family", labelKey: "label.family", icon: "users-group-rounded" },
+  { key: "elderly", labelKey: "label.accessible", icon: "accessibility" },
+  { key: "medical", labelKey: "label.medical", icon: "medical-kit" },
+  { key: "women", labelKey: "label.women", icon: "women" },
+];
 
 export function RequestFormScreen(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { isOnline } = useOnlineFocusWiring();
   const draft = useRequestDraftStore();
   const setCurrentRequestId = useCurrentRequestStore((s) => s.setRequestId);
-  const [step, setStep] = useState<"FORM" | "REVIEW">("FORM");
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [step, setStep] = useState<WizardStep>(1);
+  const [sentId, setSentId] = useState<string | null>(null);
 
   const idempotencyKey = draft.ensureIdempotencyKey();
 
@@ -42,42 +56,31 @@ export function RequestFormScreen(): ReactElement {
     onSuccess: async (created) => {
       await setCurrentRequestId(created.id);
       draft.discard();
-      router.replace("/community/my-status");
+      setSentId(created.id);
     },
   });
 
-  const handleContinue = () => {
-    const parsed = requestFormSchema.safeParse({
-      source: draft.source,
-      groupSize: draft.groupSize,
-      requirements: draft.requirements,
-      selfTravel: draft.selfTravel,
-    });
-    if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? "Check your request details.");
-      return;
+  const toggleRequirement = (req: RequirementKey) => {
+    if (draft.requirements.includes(req)) {
+      draft.setRequirements(draft.requirements.filter((item) => item !== req));
+    } else {
+      draft.setRequirements([...draft.requirements, req]);
     }
-    if (!draft.location || !draft.consentAt) {
-      setValidationError("Confirm your location and sharing consent before continuing.");
-      return;
-    }
-    setValidationError(null);
-    setStep("REVIEW");
   };
 
   const handleSubmit = () => {
-    if (!draft.location || !draft.consentAt) {
-      setValidationError("Confirm your location before submitting.");
-      return;
-    }
+    const loc = useRequestDraftStore.getState().location;
+    const consentAt = useRequestDraftStore.getState().consentAt;
+    if (!loc || !consentAt) return;
+
     const preparedLoc = prepareRequestLocation(
       draft.source,
       {
-        coordinates: { lat: draft.location.lat, lng: draft.location.lng },
-        capturedAt: draft.location.capturedAt,
-        accuracyMeters: draft.location.accuracyMeters,
+        coordinates: { lat: loc.lat, lng: loc.lng },
+        capturedAt: loc.capturedAt,
+        accuracyMeters: loc.accuracyMeters,
       },
-      draft.consentAt,
+      consentAt,
     );
 
     const payload: CreateRequestInput =
@@ -100,174 +103,230 @@ export function RequestFormScreen(): ReactElement {
     submitMutation.mutate(payload);
   };
 
+  if (sentId) {
+    return (
+      <ScreenRedGuardProvider>
+        <View style={styles.successRoot}>
+          <View style={styles.successCard}>
+            <View style={styles.successIcon}>
+              <Icon name="check-circle" variant="bold" size={32} tone="navy" />
+            </View>
+            <Text variant="headlineLg" align="center">
+              {t("title.requestSent")}
+            </Text>
+            <Text variant="bodyMd" tone="muted" align="center">
+              {t("msg.requestSent")}
+            </Text>
+          </View>
+          <ButtonPrimary
+            label={t("btn.checkStatus")}
+            icon="checklist-minimalistic"
+            onPress={() => {
+              setSentId(null);
+              router.replace("/community/my-status");
+            }}
+          />
+        </View>
+      </ScreenRedGuardProvider>
+    );
+  }
+
   const errorUi = submitMutation.appError ? describeAppError(submitMutation.appError) : null;
+  const peopleText = t("label.people", { count: draft.groupSize });
+  const whoText = draft.source === "SELF" ? t("label.me") : t("label.someoneElse");
+  const locText = draft.source === "SELF" ? t("label.pinReady") : t("label.approximate");
 
   return (
     <ScreenRedGuardProvider>
       <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        {step === "FORM" ? (
-          <View style={styles.section}>
-            <Text variant="headlineLg">REQUEST SHELTER ASSISTANCE</Text>
-
-            <ChipStrip
-              testID={TEST_IDS.requestSourceStrip}
-              value={draft.source}
-              onChange={(next) => draft.setSource(next)}
-              options={[
-                { value: "SELF", label: "FOR ME", icon: "user" },
-                { value: "COMMUNITY", label: "FOR SOMEONE ELSE", icon: "eye" },
+        <View style={styles.dotsBar} accessibilityLabel={`${step} / 4`}>
+          {[1, 2, 3, 4].map((n) => (
+            <View
+              key={n}
+              style={[
+                styles.dotItem,
+                n === step ? styles.dotActive : n < step ? styles.dotDone : undefined,
               ]}
-            />
+            >
+              <Text variant="monoData" tone={n === step ? "inverse" : n < step ? "navy" : "muted"}>
+                {String(n)}
+              </Text>
+            </View>
+          ))}
+        </View>
 
+        {step === 1 ? (
+          <View style={styles.section}>
+            <Text variant="headlineLg">{t("title.whoNeedsHelp")}</Text>
+            <View style={styles.tileGrid} testID={TEST_IDS.requestSourceStrip}>
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: draft.source === "SELF" }}
+                onPress={() => draft.setSource("SELF")}
+                style={[styles.bigTile, draft.source === "SELF" ? styles.bigTileActive : undefined]}
+              >
+                <Icon
+                  name="user"
+                  variant={draft.source === "SELF" ? "bold" : "linear"}
+                  size={28}
+                  tone={draft.source === "SELF" ? "inverse" : "navy"}
+                />
+                <Text variant="headlineMd" tone={draft.source === "SELF" ? "inverse" : "default"}>
+                  {t("label.me")}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: draft.source === "COMMUNITY" }}
+                onPress={() => draft.setSource("COMMUNITY")}
+                style={[
+                  styles.bigTile,
+                  draft.source === "COMMUNITY" ? styles.bigTileActive : undefined,
+                ]}
+              >
+                <Icon
+                  name="eye"
+                  variant={draft.source === "COMMUNITY" ? "bold" : "linear"}
+                  size={28}
+                  tone={draft.source === "COMMUNITY" ? "inverse" : "navy"}
+                />
+                <Text
+                  variant="headlineMd"
+                  tone={draft.source === "COMMUNITY" ? "inverse" : "default"}
+                >
+                  {t("label.someoneElse")}
+                </Text>
+              </Pressable>
+            </View>
+
+            <ButtonPrimary
+              testID={TEST_IDS.requestContinueBtn}
+              label={t("btn.next")}
+              icon="alt-arrow-right"
+              onPress={() => setStep(2)}
+            />
+          </View>
+        ) : null}
+
+        {step === 2 ? (
+          <View style={styles.section}>
+            <Text variant="headlineLg">{t("title.howManyPeople")}</Text>
             <Stepper
               testID={TEST_IDS.requestGroupStepper}
               minusTestID={TEST_IDS.requestGroupMinus}
               plusTestID={TEST_IDS.requestGroupPlus}
-              label="GROUP SIZE (PEOPLE)"
               value={draft.groupSize}
               min={1}
               max={20}
               onChange={draft.setGroupSize}
             />
+            <ButtonPrimary
+              label={t("btn.next")}
+              icon="alt-arrow-right"
+              onPress={() => setStep(3)}
+            />
+            <ButtonSecondary
+              label={t("btn.back")}
+              icon="alt-arrow-left"
+              onPress={() => setStep(1)}
+            />
+          </View>
+        ) : null}
 
-            <View style={styles.fieldGroup}>
-              <Text variant="labelUppercase">REQUIREMENTS (SELECT ALL THAT APPLY)</Text>
-              <ChipStrip<RequirementKey>
-                mode="multi"
-                scrollable
-                value={draft.requirements}
-                onChange={draft.setRequirements}
-                options={[
-                  { value: "family", label: "FAMILY", icon: "users-group-rounded" },
-                  { value: "elderly", label: "ACCESSIBILITY", icon: "accessibility" },
-                  { value: "medical", label: "MEDICAL", icon: "medical-kit" },
-                  { value: "women", label: "WOMEN", icon: "women" },
-                  { value: "general", label: "GENERAL", icon: "home-2" },
-                ]}
-              />
+        {step === 3 ? (
+          <View style={styles.section}>
+            <Text variant="headlineLg">{t("title.anySpecialNeeds")}</Text>
+            <Text variant="caption" tone="muted">
+              {t("hint.optionalNeeds")}
+            </Text>
+
+            <View style={styles.tileGrid}>
+              {REQUIREMENT_TILES.map((tile) => {
+                const selected = draft.requirements.includes(tile.key);
+                return (
+                  <Pressable
+                    key={tile.key}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => toggleRequirement(tile.key)}
+                    style={[styles.needTile, selected ? styles.bigTileActive : undefined]}
+                  >
+                    <Icon
+                      name={tile.icon}
+                      variant={selected ? "bold" : "linear"}
+                      size={24}
+                      tone={selected ? "inverse" : "navy"}
+                    />
+                    <Text variant="label" tone={selected ? "inverse" : "default"}>
+                      {t(tile.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             {draft.source === "SELF" ? (
               <ToggleStrip
                 testID={TEST_IDS.requestSelfTravelToggle}
-                label="I CAN TRAVEL MYSELF"
+                label={t("label.selfTravel")}
                 value={draft.selfTravel}
                 onChange={draft.setSelfTravel}
               />
             ) : null}
 
-            <NoticeBanner
-              variant="info"
-              message="URGENCY IS SET BY A COORDINATOR AFTER VERIFICATION"
-            />
-
-            {!draft.location ? (
-              <NoticeBanner
-                variant="info"
-                message="LOCATION NOT CONFIRMED YET"
-                actionLabel="SET LOCATION"
-                onAction={() => router.push("/community/location")}
-              />
-            ) : (
-              <NoticeBanner
-                variant="info"
-                message={`LOCATION READY · ${draft.location.source}${
-                  draft.location.accuracyMeters
-                    ? ` · ±${Math.round(draft.location.accuracyMeters)} M`
-                    : ""
-                }`}
-                actionLabel="EDIT"
-                onAction={() => router.push("/community/location")}
-              />
-            )}
-
-            {validationError ? <NoticeBanner variant="error" message={validationError} /> : null}
-
             <ButtonPrimary
-              testID={TEST_IDS.requestContinueBtn}
-              label="REVIEW REQUEST"
+              label={t("btn.next")}
               icon="alt-arrow-right"
-              onPress={handleContinue}
+              onPress={() => setStep(4)}
             />
-            <ButtonText
-              testID={TEST_IDS.requestDiscardBtn}
-              label="DISCARD DRAFT"
-              onPress={() => {
-                draft.discard();
-                router.replace("/community");
-              }}
-            />
-          </View>
-        ) : (
-          <View style={styles.section}>
-            <Text variant="headlineLg">REVIEW REQUEST</Text>
-
-            <DataGrid
-              items={[
-                {
-                  label: "SOURCE",
-                  value: draft.source === "SELF" ? "FOR ME (SELF)" : "COMMUNITY REPORT",
-                },
-                { label: "GROUP SIZE", value: String(draft.groupSize), mono: true },
-                {
-                  label: "REQUIREMENTS",
-                  value:
-                    draft.requirements.length > 0
-                      ? draft.requirements.map((r) => r.toUpperCase()).join(" · ")
-                      : "GENERAL",
-                },
-                {
-                  label: "TRAVEL MODE",
-                  value: draft.selfTravel ? "SELF TRAVEL" : "ASSISTED PICKUP",
-                },
-                {
-                  label: "LOCATION",
-                  value: draft.location
-                    ? `${draft.location.source}${
-                        draft.location.accuracyMeters
-                          ? ` · ±${Math.round(draft.location.accuracyMeters)} M`
-                          : ""
-                      } · ${draft.source === "SELF" ? "SHARED WITH COORDINATORS" : "COARSE ONLY"}`
-                    : "UNSET",
-                },
-                {
-                  label: "CONSENT TIME",
-                  value: formatLocalTime(draft.consentAt),
-                  mono: true,
-                },
-              ]}
-            />
-
-            <NoticeBanner
-              variant="info"
-              message="SUBMITTING SENDS A REQUEST FOR VERIFICATION · NOTHING IS RESERVED YET"
-            />
-
-            {submitMutation.isError && errorUi ? (
-              <NoticeBanner
-                variant={errorUi.bannerVariant}
-                message={`NOT SENT · NOTHING IS RESERVED · ${errorUi.message}`}
-                refId={submitMutation.appError?.requestId}
-                actionLabel="RETRY"
-                onAction={handleSubmit}
+            <View style={styles.rowBtns}>
+              <ButtonText label={t("btn.back")} onPress={() => setStep(2)} />
+              <ButtonText
+                label={t("btn.skip")}
+                onPress={() => {
+                  draft.setRequirements([]);
+                  setStep(4);
+                }}
               />
+            </View>
+          </View>
+        ) : null}
+
+        {step === 4 ? (
+          <View style={styles.section}>
+            <Text variant="headlineLg">{t("title.shareLocation")}</Text>
+
+            <View style={styles.summaryCard}>
+              <Text variant="bodyMd">
+                {whoText} · {peopleText} · {locText}
+              </Text>
+            </View>
+
+            {errorUi ? (
+              <NoticeBanner
+                variant="error"
+                message={errorUi.message}
+                refId={submitMutation.appError?.requestId}
+              />
+            ) : !isOnline ? (
+              <NoticeBanner variant="offline" message={t("msg.offlineDisabled")} />
             ) : null}
 
-            <ButtonPrimary
-              testID={TEST_IDS.reviewSubmitBtn}
-              label={isOnline ? "SUBMIT REQUEST" : "OFFLINE · CANNOT SUBMIT"}
-              icon={isOnline ? "hand-heart" : "wi-fi-router-minimalistic"}
-              disabled={!isOnline}
-              loading={submitMutation.isPending}
-              onPress={handleSubmit}
+            <LocationStepPanel
+              primaryLabel={t("btn.sendRequest")}
+              primaryTestID={TEST_IDS.reviewSubmitBtn}
+              primaryLoading={submitMutation.isPending}
+              onPrimaryConfirmed={handleSubmit}
             />
-            <ButtonSecondary
-              label="BACK TO EDIT"
-              disabled={submitMutation.isPending}
-              onPress={() => setStep("FORM")}
+
+            <ButtonText
+              testID={TEST_IDS.requestDiscardBtn}
+              label={t("btn.back")}
+              onPress={() => setStep(3)}
             />
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </ScreenRedGuardProvider>
   );
@@ -279,13 +338,106 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   content: {
-    padding: space.md,
-    paddingBottom: space.xl,
+    padding: space.lg,
+    gap: space.md,
+    paddingBottom: space.xxl,
+  },
+  dotsBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.md,
+    paddingVertical: space.xs,
+  },
+  dotItem: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.surfaceAlt,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dotActive: {
+    backgroundColor: color.navy,
+    borderColor: color.navy,
+  },
+  dotDone: {
+    backgroundColor: color.iceStrong,
+    borderColor: color.navy,
   },
   section: {
     gap: space.md,
   },
-  fieldGroup: {
+  tileGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: space.md,
+  },
+  bigTile: {
+    flexBasis: "46%",
+    flexGrow: 1,
+    minHeight: 112,
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+  },
+  needTile: {
+    flexBasis: "46%",
+    flexGrow: 1,
+    minHeight: 88,
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.lg,
+    padding: space.md,
+    alignItems: "center",
+    justifyContent: "center",
     gap: space.xs,
+  },
+  bigTileActive: {
+    backgroundColor: color.navy,
+    borderColor: color.navy,
+  },
+  rowBtns: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  summaryCard: {
+    backgroundColor: color.ice,
+    borderRadius: radius.md,
+    padding: space.md,
+    borderWidth: 1,
+    borderColor: color.borderSubtle,
+  },
+  successRoot: {
+    flex: 1,
+    backgroundColor: color.surface,
+    padding: space.lg,
+    justifyContent: "center",
+    gap: space.xl,
+  },
+  successCard: {
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.xl,
+    padding: space.xl,
+    alignItems: "center",
+    gap: space.md,
+  },
+  successIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.full,
+    backgroundColor: color.ice,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

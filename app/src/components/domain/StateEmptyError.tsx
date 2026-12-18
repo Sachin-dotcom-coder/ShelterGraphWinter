@@ -1,50 +1,36 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { ButtonSecondary } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
-import { color, space } from "@/theme/tokens";
-
-function ConstructivistGraphic(): ReactElement {
-  return (
-    <Svg width={96} height={72} viewBox="0 0 96 72" accessible={false}>
-      <Rect
-        x={1}
-        y={1}
-        width={94}
-        height={70}
-        fill={color.surfaceAlt}
-        stroke={color.border}
-        strokeWidth={1}
-      />
-      <Rect x={12} y={14} width={40} height={44} fill={color.onSurface} />
-      <Line x1={52} y1={14} x2={84} y2={58} stroke={color.border} strokeWidth={1.5} />
-      <Line x1={12} y1={36} x2={84} y2={36} stroke={color.border} strokeWidth={1} />
-      <Circle cx={74} cy={22} r={7} fill={color.primary} />
-    </Svg>
-  );
-}
+import { color, radius, space } from "@/theme/tokens";
+import type { SolarIconName } from "../../../assets/icons/solar";
 
 export function EmptyState({
   title,
   body,
   actionLabel,
   onAction,
+  icon = "home-2",
   testID,
 }: {
   title: string;
   body: string;
   actionLabel?: string;
   onAction?: () => void;
+  icon?: SolarIconName;
   testID?: string;
 }): ReactElement {
   return (
     <View testID={testID} style={styles.container}>
-      <ConstructivistGraphic />
+      <View style={styles.iconCircle}>
+        <Icon name={icon} variant="bold" size={32} tone="navy" />
+      </View>
       <Text variant="headlineMd" align="center">
         {title}
       </Text>
-      <Text variant="bodyMd" tone="muted" align="left">
+      <Text variant="bodyMd" tone="muted" align="center">
         {body}
       </Text>
       {actionLabel && onAction ? <ButtonSecondary label={actionLabel} onPress={onAction} /> : null}
@@ -53,10 +39,10 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = "UNABLE TO LOAD DATA",
+  title,
   body,
   requestId,
-  retryLabel = "RETRY",
+  retryLabel,
   onRetry,
   testID,
 }: {
@@ -67,21 +53,27 @@ export function ErrorState({
   onRetry?: () => void;
   testID?: string;
 }): ReactElement {
+  const { t } = useTranslation();
+  const displayTitle = title ?? t("title.unableToLoad");
+  const displayRetry = retryLabel ?? t("btn.retry");
+
   return (
     <View testID={testID} accessibilityRole="alert" style={styles.container}>
-      <ConstructivistGraphic />
+      <View style={styles.errorCircle}>
+        <Icon name="danger-circle" variant="bold" size={32} tone="danger" />
+      </View>
       <Text variant="headlineMd" align="center">
-        {title}
+        {displayTitle}
       </Text>
-      <Text variant="bodyMd" tone="muted" align="left">
+      <Text variant="bodyMd" tone="muted" align="center">
         {body}
       </Text>
       {requestId ? (
         <Text variant="caption" tone="muted">
-          REF: {requestId}
+          {`REF: ${requestId}`}
         </Text>
       ) : null}
-      {onRetry ? <ButtonSecondary label={retryLabel} icon="refresh" onPress={onRetry} /> : null}
+      {onRetry ? <ButtonSecondary label={displayRetry} icon="refresh" onPress={onRetry} /> : null}
     </View>
   );
 }
@@ -91,8 +83,25 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
-    padding: space.lg,
+    borderRadius: radius.lg,
+    padding: space.xl,
     gap: space.md,
-    alignItems: "flex-start",
+    alignItems: "center",
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.full,
+    backgroundColor: color.ice,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  errorCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.full,
+    backgroundColor: color.dangerSoft,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

@@ -1,13 +1,15 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, radius, space } from "@/theme/tokens";
+import { color, radius, space, type ColorToken } from "@/theme/tokens";
 import { Icon } from "./Icon";
-import { Text } from "./Text";
+import { Text, type TextTone } from "./Text";
 import {
   STATUS_META,
   URGENCY_META,
   normalizeStatusKey,
   numericUrgencyToLevel,
+  type PillSemanticTone,
   type UrgencyLevel,
 } from "./statusMeta";
 import type { SolarIconName } from "../../../assets/icons/solar";
@@ -16,6 +18,7 @@ export interface BadgeProps {
   label: string;
   icon?: SolarIconName;
   iconVariant?: "linear" | "bold";
+  pillTone?: PillSemanticTone;
   inverted?: boolean;
   muted?: boolean;
   dashed?: boolean;
@@ -24,10 +27,31 @@ export interface BadgeProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const PILL_BG: Record<PillSemanticTone, string> = {
+  amber: color.amberSoft,
+  ice: color.iceStrong,
+  success: color.successSoft,
+  muted: color.surfaceMuted,
+  danger: color.dangerSoft,
+  navy: color.navy,
+  default: color.ice,
+};
+
+const PILL_FG: Record<PillSemanticTone, { text: TextTone; icon: ColorToken }> = {
+  amber: { text: "default", icon: "onSurface" },
+  ice: { text: "navy", icon: "navy" },
+  success: { text: "default", icon: "success" },
+  muted: { text: "muted", icon: "onSurfaceVariant" },
+  danger: { text: "default", icon: "danger" },
+  navy: { text: "inverse", icon: "onNavy" },
+  default: { text: "default", icon: "onSurface" },
+};
+
 export function Badge({
   label,
   icon,
   iconVariant = "linear",
+  pillTone = "default",
   inverted = false,
   muted = false,
   dashed = false,
@@ -35,27 +59,27 @@ export function Badge({
   testID,
   style,
 }: BadgeProps): ReactElement {
+  const effectiveTone: PillSemanticTone = inverted
+    ? "navy"
+    : muted && pillTone === "default"
+      ? "muted"
+      : pillTone;
+  const fg = PILL_FG[effectiveTone];
+
   return (
     <View
       testID={testID}
       accessibilityLabel={accessibilityLabel ?? label}
       style={[
         styles.badge,
-        inverted ? styles.inverted : muted ? styles.muted : styles.default,
+        { backgroundColor: PILL_BG[effectiveTone] },
         dashed ? styles.dashed : undefined,
         style,
       ]}
     >
-      {icon ? (
-        <Icon
-          name={icon}
-          variant={iconVariant}
-          size={16}
-          colorToken={inverted ? "surface" : "onSurface"}
-        />
-      ) : null}
-      <Text variant="monoData" tone={inverted ? "inverse" : "default"} numberOfLines={1}>
-        {label.toUpperCase()}
+      {icon ? <Icon name={icon} variant={iconVariant} size={16} colorToken={fg.icon} /> : null}
+      <Text variant="label" tone={fg.text} numberOfLines={1}>
+        {label}
       </Text>
     </View>
   );
@@ -68,16 +92,19 @@ export function UrgencyBadge({
   urgency: UrgencyLevel | number;
   testID?: string;
 }): ReactElement {
+  const { t } = useTranslation();
   const level = typeof urgency === "number" ? numericUrgencyToLevel(urgency) : urgency;
   const meta = URGENCY_META[level];
+  const translatedLabel = t(meta.labelKey, { defaultValue: meta.label });
   return (
     <Badge
       testID={testID}
-      label={meta.label}
+      label={translatedLabel}
       icon={meta.icon}
       iconVariant={meta.variant}
+      pillTone={meta.pillTone}
       inverted={meta.inverted}
-      accessibilityLabel={meta.a11yText}
+      accessibilityLabel={translatedLabel}
     />
   );
 }
@@ -93,19 +120,22 @@ export function StatusBadge({
   dashed?: boolean;
   testID?: string;
 }): ReactElement {
+  const { t } = useTranslation();
   const key = normalizeStatusKey(status);
   const meta = STATUS_META[key];
   const inverted = activeOverride ?? Boolean(meta.inverted);
+  const translatedLabel = t(meta.labelKey, { defaultValue: meta.label });
   return (
     <Badge
       testID={testID}
-      label={meta.label}
+      label={translatedLabel}
       icon={meta.icon}
       iconVariant={inverted ? "bold" : "linear"}
+      pillTone={inverted ? "navy" : meta.pillTone}
       inverted={inverted}
       muted={!inverted && Boolean(meta.muted)}
       dashed={dashed}
-      accessibilityLabel={meta.a11yText}
+      accessibilityLabel={translatedLabel}
     />
   );
 }
@@ -116,22 +146,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: space.xs,
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.md,
     paddingVertical: space.xs,
+    borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: radius.none,
-  },
-  default: {
-    backgroundColor: color.surfaceAlt,
-  },
-  inverted: {
-    backgroundColor: color.onSurface,
-  },
-  muted: {
-    backgroundColor: color.surfaceMuted,
+    borderColor: color.borderSubtle,
+    minHeight: 28,
   },
   dashed: {
     borderStyle: "dashed",
+    borderColor: color.border,
   },
 });

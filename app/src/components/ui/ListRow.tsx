@@ -1,57 +1,51 @@
 import type { ReactElement, ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
 import type { SolarIconName } from "../../../assets/icons/solar";
 
 export interface ListRowProps {
-  title: string;
-  meta?: string;
   leadingIcon?: SolarIconName;
-  leadingSlot?: ReactNode;
+  title: string;
+  subtitle?: string;
+  meta?: string;
   trailingSlot?: ReactNode;
   selected?: boolean;
-  hatched?: boolean;
-  dashedBorder?: boolean;
+  dashed?: boolean;
   onPress?: () => void;
-  disabled?: boolean;
-  accessibilityLabel?: string;
   testID?: string;
-  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
 }
 
 export function ListRow({
-  title,
-  meta,
   leadingIcon,
-  leadingSlot,
+  title,
+  subtitle,
+  meta,
   trailingSlot,
   selected = false,
-  dashedBorder = false,
+  dashed = false,
   onPress,
-  disabled = false,
-  accessibilityLabel,
   testID,
-  style,
+  accessibilityLabel,
 }: ListRowProps): ReactElement {
-  const inner = (pressed: boolean) => (
+  const rowContent = (
     <View
+      testID={onPress ? undefined : testID}
       style={[
         styles.row,
-        selected ? styles.rowSelected : pressed ? styles.rowPressed : styles.rowDefault,
-        dashedBorder ? styles.dashed : undefined,
-        style,
+        selected ? styles.rowSelected : styles.rowDefault,
+        dashed ? styles.dashed : undefined,
       ]}
     >
-      {leadingSlot}
       {leadingIcon ? (
         <View style={[styles.iconTile, selected ? styles.iconTileSelected : undefined]}>
           <Icon
             name={leadingIcon}
             variant={selected ? "bold" : "linear"}
             size={20}
-            colorToken={selected ? "surface" : "onSurface"}
+            colorToken={selected ? "onNavy" : "navy"}
           />
         </View>
       ) : null}
@@ -59,8 +53,13 @@ export function ListRow({
         <Text variant="cardTitle" tone={selected ? "inverse" : "default"} numberOfLines={2}>
           {title}
         </Text>
+        {subtitle ? (
+          <Text variant="bodyMd" tone={selected ? "inverse" : "muted"} numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
         {meta ? (
-          <Text variant="caption" tone={selected ? "inverse" : "muted"} numberOfLines={2}>
+          <Text variant="monoData" tone={selected ? "inverse" : "muted"} numberOfLines={1}>
             {meta}
           </Text>
         ) : null}
@@ -69,24 +68,21 @@ export function ListRow({
     </View>
   );
 
-  if (!onPress) {
-    return (
-      <View testID={testID} accessibilityLabel={accessibilityLabel ?? title}>
-        {inner(false)}
-      </View>
-    );
-  }
+  if (!onPress) return rowContent;
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${title}${meta ? `, ${meta}` : ""}`}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
+      accessibilityState={{ selected }}
       onPress={onPress}
+      style={({ pressed }) => [
+        styles.pressWrap,
+        pressed && !selected ? styles.rowPressed : undefined,
+      ]}
     >
-      {({ pressed }) => inner(pressed)}
+      {rowContent}
     </Pressable>
   );
 }
@@ -129,14 +125,10 @@ export function StatCell({
       testID={testID}
       style={[styles.statCell, inverted ? styles.statCellInverted : undefined, style]}
     >
-      <Text variant="labelUppercaseSm" tone={inverted ? "inverse" : "muted"} numberOfLines={1}>
+      <Text variant="caption" tone={inverted ? "inverse" : "muted"} numberOfLines={1}>
         {label}
       </Text>
-      <Text
-        variant={mono ? "monoData" : "cardTitle"}
-        tone={inverted ? "inverse" : "default"}
-        numberOfLines={2}
-      >
+      <Text variant={mono ? "monoData" : "cardTitle"} tone={inverted ? "inverse" : "default"}>
         {value}
       </Text>
     </View>
@@ -154,47 +146,53 @@ export function GroupHeader({
 }): ReactElement {
   return (
     <View testID={testID} style={styles.groupHeader}>
-      <Text variant="monoData">{label.toUpperCase()}</Text>
+      <Text variant="label" tone="navy">
+        {label}
+      </Text>
       {right}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  pressWrap: {
+    borderRadius: radius.lg,
+  },
   row: {
     minHeight: 56,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingVertical: space.md,
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    borderBottomWidth: 1,
+    borderWidth: 1,
     borderColor: color.border,
+    borderRadius: radius.lg,
+    marginBottom: space.xs,
   },
   rowDefault: {
-    backgroundColor: color.surface,
+    backgroundColor: color.surfaceAlt,
   },
   rowPressed: {
-    backgroundColor: color.surfaceMuted,
+    opacity: 0.9,
   },
   rowSelected: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.navy,
+    borderColor: color.navy,
   },
   dashed: {
     borderStyle: "dashed",
   },
   iconTile: {
-    width: 48,
-    height: 48,
-    backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.border,
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: color.ice,
     alignItems: "center",
     justifyContent: "center",
   },
   iconTileSelected: {
-    backgroundColor: color.onSurface,
-    borderColor: color.surface,
+    backgroundColor: color.navySoft,
   },
   body: {
     flex: 1,
@@ -208,7 +206,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
-    padding: space.md,
+    borderRadius: radius.lg,
+    padding: space.cardPadding,
     gap: space.sm,
   },
   statCell: {
@@ -217,14 +216,12 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   statCellInverted: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.navy,
   },
   groupHeader: {
-    minHeight: 30,
-    backgroundColor: color.surfaceMuted,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: color.border,
+    minHeight: 34,
+    backgroundColor: color.ice,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     flexDirection: "row",

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { RefreshControl, StyleSheet, View, useWindowDimensions } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
@@ -18,8 +19,8 @@ import { ListRow } from "@/components/ui/ListRow";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { URGENCY_META, type UrgencyLevel } from "@/components/ui/statusMeta";
 import { Text } from "@/components/ui/Text";
-import { PickupPinMarker, RequestCoarseMarker } from "@/features/map/MapMarkers";
 import { WinterMap } from "@/features/map/WinterMap";
+import type { MapMarkerItem } from "@/features/map/WinterMap.types";
 import { formatRelative } from "@/lib/format";
 import { usePrivatePickup } from "@/query/privatePickup";
 import { queryKeys } from "@/state/queryClient";
@@ -34,6 +35,7 @@ type QueueTab = "PENDING" | "VERIFIED" | "NEEDS_REVIEW";
 type SortOrder = "OLDEST" | "LARGEST";
 
 export function QueueScreen(): ReactElement {
+  const { t } = useTranslation();
   const { workspaceId } = useEffectiveSession();
   const { isOnline } = useOnlineFocusWiring();
   const { width } = useWindowDimensions();
@@ -131,88 +133,92 @@ export function QueueScreen(): ReactElement {
     <View style={styles.sheetBody}>
       <DataGrid
         items={[
-          { label: "SOURCE", value: selectedEntry.request.source },
-          { label: "GROUP SIZE", value: String(selectedEntry.request.groupSize), mono: true },
           {
-            label: "REQUIREMENTS",
+            label: t("label.source"),
+            value:
+              selectedEntry.request.source === "SELF"
+                ? t("label.selfRequest")
+                : t("label.communityReport"),
+          },
+          {
+            label: t("label.groupSize"),
+            value: String(selectedEntry.request.groupSize),
+            mono: true,
+          },
+          {
+            label: t("label.requirements"),
             value:
               selectedEntry.request.requirements.length > 0
                 ? selectedEntry.request.requirements.map((r) => r.toUpperCase()).join(" · ")
-                : "GENERAL",
+                : t("label.general"),
           },
-          { label: "VERSION", value: `V${selectedEntry.request.version}`, mono: true },
+          { label: t("label.version"), value: `V${selectedEntry.request.version}`, mono: true },
         ]}
       />
 
       {selectedEntry.possibleDuplicateIds.length > 0 ? (
         <NoticeBanner
           variant="info"
-          message={`POSSIBLE DUPLICATE OF ${selectedEntry.possibleDuplicateIds.join(", ").toUpperCase()}`}
+          message={t("msg.duplicateHint", {
+            ids: selectedEntry.possibleDuplicateIds.join(", ").toUpperCase(),
+          })}
         />
       ) : null}
 
       <View style={styles.miniMapBox}>
         <WinterMap
-          region={{
-            latitude: exactPickup?.lat ?? selectedEntry.coarseCoordinates.lat,
-            longitude: exactPickup?.lng ?? selectedEntry.coarseCoordinates.lng,
-            latitudeDelta: 0.02,
-            longitudeDelta: 0.02,
-          }}
+          testID="map-container"
+          center={exactPickup ?? selectedEntry.coarseCoordinates}
+          zoom={14}
+          markers={[
+            {
+              id: selectedEntry.request.id,
+              kind: exactPickup ? "pickup" : "request",
+              lat: (exactPickup ?? selectedEntry.coarseCoordinates).lat,
+              lng: (exactPickup ?? selectedEntry.coarseCoordinates).lng,
+              label: selectedEntry.request.id.toUpperCase(),
+            } satisfies MapMarkerItem,
+          ]}
+          selectedId={selectedEntry.request.id}
           showControls={false}
-          attribution={
-            exactPickup ? "CONSENTED PICKUP · COORDINATOR ACCESS" : "COARSE GRID CELL CENTER"
-          }
-        >
-          {exactPickup ? (
-            <PickupPinMarker coordinate={exactPickup} />
-          ) : (
-            <RequestCoarseMarker
-              id={selectedEntry.request.id}
-              coordinate={selectedEntry.coarseCoordinates}
-              selected
-            />
-          )}
-        </WinterMap>
+          attribution={exactPickup ? t("label.exactPickup") : t("label.coarseCellCenter")}
+        />
       </View>
 
       {selectedEntry.request.source === "SELF" && !exactPickup ? (
         <ButtonSecondary
           testID={TEST_IDS.verifyShowExactBtn}
-          label="SHOW EXACT PICKUP (COORDINATORS ONLY)"
+          label={t("btn.revealExact")}
           icon="map-point"
           onPress={() => void handleRevealExact()}
         />
       ) : null}
       {revealPickup && pickupQuery.isError ? (
-        <NoticeBanner
-          variant="info"
-          message="EXACT PICKUP UNAVAILABLE · CONSENT MAY HAVE EXPIRED OR ACCESS CHANGED"
-        />
+        <NoticeBanner variant="info" message={t("msg.exactPickupUnavailable")} />
       ) : null}
 
       {selectedEntry.request.status === "PENDING_VERIFICATION" ? (
         <>
-          <Text variant="labelUppercase">ASSIGN URGENCY</Text>
+          <Text variant="label">{t("label.assignUrgency")}</Text>
           <ChipStrip<UrgencyLevel>
             testID={TEST_IDS.verifyUrgencyStrip}
             value={urgency}
             onChange={setUrgency}
             options={[
-              { value: "LOW", label: "LOW", icon: URGENCY_META.LOW.icon },
-              { value: "MEDIUM", label: "MEDIUM", icon: URGENCY_META.MEDIUM.icon },
-              { value: "HIGH", label: "HIGH", icon: URGENCY_META.HIGH.icon },
-              { value: "CRITICAL", label: "CRITICAL", icon: URGENCY_META.CRITICAL.icon },
+              { value: "LOW", label: t("label.low"), icon: URGENCY_META.LOW.icon },
+              { value: "MEDIUM", label: t("label.medium"), icon: URGENCY_META.MEDIUM.icon },
+              { value: "HIGH", label: t("label.high"), icon: URGENCY_META.HIGH.icon },
+              { value: "CRITICAL", label: t("label.critical"), icon: URGENCY_META.CRITICAL.icon },
             ]}
           />
 
-          <Text variant="labelUppercase">APPROVED TRANSPORT MODE</Text>
+          <Text variant="label">{t("label.transportMode")}</Text>
           <ChipStrip
             value={approvedMode}
             onChange={setApprovedMode}
             options={[
-              { value: "ASSISTED", label: "ASSISTED PICKUP", icon: "bus" },
-              { value: "SELF_TRAVEL", label: "SELF TRAVEL", icon: "user" },
+              { value: "ASSISTED", label: t("label.assistedPickup"), icon: "bus" },
+              { value: "SELF_TRAVEL", label: t("label.selfTravel"), icon: "user" },
             ]}
           />
 
@@ -226,7 +232,7 @@ export function QueueScreen(): ReactElement {
 
           <ButtonPrimary
             testID={TEST_IDS.verifyConfirmBtn}
-            label={isOnline ? "VERIFY REQUEST" : "OFFLINE · CANNOT VERIFY"}
+            label={isOnline ? t("btn.verify") : t("btn.offlineCannotVerify")}
             icon="checklist-minimalistic"
             disabled={!isOnline}
             loading={verifyMutation.isPending}
@@ -236,15 +242,12 @@ export function QueueScreen(): ReactElement {
       ) : (
         <NoticeBanner
           variant="info"
-          message={`ALREADY VERIFIED · URGENCY ${selectedEntry.request.urgency ?? "--"}`}
+          message={t("msg.alreadyVerified", { urgency: selectedEntry.request.urgency ?? "--" })}
         />
       )}
     </View>
   ) : (
-    <EmptyState
-      title="SELECT A REQUEST"
-      body="Tap a row in the queue to inspect coarse location, assign urgency, and verify."
-    />
+    <EmptyState title={t("title.selectRequest")} body={t("msg.selectRequestHelp")} />
   );
 
   const queuePane = (
@@ -255,7 +258,7 @@ export function QueueScreen(): ReactElement {
       {stateQuery.isError && !state ? (
         <View style={styles.pad}>
           <ErrorState
-            body={errObj?.message ?? "Could not fetch coordinator queue."}
+            body={errObj?.message ?? t("msg.queueFetchError")}
             requestId={errObj?.requestId}
             onRetry={() => void stateQuery.refetch()}
           />
@@ -275,9 +278,9 @@ export function QueueScreen(): ReactElement {
               <HeroNumeral
                 testID={TEST_IDS.coordQueueHero}
                 value={pendingList.length}
-                kicker="AWAITING VERIFICATION"
-                caption={`SNAPSHOT V${state?.snapshotVersion ?? 0}`}
-                accessibilityLabel={`${pendingList.length} requests awaiting verification`}
+                kicker={t("title.awaitingVerification")}
+                caption={t("label.snapshotVersion", { version: state?.snapshotVersion ?? 0 })}
+                accessibilityLabel={`${pendingList.length} ${t("title.awaitingVerification")}`}
               />
 
               <ChipStrip<QueueTab>
@@ -285,11 +288,14 @@ export function QueueScreen(): ReactElement {
                 value={tab}
                 onChange={setTab}
                 options={[
-                  { value: "PENDING", label: `PENDING (${pendingList.length})` },
-                  { value: "VERIFIED", label: `VERIFIED (${verifiedList.length})` },
+                  { value: "PENDING", label: `${t("label.pending")} (${pendingList.length})` },
+                  {
+                    value: "VERIFIED",
+                    label: `${t("label.statusVerified")} (${verifiedList.length})`,
+                  },
                   {
                     value: "NEEDS_REVIEW",
-                    label: `REVIEW (${needsReviewAssignments.length})`,
+                    label: `${t("label.review")} (${needsReviewAssignments.length})`,
                   },
                 ]}
               />
@@ -299,8 +305,12 @@ export function QueueScreen(): ReactElement {
                   value={sortOrder}
                   onChange={setSortOrder}
                   options={[
-                    { value: "OLDEST", label: "OLDEST FIRST", icon: "clock-circle" },
-                    { value: "LARGEST", label: "LARGEST GROUP", icon: "users-group-rounded" },
+                    { value: "OLDEST", label: t("label.oldestFirst"), icon: "clock-circle" },
+                    {
+                      value: "LARGEST",
+                      label: t("label.largestGroup"),
+                      icon: "users-group-rounded",
+                    },
                   ]}
                 />
                 <FreshnessCaption updatedAt={state?.generatedAt} isStale={stateQuery.isError} />
@@ -309,24 +319,20 @@ export function QueueScreen(): ReactElement {
           }
           renderItem={({ item }) => {
             const req = item.request;
-            const dupText =
-              item.possibleDuplicateIds.length > 0
-                ? ` · POSSIBLE DUPLICATE OF ${item.possibleDuplicateIds[0]!.toUpperCase()}`
-                : "";
+            const urgencyLevel = req.urgency ?? undefined;
             return (
               <ListRow
                 testID={TEST_IDS.coordQueueRow(req.id)}
                 leadingIcon={req.source === "SELF" ? "users-group-rounded" : "eye"}
-                title={`GROUP OF ${req.groupSize} · ${
-                  req.source === "SELF" ? "SELF REQUEST" : "COMMUNITY REPORT"
-                }`}
-                meta={`${item.coarseCoordinates.lat.toFixed(2)}, ${item.coarseCoordinates.lng.toFixed(2)} · ${formatRelative(req.createdAt)}${dupText}`}
+                title={t("label.people", { count: req.groupSize })}
+                meta={formatRelative(req.createdAt)}
                 selected={selectedRequestId === req.id}
                 trailingSlot={
-                  <View style={styles.rowTrailing}>
+                  urgencyLevel ? (
+                    <UrgencyBadge urgency={urgencyLevel} />
+                  ) : (
                     <Badge label={req.id.toUpperCase()} />
-                    {req.urgency ? <UrgencyBadge urgency={req.urgency} /> : null}
-                  </View>
+                  )
                 }
                 onPress={() => handleOpenRow(req.id)}
               />
@@ -335,12 +341,8 @@ export function QueueScreen(): ReactElement {
           ListEmptyComponent={
             <View style={styles.pad}>
               <EmptyState
-                title={tab === "NEEDS_REVIEW" ? "NO REVIEW ITEMS" : "QUEUE EMPTY"}
-                body={
-                  tab === "PENDING"
-                    ? "All incoming outreach requests have been verified."
-                    : "No items in this segment."
-                }
+                title={tab === "NEEDS_REVIEW" ? t("title.noReviewItems") : t("title.queueEmpty")}
+                body={tab === "PENDING" ? t("msg.queueAllVerified") : t("msg.queueEmpty")}
               />
             </View>
           }
@@ -359,7 +361,11 @@ export function QueueScreen(): ReactElement {
       {!isTablet ? (
         <BottomSheet
           visible={Boolean(selectedEntry)}
-          title={selectedEntry ? `VERIFY ${selectedEntry.request.id.toUpperCase()}` : ""}
+          title={
+            selectedEntry
+              ? t("title.verifyRequest", { id: selectedEntry.request.id.toUpperCase() })
+              : ""
+          }
           testID={TEST_IDS.verifySheet}
           onClose={() => {
             setRevealPickup(false);

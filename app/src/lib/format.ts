@@ -1,3 +1,9 @@
+export type FormatLang = "en" | "hi";
+
+export function getIntlLocale(lang: FormatLang = "en"): string {
+  return lang === "hi" ? "hi-IN-u-nu-latn" : "en-US";
+}
+
 export function formatLocalTime(isoOrDate?: string | number | Date | null): string {
   if (isoOrDate === undefined || isoOrDate === null) return "--:--";
   const date = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
@@ -10,12 +16,25 @@ export function formatLocalTime(isoOrDate?: string | number | Date | null): stri
 export function formatRelative(
   isoOrDate?: string | number | Date | null,
   nowMs: number = Date.now(),
+  lang: FormatLang = "en",
 ): string {
-  if (isoOrDate === undefined || isoOrDate === null) return "UNKNOWN";
+  if (isoOrDate === undefined || isoOrDate === null) {
+    return lang === "hi" ? "अज्ञात" : "UNKNOWN";
+  }
   const date = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
   const ts = date.getTime();
-  if (!Number.isFinite(ts)) return "UNKNOWN";
+  if (!Number.isFinite(ts)) {
+    return lang === "hi" ? "अज्ञात" : "UNKNOWN";
+  }
   const diffMin = Math.max(0, Math.floor((nowMs - ts) / 60000));
+  if (lang === "hi") {
+    if (diffMin < 1) return "अभी";
+    if (diffMin < 60) return `${diffMin} मिनट पहले`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} घंटे पहले`;
+    const diffDays = Math.floor(diffHr / 24);
+    return `${diffDays} दिन पहले`;
+  }
   if (diffMin < 1) return "JUST NOW";
   if (diffMin < 60) return `${diffMin} MIN AGO`;
   const diffHr = Math.floor(diffMin / 60);
@@ -24,37 +43,42 @@ export function formatRelative(
   return `${diffDays} D AGO`;
 }
 
-export function formatDistance(km?: number | null): string {
+export function formatDistance(km?: number | null, lang: FormatLang = "en"): string {
   if (km === undefined || km === null || !Number.isFinite(km) || km < 0) {
-    return "DIST UNAVAILABLE";
+    return lang === "hi" ? "दूरी अज्ञात" : "DIST UNAVAILABLE";
   }
   if (km < 1) {
     const meters = Math.round(km * 1000);
-    return `${meters} M`;
+    return lang === "hi" ? `${meters} मी` : `${meters} M`;
   }
-  return `${km.toFixed(1)} KM`;
+  return lang === "hi" ? `${km.toFixed(1)} किमी` : `${km.toFixed(1)} KM`;
 }
 
-export function formatEta(minutes?: number | null): string {
+export function formatEta(minutes?: number | null, lang: FormatLang = "en"): string {
   if (minutes === undefined || minutes === null || !Number.isFinite(minutes) || minutes < 0) {
-    return "ETA UNAVAILABLE";
+    return lang === "hi" ? "समय अज्ञात" : "ETA UNAVAILABLE";
   }
-  return `${Math.round(minutes)} MIN`;
+  return lang === "hi" ? `${Math.round(minutes)} मिनट` : `${Math.round(minutes)} MIN`;
 }
 
-export function formatBeds(available?: number | null, capacity?: number | null): string {
+export function formatBeds(
+  available?: number | null,
+  capacity?: number | null,
+  lang: FormatLang = "en",
+): string {
   if (available === undefined || available === null || !Number.isFinite(available)) {
     return "--/--";
   }
   if (capacity === undefined || capacity === null || !Number.isFinite(capacity)) {
-    return `${Math.max(0, Math.round(available))} OPEN`;
+    const openWord = lang === "hi" ? "खुले" : "OPEN";
+    return `${Math.max(0, Math.round(available))} ${openWord}`;
   }
   return `${Math.max(0, Math.round(available))}/${Math.max(0, Math.round(capacity))}`;
 }
 
-export function formatCount(value?: number | null): string {
+export function formatCount(value?: number | null, lang: FormatLang = "en"): string {
   if (value === undefined || value === null || !Number.isFinite(value)) return "0";
-  return Math.round(value).toLocaleString("en-US");
+  return Math.round(value).toLocaleString(getIntlLocale(lang));
 }
 
 export function formatDurationSeconds(totalSeconds: number): string {

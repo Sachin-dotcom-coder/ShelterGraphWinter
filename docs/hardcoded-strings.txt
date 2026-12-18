@@ -1,0 +1,633 @@
+﻿
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\api\errorMap.ts
+   30:11  error  disallow literal string: payload && "requestId" in payload && typeof payload.requestId === "string"
+        ? payload.requestId
+        : "LOCAL-CLIENT"  i18next/no-literal-string
+   34:30  error  disallow literal string: kind: AppErrorKind = "unknown"                                                                                                   i18next/no-literal-string
+   35:62  error  disallow literal string: kind = "invalid"                                                                                                                 i18next/no-literal-string
+   36:43  error  disallow literal string: kind = "unauthenticated"                                                                                                         i18next/no-literal-string
+   37:43  error  disallow literal string: kind = "forbidden"                                                                                                               i18next/no-literal-string
+   38:43  error  disallow literal string: kind = "conflict"                                                                                                                i18next/no-literal-string
+   39:43  error  disallow literal string: kind = "rateLimited"                                                                                                             i18next/no-literal-string
+   41:14  error  disallow literal string: kind = "unavailable"                                                                                                             i18next/no-literal-string
+   42:41  error  disallow literal string: kind = "network"                                                                                                                 i18next/no-literal-string
+   55:56  error  disallow literal string: error instanceof Error ? error.message : "Unexpected error occurred."                                                            i18next/no-literal-string
+   57:11  error  disallow literal string: kind: "unknown"                                                                                                                  i18next/no-literal-string
+   61:16  error  disallow literal string: requestId: "LOCAL-UNKNOWN"                                                                                                       i18next/no-literal-string
+   78:24  error  disallow literal string: bannerVariant: "error"                                                                                                           i18next/no-literal-string
+   86:24  error  disallow literal string: bannerVariant: "info"                                                                                                            i18next/no-literal-string
+   94:24  error  disallow literal string: bannerVariant: "error"                                                                                                           i18next/no-literal-string
+  102:24  error  disallow literal string: bannerVariant: "stale"                                                                                                           i18next/no-literal-string
+  110:24  error  disallow literal string: bannerVariant: "stale"                                                                                                           i18next/no-literal-string
+  119:24  error  disallow literal string: bannerVariant: "offline"                                                                                                         i18next/no-literal-string
+  127:24  error  disallow literal string: bannerVariant: "error"                                                                                                           i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\api\plans.ts
+  14:21  error  disallow literal string: new Error("Select a candidate from a fresh proposal.")  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\app\_layout.tsx
+  24:60  error  disallow literal string: animation: "none"                                             i18next/no-literal-string
+  74:33  error  disallow literal string: parsed.path?.includes("dev/scenario")                         i18next/no-literal-string
+  80:42  error  disallow literal string: Linking.addEventListener("url", ({ url }) => handleUrl(url))  i18next/no-literal-string
+  91:26  error  disallow literal string: style="dark"                                                  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\app\community\_layout.tsx
+  23:12  error  disallow literal string: key: "index"                                                                                                                                            i18next/no-literal-string
+  23:58  error  disallow literal string: "home-2" as const                                                                                                                                       i18next/no-literal-string
+  24:12  error  disallow literal string: key: "request"                                                                                                                                          i18next/no-literal-string
+  24:59  error  disallow literal string: "hand-heart" as const                                                                                                                                   i18next/no-literal-string
+  25:12  error  disallow literal string: key: "my-status"                                                                                                                                        i18next/no-literal-string
+  25:60  error  disallow literal string: "checklist-minimalistic" as const                                                                                                                       i18next/no-literal-string
+  28:39  error  disallow literal string: pathname.includes("my-status")                                                                                                                          i18next/no-literal-string
+  29:7   error  disallow literal string: pathname.includes("my-status")
+    ? "my-status"
+    : pathname.includes("request") || pathname.includes("location")
+      ? "request"
+      : "index"  i18next/no-literal-string
+  30:25  error  disallow literal string: pathname.includes("request")                                                                                                                            i18next/no-literal-string
+  30:57  error  disallow literal string: pathname.includes("location")                                                                                                                           i18next/no-literal-string
+  31:9   error  disallow literal string: pathname.includes("request") || pathname.includes("location")
+      ? "request"
+      : "index"                                                         i18next/no-literal-string
+  32:9   error  disallow literal string: pathname.includes("request") || pathname.includes("location")
+      ? "request"
+      : "index"                                                         i18next/no-literal-string
+  67:59  error  disallow literal string: animation: "none"                                                                                                                                       i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\app\coordinator\_layout.tsx
+  18:12  error  disallow literal string: key: "index"                                                                                                                                                                                      i18next/no-literal-string
+  18:55  error  disallow literal string: "checklist-minimalistic" as const                                                                                                                                                                 i18next/no-literal-string
+  19:12  error  disallow literal string: key: "map"                                                                                                                                                                                        i18next/no-literal-string
+  19:51  error  disallow literal string: "map" as const                                                                                                                                                                                    i18next/no-literal-string
+  20:12  error  disallow literal string: key: "plan"                                                                                                                                                                                       i18next/no-literal-string
+  20:53  error  disallow literal string: "routing-2" as const                                                                                                                                                                              i18next/no-literal-string
+  21:12  error  disallow literal string: key: "shelters"                                                                                                                                                                                   i18next/no-literal-string
+  21:61  error  disallow literal string: "home-2" as const                                                                                                                                                                                 i18next/no-literal-string
+  24:39  error  disallow literal string: pathname.includes("/map")                                                                                                                                                                         i18next/no-literal-string
+  25:7   error  disallow literal string: pathname.includes("/map")
+    ? "map"
+    : pathname.includes("/plan") || pathname.includes("/lab")
+      ? "plan"
+      : pathname.includes("/shelters")
+        ? "shelters"
+        : "index"  i18next/no-literal-string
+  26:25  error  disallow literal string: pathname.includes("/plan")                                                                                                                                                                        i18next/no-literal-string
+  26:55  error  disallow literal string: pathname.includes("/lab")                                                                                                                                                                         i18next/no-literal-string
+  27:9   error  disallow literal string: pathname.includes("/plan") || pathname.includes("/lab")
+      ? "plan"
+      : pathname.includes("/shelters")
+        ? "shelters"
+        : "index"                                              i18next/no-literal-string
+  28:27  error  disallow literal string: pathname.includes("/shelters")                                                                                                                                                                    i18next/no-literal-string
+  29:11  error  disallow literal string: pathname.includes("/shelters")
+        ? "shelters"
+        : "index"                                                                                                                             i18next/no-literal-string
+  30:11  error  disallow literal string: pathname.includes("/shelters")
+        ? "shelters"
+        : "index"                                                                                                                             i18next/no-literal-string
+  36:36  error  disallow literal string: pathname.includes("/lab")                                                                                                                                                                         i18next/no-literal-string
+  38:37  error  disallow literal string: pathname.includes("/lab")                                                                                                                                                                         i18next/no-literal-string
+  48:59  error  disallow literal string: animation: "none"                                                                                                                                                                                 i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\app\dev\_layout.tsx
+  10:24  error  disallow literal string: title="WINTERLINK DEV"  i18next/no-literal-string
+  11:62  error  disallow literal string: animation: "none"       i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\app\responder\_layout.tsx
+  18:12  error  disallow literal string: key: "index"                                                                   i18next/no-literal-string
+  18:55  error  disallow literal string: "checklist-minimalistic" as const                                              i18next/no-literal-string
+  19:12  error  disallow literal string: key: "map"                                                                     i18next/no-literal-string
+  19:51  error  disallow literal string: "map" as const                                                                 i18next/no-literal-string
+  20:12  error  disallow literal string: key: "me"                                                                      i18next/no-literal-string
+  20:49  error  disallow literal string: "user" as const                                                                i18next/no-literal-string
+  23:39  error  disallow literal string: pathname.includes("/map")                                                      i18next/no-literal-string
+  23:49  error  disallow literal string: pathname.includes("/map") ? "map" : pathname.includes("/me") ? "me" : "index"  i18next/no-literal-string
+  23:75  error  disallow literal string: pathname.includes("/me")                                                       i18next/no-literal-string
+  23:84  error  disallow literal string: pathname.includes("/me") ? "me" : "index"                                      i18next/no-literal-string
+  23:91  error  disallow literal string: pathname.includes("/me") ? "me" : "index"                                      i18next/no-literal-string
+  37:59  error  disallow literal string: animation: "none"                                                              i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\auth\AuthProvider.tsx
+   12:20  error  disallow literal string: refreshKey = "winterlink.refresh"                                         i18next/no-literal-string
+   14:60  error  disallow literal string: environment.cognitoUrl?.replace(/\/+$/, "") ?? "https://example.invalid"  i18next/no-literal-string
+   15:49  error  disallow literal string: environment.cognitoClientId ?? "unconfigured"                             i18next/no-literal-string
+   17:32  error  disallow literal string: url + "/oauth2/authorize"                                                 i18next/no-literal-string
+   18:24  error  disallow literal string: url + "/oauth2/token"                                                     i18next/no-literal-string
+   31:18  error  disallow literal string: configured ? "loading" : "signed-out"                                     i18next/no-literal-string
+   31:30  error  disallow literal string: configured ? "loading" : "signed-out"                                     i18next/no-literal-string
+   58:25  error  disallow literal string: grant_type: "refresh_token"                                               i18next/no-literal-string
+   70:16  error  disallow literal string: ["openid", "winterlink/api"]                                              i18next/no-literal-string
+   70:26  error  disallow literal string: ["openid", "winterlink/api"]                                              i18next/no-literal-string
+   72:30  error  disallow literal string: prompt: "login"                                                           i18next/no-literal-string
+   83:42  error  disallow literal string: token ? "signed-in" : "signed-out"                                        i18next/no-literal-string
+   83:56  error  disallow literal string: token ? "signed-in" : "signed-out"                                        i18next/no-literal-string
+   86:34  error  disallow literal string: setStatus("signed-out")                                                   i18next/no-literal-string
+   95:64  error  disallow literal string: new Error("Sign-in is not configured yet.")                               i18next/no-literal-string
+   98:52  error  disallow literal string: new Error("Cognito sign-in failed.")                                      i18next/no-literal-string
+  102:23  error  disallow literal string: new Error("The sign-in response could not be verified.")                  i18next/no-literal-string
+  105:19  error  disallow literal string: grant_type: "authorization_code"                                          i18next/no-literal-string
+  112:15  error  disallow literal string: setStatus("signed-in")                                                    i18next/no-literal-string
+  117:15  error  disallow literal string: setStatus("signed-out")                                                   i18next/no-literal-string
+  120:51  error  disallow literal string: url + "/logout?"                                                          i18next/no-literal-string
+  135:33  error  disallow literal string: new Error("AuthProvider is missing")                                      i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\auth\MembershipProvider.tsx
+  27:37  error  disallow literal string: new Error("No active session")  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\auth\RoleGate.tsx
+  38:49  error  disallow literal string: realMembership?.workspaceId ?? "default"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\auth\roleRouting.ts
+   7:14  error  disallow literal string: return "/community";    i18next/no-literal-string
+   9:14  error  disallow literal string: return "/coordinator";  i18next/no-literal-string
+  11:14  error  disallow literal string: return "/responder";    i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\domain\FreshnessCaption.tsx
+  21:59  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+  21:66  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\domain\ShelterCard.tsx
+  54:59  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+  54:66  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+  89:31  error  disallow literal string: label="Capacity"                            i18next/no-literal-string
+  92:31  error  disallow literal string: label="Occupied"                            i18next/no-literal-string
+  95:31  error  disallow literal string: label="Reserved"                            i18next/no-literal-string
+  98:31  error  disallow literal string: label="Available"                           i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\Badges.tsx
+  63:7  error  disallow literal string: inverted
+    ? "navy"
+    : muted && pillTone === "default"
+      ? "muted"
+      : pillTone  i18next/no-literal-string
+  65:9  error  disallow literal string: muted && pillTone === "default"
+      ? "muted"
+      : pillTone                              i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\BottomSheet.tsx
+  60:46  error  disallow literal string: BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    })  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\HeroNumeral.tsx
+  33:40  error  disallow literal string: getTypographyStyle("displayXl")  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\Icon.tsx
+  44:76  error  disallow literal string: accessibilityLabel="Missing icon"  i18next/no-literal-string
+  50:24  error  disallow literal string: patternUnits="userSpaceOnUse"      i18next/no-literal-string
+  51:28  error  disallow literal string: patternTransform="rotate(45)"      i18next/no-literal-string
+  63:14  error  disallow literal string: fill="url(#missing-hatch)"         i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\Inputs.tsx
+   56:30  error  disallow literal string: getTypographyStyle("bodyMd")  i18next/no-literal-string
+   98:52  error  disallow literal string: label ?? "value"              i18next/no-literal-string
+  119:43  error  disallow literal string: label ?? "Count"              i18next/no-literal-string
+  129:52  error  disallow literal string: label ?? "value"              i18next/no-literal-string
+  226:24  error  disallow literal string: value ? "on" : "off"          i18next/no-literal-string
+  226:31  error  disallow literal string: value ? "on" : "off"          i18next/no-literal-string
+  229:20  error  disallow literal string: value: "on"                   i18next/no-literal-string
+  230:20  error  disallow literal string: value: "off"                  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\LanguageToggle.tsx
+  15:36  error  disallow literal string: lang === "en" ? "hi" : "en"                                                                                                              i18next/no-literal-string
+  15:43  error  disallow literal string: lang === "en" ? "hi" : "en"                                                                                                              i18next/no-literal-string
+  18:9   error  disallow literal string: lang === "en"
+      ? "Language: English. Double tap to switch to Hindi"
+      : "भाषा: हिन्दी। अंग्रेज़ी चुनने के लिए दो बार टैप करें"  i18next/no-literal-string
+  19:9   error  disallow literal string: lang === "en"
+      ? "Language: English. Double tap to switch to Hindi"
+      : "भाषा: हिन्दी। अंग्रेज़ी चुनने के लिए दो बार टैप करें"  i18next/no-literal-string
+  31:28  error  disallow literal string: accessibilityLabel="English"                                                                                                             i18next/no-literal-string
+  34:47  error  disallow literal string: setLanguage("en")                                                                                                                        i18next/no-literal-string
+  46:49  error  disallow literal string: nextLang === "hi" ? "Switch to Hindi" : "हिन्दी"                                                                                         i18next/no-literal-string
+  46:69  error  disallow literal string: nextLang === "hi" ? "Switch to Hindi" : "हिन्दी"                                                                                         i18next/no-literal-string
+  49:47  error  disallow literal string: setLanguage("hi")                                                                                                                        i18next/no-literal-string
+  53:94  error  disallow literal string: <Text variant="label" tone={lang === "hi" ? "inverse" : "default"} numberOfLines={1}>
+          हिं
+        </Text>                      i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\NoticeBanner.tsx
+  101:51  error  disallow literal string: <Text variant="monoData" tone="muted">
+              REF: {refId}
+            </Text>  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\ProgressBar.tsx
+  59:30  error  disallow literal string: patternUnits="userSpaceOnUse"  i18next/no-literal-string
+  60:34  error  disallow literal string: patternTransform="rotate(45)"  i18next/no-literal-string
+  65:60  error  disallow literal string: fill="url(#progress-hatch)"    i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\components\ui\Text.tsx
+  54:61  error  disallow literal string: variant === "bodyMd" ? "normal" : "none"  i18next/no-literal-string
+  54:72  error  disallow literal string: variant === "bodyMd" ? "normal" : "none"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\community\LocationConfirmScreen.tsx
+   49:70  error  disallow literal string: draftLocation ? "available" : "locating"  i18next/no-literal-string
+   49:84  error  disallow literal string: draftLocation ? "available" : "locating"  i18next/no-literal-string
+   62:30  error  disallow literal string: draftLocation?.source ?? "MANUAL PIN"     i18next/no-literal-string
+   69:19  error  disallow literal string: setGpsState("denied")                     i18next/no-literal-string
+   82:19  error  disallow literal string: setGpsState("available")                  i18next/no-literal-string
+  102:18  error  disallow literal string: setPinSource("MANUAL PIN")                i18next/no-literal-string
+  106:17  error  disallow literal string: setGpsState("manual")                     i18next/no-literal-string
+  129:23  error  disallow literal string: setGpsState("locating")                   i18next/no-literal-string
+  142:21  error  disallow literal string: setGpsState("locating")                   i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\community\ShelterDetailScreen.tsx
+  30:59  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+  30:66  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\community\SheltersHomeScreen.tsx
+   50:59  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+   50:66  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+  372:68  error  disallow literal string: icon: "users-group-rounded"                 i18next/no-literal-string
+  373:76  error  disallow literal string: icon: "accessibility"                       i18next/no-literal-string
+  385:25  error  disallow literal string: icon: "map-point"                           i18next/no-literal-string
+  391:25  error  disallow literal string: icon: "clock-circle"                        i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\coordinator\CoordinatorHeaderStrip.tsx
+   51:86  error  disallow literal string: <Text variant="monoData" tone={needsReviewCount > 0 ? "inverse" : "default"}>
+          NEEDS REVIEW {needsReviewCount}
+        </Text>                                                                                                                                                                                                                                                                                                                              i18next/no-literal-string
+   80:37  error  disallow literal string: onReoptimize ? "RE-OPTIMIZE PENDING" : undefined                                                                                                                                                                                                                                                                                                                                                                                                                     i18next/no-literal-string
+   89:50  error  disallow literal string: <Text variant="caption" tone="muted">
+              PREVIOUS: {asg.previousStatus ?? "RESERVED"} · TEAM: {asg.teamId ?? "SELF TRAVEL"}
+              {keptIds.includes(asg.id) ? " · KEPT FOR MANUAL COORDINATION" : ""}
+            </Text>                                                                                                                                                                                                                         i18next/no-literal-string
+   90:59  error  disallow literal string: <Text variant="caption" tone="muted">
+              PREVIOUS: {asg.previousStatus ?? "RESERVED"} · TEAM: {asg.teamId ?? "SELF TRAVEL"}
+              {keptIds.includes(asg.id) ? " · KEPT FOR MANUAL COORDINATION" : ""}
+            </Text>                                                                                                                                                                                                                         i18next/no-literal-string
+   90:83  error  disallow literal string: asg.teamId ?? "SELF TRAVEL"                                                                                                                                                                                                                                                                                                                                                                                                                                          i18next/no-literal-string
+   91:43  error  disallow literal string: keptIds.includes(asg.id) ? " · KEPT FOR MANUAL COORDINATION" : ""                                                                                                                                                                                                                                                                                                                                                                                                    i18next/no-literal-string
+  108:24  error  disallow literal string: label: "CANCEL ASSIGNMENT & RELEASE BEDS"                                                                                                                                                                                                                                                                                                                                                                                                                            i18next/no-literal-string
+  125:49  error  disallow literal string: <Text variant="bodyMd" align="left">
+              Shelter {active.shelterId.toUpperCase()} was closed while this assignment was{" "}
+              {active.previousStatus ?? "RESERVED"}. People in transit are never silently rerouted.
+              Cancel this unused reservation to free the request for re-planning, or keep the record
+              under review while coordinating directly with responder {active.teamId ?? "team"}.
+            </Text>  i18next/no-literal-string
+  126:55  error  disallow literal string: <Text variant="bodyMd" align="left">
+              Shelter {active.shelterId.toUpperCase()} was closed while this assignment was{" "}
+              {active.previousStatus ?? "RESERVED"}. People in transit are never silently rerouted.
+              Cancel this unused reservation to free the request for re-planning, or keep the record
+              under review while coordinating directly with responder {active.teamId ?? "team"}.
+            </Text>  i18next/no-literal-string
+  127:52  error  disallow literal string: <Text variant="bodyMd" align="left">
+              Shelter {active.shelterId.toUpperCase()} was closed while this assignment was{" "}
+              {active.previousStatus ?? "RESERVED"}. People in transit are never silently rerouted.
+              Cancel this unused reservation to free the request for re-planning, or keep the record
+              under review while coordinating directly with responder {active.teamId ?? "team"}.
+            </Text>  i18next/no-literal-string
+  129:89  error  disallow literal string: active.teamId ?? "team"                                                                                                                                                                                                                                                                                                                                                                                                                                              i18next/no-literal-string
+  132:21  error  disallow literal string: label="KEEP FOR MANUAL COORDINATION"                                                                                                                                                                                                                                                                                                                                                                                                                                 i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\coordinator\CoordinatorSheltersScreen.tsx
+   92:42  error  disallow literal string: reason: "Coordinator manual closure"                                                                                                                                                                                                                             i18next/no-literal-string
+  122:48  error  disallow literal string: label: "NEAR FULL"                                                                                                                                                                                                                                               i18next/no-literal-string
+  146:33  error  disallow literal string: title="NO SHELTERS"                                                                                                                                                                                                                                              i18next/no-literal-string
+  146:52  error  disallow literal string: body="No shelters match the active filter."                                                                                                                                                                                                                      i18next/no-literal-string
+  156:31  error  disallow literal string: isOnline ? "CONFIRM CLOSURE" : "OFFLINE · CANNOT CLOSE"                                                                                                                                                                                                          i18next/no-literal-string
+  156:51  error  disallow literal string: isOnline ? "CONFIRM CLOSURE" : "OFFLINE · CANNOT CLOSE"                                                                                                                                                                                                          i18next/no-literal-string
+  167:25  error  disallow literal string: message="NEW RESERVATIONS STOP · EXISTING COMMITMENTS NEED REVIEW"                                                                                                                                                                                               i18next/no-literal-string
+  169:51  error  disallow literal string: <Text variant="bodyMd" align="left">
+                Closing this shelter prevents any future plan reservations. Existing commitments are
+                never silently rerouted and will appear in NEEDS REVIEW for human coordination.
+              </Text>  i18next/no-literal-string
+  175:24  error  disallow literal string: kicker="AFFECTED ACTIVE COMMITMENTS"                                                                                                                                                                                                                             i18next/no-literal-string
+  181:65  error  disallow literal string: <Text variant="monoData">
+                    {asg.requestId.toUpperCase()} · {asg.status} · TEAM{" "}
+                    {asg.teamId ?? "SELF TRAVEL"}
+                  </Text>                                                                               i18next/no-literal-string
+  182:36  error  disallow literal string: asg.teamId ?? "SELF TRAVEL"                                                                                                                                                                                                                                      i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\coordinator\OperationalMapScreen.tsx
+   63:29  error  disallow literal string: "route" as const      i18next/no-literal-string
+   63:50  error  disallow literal string: "estimate" as const   i18next/no-literal-string
+   84:61  error  disallow literal string: icon: "home-2"        i18next/no-literal-string
+   85:55  error  disallow literal string: icon: "bus"           i18next/no-literal-string
+   86:61  error  disallow literal string: icon: "map-point"     i18next/no-literal-string
+   87:53  error  disallow literal string: icon: "routing-2"     i18next/no-literal-string
+  160:29  error  disallow literal string: leadingIcon="bus"     i18next/no-literal-string
+  182:23  error  disallow literal string: label="FOCUS ON MAP"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\coordinator\PlanScreen.tsx
+   54:60  error  disallow literal string: useState<"cpsat" | "greedy">("cpsat")                                                                                                                                                                                            i18next/no-literal-string
+  194:37  error  disallow literal string: <Text variant="label">RESILIENCE LAB (DIGITAL TWIN)</Text>                                                                                                                                                                       i18next/no-literal-string
+  195:52  error  disallow literal string: <Text variant="caption" tone="muted">
+                SIMULATION · NO REAL DATA AFFECTED
+              </Text>                                                                                                                   i18next/no-literal-string
+  200:21  error  disallow literal string: label="OPEN LAB"                                                                                                                                                                                                                 i18next/no-literal-string
+  211:24  error  disallow literal string: value: "cpsat"                                                                                                                                                                                                                   i18next/no-literal-string
+  211:40  error  disallow literal string: label: "CP-SAT OPTIMIZER"                                                                                                                                                                                                        i18next/no-literal-string
+  211:66  error  disallow literal string: icon: "routing-2"                                                                                                                                                                                                                i18next/no-literal-string
+  212:24  error  disallow literal string: value: "greedy"                                                                                                                                                                                                                  i18next/no-literal-string
+  212:41  error  disallow literal string: label: "GREEDY BASELINE"                                                                                                                                                                                                         i18next/no-literal-string
+  212:66  error  disallow literal string: icon: "sort-vertical"                                                                                                                                                                                                            i18next/no-literal-string
+  220:70  error  disallow literal string: stateDiffLine ? `PLAN IS STALE — ${stateDiffLine}` : "PLAN IS STALE — DATA CHANGED"                                                                                                                                              i18next/no-literal-string
+  240:23  error  disallow literal string: !isOnline
+                    ? "OFFLINE · CANNOT GENERATE"
+                    : generateMutation.isPending
+                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
+                      : "RE-GENERATE PLAN"  i18next/no-literal-string
+  243:25  error  disallow literal string: generateMutation.isPending
+                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
+                      : "RE-GENERATE PLAN"                                                                                    i18next/no-literal-string
+  255:23  error  disallow literal string: !isOnline
+                    ? "OFFLINE · CANNOT GENERATE"
+                    : generateMutation.isPending
+                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
+                      : "GENERATE PLAN"     i18next/no-literal-string
+  258:25  error  disallow literal string: generateMutation.isPending
+                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
+                      : "GENERATE PLAN"                                                                                       i18next/no-literal-string
+  270:23  error  disallow literal string: label="REFRESH STATE"                                                                                                                                                                                                            i18next/no-literal-string
+  276:35  error  disallow literal string: isOnline ? "RE-OPTIMIZE" : "OFFLINE · CANNOT RE-OPTIMIZE"                                                                                                                                                                        i18next/no-literal-string
+  276:51  error  disallow literal string: isOnline ? "RE-OPTIMIZE" : "OFFLINE · CANNOT RE-OPTIMIZE"                                                                                                                                                                        i18next/no-literal-string
+  300:21  error  disallow literal string: title="NO PLAN YET"                                                                                                                                                                                                              i18next/no-literal-string
+  301:20  error  disallow literal string: body="Generate a proposed placement and dispatch plan from verified requests. Proposals consume no shelter beds until explicitly approved."                                                                                      i18next/no-literal-string
+  314:28  error  disallow literal string: label: "PEOPLE PLACED"                                                                                                                                                                                                           i18next/no-literal-string
+  317:28  error  disallow literal string: label: "TOTAL TRAVEL"                                                                                                                                                                                                            i18next/no-literal-string
+  322:28  error  disallow literal string: label: "PLAN STATUS"                                                                                                                                                                                                             i18next/no-literal-string
+  328:52  error  disallow literal string: message="PROPOSALS DO NOT HOLD BEDS UNTIL APPROVED"                                                                                                                                                                              i18next/no-literal-string
+  333:56  error  disallow literal string: <Text variant="caption" tone="muted">
+                    SELECT UP TO {MAX_BATCH_APPROVAL}
+                  </Text>                                                                                                            i18next/no-literal-string
+  360:48  error  disallow literal string: <Text variant="monoData">
+                        TEAM: {asg.teamId ? asg.teamId.toUpperCase() : "SELF TRAVEL"}
+                      </Text>                                                                                    i18next/no-literal-string
+  361:72  error  disallow literal string: asg.teamId ? asg.teamId.toUpperCase() : "SELF TRAVEL"                                                                                                                                                                            i18next/no-literal-string
+  366:43  error  disallow literal string: expanded ? "HIDE WHY" : "EXPLAIN"                                                                                                                                                                                                i18next/no-literal-string
+  374:38  error  disallow literal string: label: "TRAVEL EST."                                                                                                                                                                                                             i18next/no-literal-string
+  375:38  error  disallow literal string: label: "BEDS BEFORE"                                                                                                                                                                                                             i18next/no-literal-string
+  378:38  error  disallow literal string: label: "REJECTED ALTS"                                                                                                                                                                                                           i18next/no-literal-string
+  385:84  error  disallow literal string: <Text key={rej.shelterId} variant="caption" tone="muted">
+                            • {rej.shelterId.toUpperCase()}: {translateUnassignedReason(rej.reason)}
+                          </Text>                                 i18next/no-literal-string
+  415:25  error  disallow literal string: isOnline
+                      ? `APPROVE SELECTED (${selectedIds.length})`
+                      : "OFFLINE · CANNOT APPROVE"                                                                                                   i18next/no-literal-string
+  428:17  error  disallow literal string: title="CONFIRM PLAN APPROVAL"                                                                                                                                                                                                    i18next/no-literal-string
+  438:49  error  disallow literal string: <Text variant="bodyMd" align="left">
+              Approving commits shelter capacity and assigns the listed teams atomically against
+              snapshot V{plan?.snapshotVersion ?? 0}.
+            </Text>                  i18next/no-literal-string
+  446:56  error  disallow literal string: a.teamId ? a.teamId.toUpperCase() : "SELF TRAVEL"                                                                                                                                                                                i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\coordinator\QueueScreen.tsx
+  135:20  error  disallow literal string: label: "GROUP SIZE"                                                                                                                             i18next/no-literal-string
+  150:85  error  disallow literal string: selectedEntry.possibleDuplicateIds.join(", ")                                                                                                   i18next/no-literal-string
+  165:17  error  disallow literal string: exactPickup
+              ? "EXACT PICKUP REVEALED (COORDINATOR AUDIT LOGGED)"
+              : "COARSE GRID CELL CENTER"                        i18next/no-literal-string
+  166:17  error  disallow literal string: exactPickup
+              ? "EXACT PICKUP REVEALED (COORDINATOR AUDIT LOGGED)"
+              : "COARSE GRID CELL CENTER"                        i18next/no-literal-string
+  184:17  error  disallow literal string: label="SHOW EXACT PICKUP (COORDINATORS ONLY)"                                                                                                   i18next/no-literal-string
+  192:33  error  disallow literal string: <Text variant="label">ASSIGN URGENCY</Text>                                                                                                     i18next/no-literal-string
+  205:33  error  disallow literal string: <Text variant="label">APPROVED TRANSPORT MODE</Text>                                                                                            i18next/no-literal-string
+  210:43  error  disallow literal string: label: "ASSISTED PICKUP"                                                                                                                        i18next/no-literal-string
+  210:68  error  disallow literal string: icon: "bus"                                                                                                                                     i18next/no-literal-string
+  211:46  error  disallow literal string: label: "SELF TRAVEL"                                                                                                                            i18next/no-literal-string
+  211:67  error  disallow literal string: icon: "user"                                                                                                                                    i18next/no-literal-string
+  225:31  error  disallow literal string: isOnline ? "VERIFY REQUEST" : "OFFLINE · CANNOT VERIFY"                                                                                         i18next/no-literal-string
+  225:50  error  disallow literal string: isOnline ? "VERIFY REQUEST" : "OFFLINE · CANNOT VERIFY"                                                                                         i18next/no-literal-string
+  241:13  error  disallow literal string: title="SELECT A REQUEST"                                                                                                                        i18next/no-literal-string
+  242:12  error  disallow literal string: body="Tap a row in the queue to inspect coarse location, assign urgency, and verify."                                                           i18next/no-literal-string
+  254:38  error  disallow literal string: errObj?.message ?? "Could not fetch coordinator queue."                                                                                         i18next/no-literal-string
+  274:24  error  disallow literal string: kicker="Awaiting verification"                                                                                                                  i18next/no-literal-string
+  298:47  error  disallow literal string: label: "Oldest first"                                                                                                                           i18next/no-literal-string
+  298:69  error  disallow literal string: icon: "clock-circle"                                                                                                                            i18next/no-literal-string
+  299:48  error  disallow literal string: label: "Largest group"                                                                                                                          i18next/no-literal-string
+  299:71  error  disallow literal string: icon: "users-group-rounded"                                                                                                                     i18next/no-literal-string
+  312:54  error  disallow literal string: req.source === "SELF" ? "users-group-rounded" : "eye"                                                                                           i18next/no-literal-string
+  312:78  error  disallow literal string: req.source === "SELF" ? "users-group-rounded" : "eye"                                                                                           i18next/no-literal-string
+  313:46  error  disallow literal string: req.groupSize === 1 ? "1 person" : `${req.groupSize} people`                                                                                    i18next/no-literal-string
+  330:49  error  disallow literal string: tab === "NEEDS_REVIEW" ? "NO REVIEW ITEMS" : "QUEUE EMPTY"                                                                                      i18next/no-literal-string
+  330:69  error  disallow literal string: tab === "NEEDS_REVIEW" ? "NO REVIEW ITEMS" : "QUEUE EMPTY"                                                                                      i18next/no-literal-string
+  333:23  error  disallow literal string: tab === "PENDING"
+                    ? "All incoming outreach requests have been verified."
+                    : "No items in this segment."  i18next/no-literal-string
+  334:23  error  disallow literal string: tab === "PENDING"
+                    ? "All incoming outreach requests have been verified."
+                    : "No items in this segment."  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\dev\DevPanelScreen.tsx
+   40:70  error  disallow literal string: scenario.useMocks ? "MOCKS" : "REAL API"                                    i18next/no-literal-string
+   43:20  error  disallow literal string: label: "FORCED FAULT"                                                       i18next/no-literal-string
+   44:20  error  disallow literal string: label: "API BASE"                                                           i18next/no-literal-string
+   45:39  error  disallow literal string: value: "OPENAPI V0.2.0"                                                     i18next/no-literal-string
+   49:26  error  disallow literal string: label="ACTIVE ROLE (MOCK / DEMO MODE)"                                      i18next/no-literal-string
+   69:26  error  disallow literal string: label="LANGUAGE & PSEUDO-LOCALE (LANG-8)"                                   i18next/no-literal-string
+   74:20  error  disallow literal string: value: "en"                                                                 i18next/no-literal-string
+   74:33  error  disallow literal string: label: "ENGLISH (EN)"                                                       i18next/no-literal-string
+   75:20  error  disallow literal string: value: "hi"                                                                 i18next/no-literal-string
+   75:33  error  disallow literal string: label: "HINDI (हिं)"                                                        i18next/no-literal-string
+   79:15  error  disallow literal string: label="PSEUDO-LOCALE (LONG STRINGS OVERFLOW TEST)"                          i18next/no-literal-string
+   84:26  error  disallow literal string: label="TRANSPORT & GPS SIMULATION"                                          i18next/no-literal-string
+   86:15  error  disallow literal string: label="USE MOCK TRANSPORT"                                                  i18next/no-literal-string
+   91:15  error  disallow literal string: label="FORCE GPS DENIED"                                                    i18next/no-literal-string
+   96:26  error  disallow literal string: label="NETWORK LATENCY"                                                     i18next/no-literal-string
+  101:32  error  disallow literal string: label: "0 MS"                                                               i18next/no-literal-string
+  102:34  error  disallow literal string: label: "120 MS"                                                             i18next/no-literal-string
+  103:35  error  disallow literal string: label: "1.2 S"                                                              i18next/no-literal-string
+  107:26  error  disallow literal string: label="FORCE NEXT FAULT"                                                    i18next/no-literal-string
+  113:20  error  disallow literal string: value: "none"                                                               i18next/no-literal-string
+  114:34  error  disallow literal string: label: "409 CONFLICT"                                                       i18next/no-literal-string
+  115:34  error  disallow literal string: label: "429 LIMIT"                                                          i18next/no-literal-string
+  116:34  error  disallow literal string: label: "503 DOWN"                                                           i18next/no-literal-string
+  117:20  error  disallow literal string: value: "timeout"                                                            i18next/no-literal-string
+  118:20  error  disallow literal string: value: "offline"                                                            i18next/no-literal-string
+  122:26  error  disallow literal string: label="SCENARIO PRESETS (MAESTRO / DEMO)"                                   i18next/no-literal-string
+  126:17  error  disallow literal string: label="PRESET: STALE PLAN (409)"                                            i18next/no-literal-string
+  127:55  error  disallow literal string: scenario.applyScenarioPreset("stale-plan")                                  i18next/no-literal-string
+  131:17  error  disallow literal string: label="PRESET: GPS DENIED"                                                  i18next/no-literal-string
+  132:55  error  disallow literal string: scenario.applyScenarioPreset("gps-denied")                                  i18next/no-literal-string
+  136:17  error  disallow literal string: label="PRESET: OFFLINE"                                                     i18next/no-literal-string
+  137:55  error  disallow literal string: scenario.applyScenarioPreset("offline")                                     i18next/no-literal-string
+  140:17  error  disallow literal string: label="RESET MOCK DATA & FLAGS"                                             i18next/no-literal-string
+  146:26  error  disallow literal string: label="DIAGNOSTIC SCREENS"                                                  i18next/no-literal-string
+  149:17  error  disallow literal string: label="DESIGN SYSTEM GALLERY (B15)"                                         i18next/no-literal-string
+  153:17  error  disallow literal string: label="MAP PERF BENCHMARK (D9)"                                             i18next/no-literal-string
+  160:17  error  disallow literal string: message="DEV PANEL IS FOR DEMO AND TESTING · HIDDEN IN PRODUCTION RELEASE"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\dev\GalleryScreen.tsx
+   33:61  error  disallow literal string: shelterToPublic(INITIAL_SHELTERS[0]!, "2026-12-17T14:02:00Z")                                                                                                                                i18next/no-literal-string
+   34:63  error  disallow literal string: shelterToPublic(INITIAL_SHELTERS[4]!, "2026-12-17T14:02:00Z")                                                                                                                                i18next/no-literal-string
+   38:20  error  disallow literal string: label="WINTERLINK DESIGN SYSTEM GALLERY (B15)"                                                                                                                                               i18next/no-literal-string
+   44:18  error  disallow literal string: kicker="BEDS AVAILABLE NEARBY"                                                                                                                                                               i18next/no-literal-string
+   45:19  error  disallow literal string: caption="UPDATED 14:02 · NOT A RESERVATION"                                                                                                                                                  i18next/no-literal-string
+   46:30  error  disallow literal string: accessibilityLabel="142 beds available nearby"                                                                                                                                               i18next/no-literal-string
+   49:17  error  disallow literal string: value="1,284"                                                                                                                                                                                i18next/no-literal-string
+   50:18  error  disallow literal string: kicker="LARGE DIGIT AUTOSCALE TEST"                                                                                                                                                          i18next/no-literal-string
+   51:30  error  disallow literal string: accessibilityLabel="1,284 items"                                                                                                                                                             i18next/no-literal-string
+   53:36  error  disallow literal string: <Text variant="headlineLg">HEADLINE LG · SHELTER NAME</Text>                                                                                                                                 i18next/no-literal-string
+   54:36  error  disallow literal string: <Text variant="headlineMd">HEADLINE MD · SECTION HEADER</Text>                                                                                                                               i18next/no-literal-string
+   55:35  error  disallow literal string: <Text variant="cardTitle">CARD TITLE · QUEUE ROW TITLE</Text>                                                                                                                                i18next/no-literal-string
+   56:32  error  disallow literal string: <Text variant="bodyMd">
+          Body copy is 16px Instrument Sans Regular, justified with normal Android hyphenation for
+          editorial legibility on dense screens.
+        </Text>  i18next/no-literal-string
+   60:31  error  disallow literal string: <Text variant="label">LABEL UPPERCASE · +0.1EM TRACKING</Text>                                                                                                                               i18next/no-literal-string
+   61:46  error  disallow literal string: <Text variant="caption" tone="muted">
+          LABEL UPPERCASE SM · NON-CRITICAL MICRO-METADATA
+        </Text>                                                                             i18next/no-literal-string
+   64:46  error  disallow literal string: <Text variant="caption" tone="muted">
+          CAPTION · ROUTE: AMAZON LOCATION · UPDATED 14:02
+        </Text>                                                                             i18next/no-literal-string
+   67:34  error  disallow literal string: <Text variant="monoData">MONO DATA · 12/40 · 3.2 KM · 14 MIN · SH-014</Text>                                                                                                                 i18next/no-literal-string
+   70:26  error  disallow literal string: label="BUTTONS & CONTROLS (AT MOST ONE RED)"                                                                                                                                                 i18next/no-literal-string
+   72:30  error  disallow literal string: label="PRIMARY CTA (ONE RED)"                                                                                                                                                                i18next/no-literal-string
+   73:30  error  disallow literal string: label="DISABLED PRIMARY"                                                                                                                                                                     i18next/no-literal-string
+   75:32  error  disallow literal string: label="SECONDARY ACTION"                                                                                                                                                                     i18next/no-literal-string
+   76:27  error  disallow literal string: label="TEXT ACTION"                                                                                                                                                                          i18next/no-literal-string
+   78:72  error  disallow literal string: accessibilityLabel="Locate"                                                                                                                                                                  i18next/no-literal-string
+   79:75  error  disallow literal string: accessibilityLabel="Layers"                                                                                                                                                                  i18next/no-literal-string
+   80:76  error  disallow literal string: accessibilityLabel="Refresh"                                                                                                                                                                 i18next/no-literal-string
+   84:26  error  disallow literal string: label="CHIPS, INPUTS, STEPPER, CHECKBOX, TOGGLE"                                                                                                                                             i18next/no-literal-string
+   90:49  error  disallow literal string: icon: "map"                                                                                                                                                                                  i18next/no-literal-string
+   91:51  error  disallow literal string: icon: "list"                                                                                                                                                                                 i18next/no-literal-string
+   95:17  error  disallow literal string: label="SEARCH / NOTES"                                                                                                                                                                       i18next/no-literal-string
+   96:23  error  disallow literal string: placeholder="ENTER ZONE OR SHELTER ID"                                                                                                                                                       i18next/no-literal-string
+  100:24  error  disallow literal string: label="GROUP SIZE"                                                                                                                                                                           i18next/no-literal-string
+  102:17  error  disallow literal string: label="I AGREE TO SHARE MY EXACT LOCATION"                                                                                                                                                   i18next/no-literal-string
+  106:28  error  disallow literal string: label="SELF TRAVEL"                                                                                                                                                                          i18next/no-literal-string
+  109:26  error  disallow literal string: label="BANNERS, BADGES & PROGRESS"                                                                                                                                                           i18next/no-literal-string
+  113:19  error  disallow literal string: message="PROTOTYPE · SYNTHETIC DATA · IN A REAL EMERGENCY CALL LOCAL EMERGENCY SERVICES"                                                                                                     i18next/no-literal-string
+  117:19  error  disallow literal string: message="STALE · RETRYING"                                                                                                                                                                   i18next/no-literal-string
+  121:49  error  disallow literal string: message="OFFLINE · SHOWING SAVED DATA"                                                                                                                                                       i18next/no-literal-string
+  122:47  error  disallow literal string: message="INVALID GROUP SIZE"                                                                                                                                                                 i18next/no-literal-string
+  122:74  error  disallow literal string: refId="ERR-01"                                                                                                                                                                               i18next/no-literal-string
+  137:24  error  disallow literal string: label="SH-014"                                                                                                                                                                               i18next/no-literal-string
+  139:28  error  disallow literal string: label="OPEN BEDS"                                                                                                                                                                            i18next/no-literal-string
+  140:28  error  disallow literal string: label="CLOSED SHELTER"                                                                                                                                                                       i18next/no-literal-string
+  143:26  error  disallow literal string: label="DOMAIN COMPONENTS"                                                                                                                                                                    i18next/no-literal-string
+  145:37  error  disallow literal string: updatedAt="2026-12-17T14:02:00Z"                                                                                                                                                             i18next/no-literal-string
+  151:36  error  disallow literal string: value: "14 MIN"                                                                                                                                                                              i18next/no-literal-string
+  152:39  error  disallow literal string: value: "AMAZON LOCATION"                                                                                                                                                                     i18next/no-literal-string
+  165:23  error  disallow literal string: leadingIcon="users-group-rounded"                                                                                                                                                            i18next/no-literal-string
+  166:17  error  disallow literal string: title="GROUP OF 4 · COMMUNITY REPORT"                                                                                                                                                        i18next/no-literal-string
+  167:16  error  disallow literal string: meta="28.65, 77.22 · 12 MIN AGO"                                                                                                                                                             i18next/no-literal-string
+  168:38  error  disallow literal string: label="REQ-101"                                                                                                                                                                              i18next/no-literal-string
+  171:27  error  disallow literal string: title="NO ACTIVE REQUEST"                                                                                                                                                                    i18next/no-literal-string
+  171:52  error  disallow literal string: body="Constructivist empty state example."                                                                                                                                                   i18next/no-literal-string
+  172:26  error  disallow literal string: body="Sample error state with ref."                                                                                                                                                          i18next/no-literal-string
+  172:67  error  disallow literal string: requestId="REQ-ERR-99"                                                                                                                                                                       i18next/no-literal-string
+  191:15  error  disallow literal string: title="CONFIRM SAMPLE SHEET"                                                                                                                                                                 i18next/no-literal-string
+  198:45  error  disallow literal string: <Text variant="bodyMd" align="left">
+          Instant zero-easing bottom sheet with flat 1px top border and overlayScrim backdrop.
+        </Text>                                          i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\lab\ResilienceLabScreen.tsx
+   69:16  error  disallow literal string: label: "WEIGHTED UNMATCHED"                                                                                                                     i18next/no-literal-string
+   75:16  error  disallow literal string: label: "PEOPLE PLACED"                                                                                                                          i18next/no-literal-string
+   88:16  error  disallow literal string: label: "REASSIGNMENT CHURN"                                                                                                                     i18next/no-literal-string
+  101:16  error  disallow literal string: label: "HARD VIOLATIONS"                                                                                                                        i18next/no-literal-string
+  137:46  error  disallow literal string: currentSnapshot?.timestampLabel ?? "T+00:00"                                                                                                    i18next/no-literal-string
+  144:18  error  disallow literal string: body="Failed to load simulation run."                                                                                                           i18next/no-literal-string
+  151:19  error  disallow literal string: title="NO RUN · START ONE"                                                                                                                      i18next/no-literal-string
+  152:18  error  disallow literal string: body="Loading deterministic simulation snapshots…"                                                                                              i18next/no-literal-string
+  175:53  error  disallow literal string: icon: "play"                                                                                                                                    i18next/no-literal-string
+  176:55  error  disallow literal string: icon: "pause"                                                                                                                                   i18next/no-literal-string
+  177:53  error  disallow literal string: icon: "skip-next"                                                                                                                               i18next/no-literal-string
+  178:55  error  disallow literal string: icon: "restart"                                                                                                                                 i18next/no-literal-string
+  179:57  error  disallow literal string: icon: "git-branch"                                                                                                                              i18next/no-literal-string
+  194:19  error  disallow literal string: label="SCENARIO TIMELINE"                                                                                                                       i18next/no-literal-string
+  202:30  error  disallow literal string: label="GREEDY VS OPTIMIZED (IDENTICAL SNAPSHOT)"                                                                                                i18next/no-literal-string
+  244:53  error  disallow literal string: <Text variant="monoData" tone="muted">
+                SAME INPUT · SEED {state.run.seed} · {state.run.id.toUpperCase()}
+              </Text>  i18next/no-literal-string
+  250:30  error  disallow literal string: label="SIMULATION MAP LAYERS"                                                                                                                   i18next/no-literal-string
+  256:61  error  disallow literal string: icon: "home-2"                                                                                                                                  i18next/no-literal-string
+  257:46  error  disallow literal string: label: "COARSE GRID"                                                                                                                            i18next/no-literal-string
+  257:67  error  disallow literal string: icon: "layers"                                                                                                                                  i18next/no-literal-string
+  258:55  error  disallow literal string: icon: "routing-2"                                                                                                                               i18next/no-literal-string
+  272:27  error  disallow literal string: attribution="COARSE GRID · SYNTHETIC DATA ONLY"                                                                                                 i18next/no-literal-string
+  316:23  error  disallow literal string: label="CLEAR SIM CACHE"                                                                                                                         i18next/no-literal-string
+  326:27  error  disallow literal string: leadingIcon="test-tube"                                                                                                                         i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\GridLayer.native.tsx
+  115:17  error  disallow literal string: fillColor="rgba(0, 0, 0, 0.10)"                                                          i18next/no-literal-string
+  128:17  error  disallow literal string: fillColor="transparent"                                                                  i18next/no-literal-string
+  136:32  error  disallow literal string: <Text variant="monoData">COARSE GRID · SYNTHETIC DATA</Text>                             i18next/no-literal-string
+  137:44  error  disallow literal string: <Text variant="caption" tone="muted">
+        10% / 25% / 50% / 75% STEPS
+      </Text>  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\GridLayer.tsx
+  95:32  error  disallow literal string: <Text variant="monoData">COARSE GRID · SYNTHETIC DATA</Text>                             i18next/no-literal-string
+  96:44  error  disallow literal string: <Text variant="caption" tone="muted">
+        10% / 25% / 50% / 75% STEPS
+      </Text>  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\MapMarkers.native.tsx
+  172:19  error  disallow literal string: fillColor="rgba(31, 111, 235, 0.14)"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\PerfBenchScreen.tsx
+  45:20  error  disallow literal string: label="D9 MAP PERFORMANCE HARNESS"  i18next/no-literal-string
+  51:34  error  disallow literal string: label: "100 PTS"                    i18next/no-literal-string
+  52:34  error  disallow literal string: label: "500 PTS"                    i18next/no-literal-string
+  53:35  error  disallow literal string: label: "1,000 PTS"                  i18next/no-literal-string
+  59:20  error  disallow literal string: label: "SYNTHETIC POINTS"           i18next/no-literal-string
+  60:20  error  disallow literal string: label: "RENDERED NODES"             i18next/no-literal-string
+  61:20  error  disallow literal string: label: "SELECTION COMMIT"           i18next/no-literal-string
+  66:30  error  disallow literal string: label="MEASURE SELECTION COMMIT"    i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\RouteLine.native.tsx
+  10:49  error  disallow literal string: return "route";                              i18next/no-literal-string
+  11:90  error  disallow literal string: return "estimate";                           i18next/no-literal-string
+  31:47  error  disallow literal string: message="ROUTE UNAVAILABLE · NO PATH DRAWN"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\RouteLine.tsx
+   8:49  error  disallow literal string: return "route";                              i18next/no-literal-string
+   9:90  error  disallow literal string: return "estimate";                           i18next/no-literal-string
+  19:47  error  disallow literal string: message="ROUTE UNAVAILABLE · NO PATH DRAWN"  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\WinterMap.native.tsx
+  35:17  error  disallow literal string: title="MAP UNAVAILABLE · USE LIST"                                                                                                    i18next/no-literal-string
+  36:16  error  disallow literal string: body="Basemap tiles could not be loaded on this device. Shelter availability and verification remain fully functional in list view."  i18next/no-literal-string
+  37:42  error  disallow literal string: onFallbackToList ? "OPEN LIST VIEW" : "RETRY MAP"                                                                                     i18next/no-literal-string
+  37:61  error  disallow literal string: onFallbackToList ? "OPEN LIST VIEW" : "RETRY MAP"                                                                                     i18next/no-literal-string
+  76:76  error  disallow literal string: accessibilityLabel="Locate me"                                                                                                        i18next/no-literal-string
+  85:34  error  disallow literal string: accessibilityLabel="Recenter map"                                                                                                     i18next/no-literal-string
+  92:34  error  disallow literal string: accessibilityLabel="Toggle map legend"                                                                                                i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\map\WinterMap.tsx
+  32:39  error  disallow literal string: <Text variant="monoData" tone="muted">
+          {region.latitude.toFixed(4)}, {region.longitude.toFixed(4)}
+        </Text>  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\responder\ResponderMapScreen.tsx
+   59:17  error  disallow literal string: title="NO ACTIVE ROUTE"                                                                                                                                                                                                               i18next/no-literal-string
+   60:16  error  disallow literal string: body="Your route will appear here once a coordinator assigns an approved pickup."                                                                                                                                                     i18next/no-literal-string
+   72:21  error  disallow literal string: message="DESTINATION SHELTER CLOSED · WAIT FOR COORDINATOR INSTRUCTION"                                                                                                                                                               i18next/no-literal-string
+   81:19  error  disallow literal string: sharing
+                ? "SHARING FOREGROUND LOCATION WITH COORDINATORS"
+                : "SIMULATED MOVEMENT · LIVE SHARING OFF"                                                                                                   i18next/no-literal-string
+   82:19  error  disallow literal string: sharing
+                ? "SHARING FOREGROUND LOCATION WITH COORDINATORS"
+                : "SIMULATED MOVEMENT · LIVE SHARING OFF"                                                                                                   i18next/no-literal-string
+   89:23  error  disallow literal string: onLabel="SHARING LOCATION"                                                                                                                                                                                                            i18next/no-literal-string
+  129:19  error  disallow literal string: label="NAVIGATE TO DESTINATION (EXTERNAL MAPS)"                                                                                                                                                                                       i18next/no-literal-string
+  140:17  error  disallow literal string: title="ENABLE FOREGROUND LOCATION SHARING?"                                                                                                                                                                                           i18next/no-literal-string
+  143:20  error  disallow literal string: label: "START FOREGROUND SHARING"                                                                                                                                                                                                     i18next/no-literal-string
+  150:47  error  disallow literal string: <Text variant="bodyMd" align="left">
+            Location updates are sent only while WinterLink is open in the foreground and stop
+            immediately when you background the app, sign out, or tap STOPPED.
+          </Text>  i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\responder\ResponderMeScreen.tsx
+  23:38  error  disallow literal string: <Text variant="headlineLg">RESPONDER PROFILE</Text>             i18next/no-literal-string
+  29:22  error  disallow literal string: label: "USER ID"                                                i18next/no-literal-string
+  35:45  error  disallow literal string: value: "AVAILABLE (READ-ONLY)"                                  i18next/no-literal-string
+  36:51  error  disallow literal string: isMockMode ? "0.1.0 · MOCK" : "0.1.0 · LIVE"                    i18next/no-literal-string
+  36:68  error  disallow literal string: isMockMode ? "0.1.0 · MOCK" : "0.1.0 · LIVE"                    i18next/no-literal-string
+  44:21  error  disallow literal string: message="AVAILABILITY IS MANAGED BY WORKSPACE DISPATCH IN MVP"  i18next/no-literal-string
+  49:17  error  disallow literal string: label="SWITCH ROLE / DEV PANEL"                                 i18next/no-literal-string
+  55:34  error  disallow literal string: label="SIGN OUT"                                                i18next/no-literal-string
+
+C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app\src\features\responder\ResponderTasksScreen.tsx
+  37:59  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+  37:66  error  disallow literal string: activeI18n.language === "hi" ? "hi" : "en"  i18next/no-literal-string
+
+✖ 415 problems (415 errors, 0 warnings)
+

@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Platform } from "react-native";
+import i18n from "@/i18n";
 import { environment } from "../config/environment";
 import { registerAccessTokenProvider } from "../api/authTransport";
 import {
@@ -17,7 +18,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 const refreshKey = "winterlink.refresh";
 const configured = Boolean(environment.cognitoUrl && environment.cognitoClientId);
-const url = environment.cognitoUrl?.replace(/\/+$/, "") ?? "https://example.invalid";
+const url = environment.cognitoUrl?.replace(/\/+$/, "") ?? "";
 const clientId = environment.cognitoClientId ?? "unconfigured";
 const discovery = {
   authorizationEndpoint: url + "/oauth2/authorize",
@@ -85,14 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   async function login() {
-    if (!configured || !request?.codeVerifier) throw new Error("Sign-in is not configured yet.");
+    if (!configured || !request?.codeVerifier) throw new Error(i18n.t("hint.connectCognito"));
     const result = await prompt();
     if (result.type !== "success") {
-      if (result.type === "error") throw new Error("Cognito sign-in failed.");
+      if (result.type === "error") throw new Error(i18n.t("msg.signInFailed"));
       return;
     }
     if (!result.params.code || result.params.state !== request.state) {
-      throw new Error("The sign-in response could not be verified.");
+      throw new Error(i18n.t("msg.signInFailed"));
     }
     const tokens = await requestTokens(discovery.tokenEndpoint, {
       grant_type: "authorization_code",
@@ -128,6 +129,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) throw new Error("AuthProvider is missing");
+  if (!context) throw new Error(i18n.t("msg.sessionExpired"));
   return context;
 }

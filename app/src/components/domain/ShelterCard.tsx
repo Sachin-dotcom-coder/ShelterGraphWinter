@@ -1,16 +1,14 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { PublicShelter, Shelter } from "@/api/client";
-import { Badge, StatusBadge } from "@/components/ui/Badges";
+import { StatusBadge } from "@/components/ui/Badges";
 import { ButtonSecondary } from "@/components/ui/Button";
-import { HairlineGrid } from "@/components/ui/HairlineGrid";
 import { StatCell } from "@/components/ui/ListRow";
-import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Text } from "@/components/ui/Text";
-import { formatBeds, formatDistance, formatEta, formatLocalTime } from "@/lib/format";
-import { color, space } from "@/theme/tokens";
-import type { SolarIconName } from "../../../assets/icons/solar";
+import { formatBeds, formatDistance, type FormatLang } from "@/lib/format";
+import { color, radius, space } from "@/theme/tokens";
 
 export type ShelterLike = PublicShelter | Shelter;
 
@@ -26,14 +24,6 @@ export interface ShelterCardProps {
   onCloseShelter?: () => void;
   testID?: string;
 }
-
-const SUITABILITY_LABEL: Record<string, { label: string; icon: SolarIconName }> = {
-  general: { label: "GENERAL", icon: "home-2" },
-  family: { label: "FAMILY", icon: "users-group-rounded" },
-  women: { label: "WOMEN", icon: "women" },
-  medical: { label: "MEDICAL", icon: "medical-kit" },
-  elderly: { label: "ELDERLY", icon: "accessibility" },
-};
 
 export function extractShelterMetrics(shelter: ShelterLike) {
   const isDetailed = "capacity" in shelter;
@@ -54,225 +44,167 @@ export function ShelterCard({
   shelter,
   variant = "community",
   distanceKm,
-  etaMin,
-  routeSource,
   selected = false,
   onPress,
   onViewOnMap,
   onCloseShelter,
   testID,
 }: ShelterCardProps): ReactElement {
-  const { capacity, occupied, reserved, available, status, updatedAt } =
-    extractShelterMetrics(shelter);
+  const { t, i18n: activeI18n } = useTranslation();
+  const lang: FormatLang = activeI18n.language === "hi" ? "hi" : "en";
+  const { capacity, occupied, reserved, available, status } = extractShelterMetrics(shelter);
   const isClosed = status === "CLOSED" || variant === "closed";
-  const bedRatioLabel =
-    capacity !== undefined ? formatBeds(available, capacity) : `${available} OPEN`;
-  const used = capacity !== undefined ? Math.max(0, capacity - available) : 0;
+  const isCoordinator = variant === "coordinator";
+
+  const bedsText = t("label.bedsFree", { count: available });
+  const distText =
+    distanceKm !== undefined && distanceKm !== null ? formatDistance(distanceKm, lang) : null;
+  const communitySummary = distText ? `${distText} · ${bedsText}` : bedsText;
+  const coordRatioLabel = capacity !== undefined ? formatBeds(available, capacity, lang) : bedsText;
   const progressMax = capacity !== undefined && capacity > 0 ? capacity : Math.max(available, 1);
-  const progressVal = capacity !== undefined ? available : available;
-  void used;
 
-  const suitabilityText =
-    shelter.suitability.length > 0
-      ? shelter.suitability.map((s) => SUITABILITY_LABEL[s]?.label ?? s.toUpperCase()).join(" · ")
-      : "GENERAL";
-
-  const firstSuitabilityIcon: SolarIconName =
-    SUITABILITY_LABEL[shelter.suitability[0] ?? "general"]?.icon ?? "home-2";
-
-  const distanceText =
-    distanceKm !== undefined && distanceKm !== null
-      ? `${formatDistance(distanceKm)}${etaMin ? ` · ${formatEta(etaMin)}` : ""}`
-      : formatBeds(available, capacity);
-
-  const routeCaption =
-    routeSource === "amazon_location"
-      ? "ROUTE: AMAZON LOCATION"
-      : routeSource === "distance_fallback"
-        ? "ESTIMATE: STRAIGHT LINE"
-        : routeSource === "synthetic_fixture"
-          ? "ROUTE: SYNTHETIC FIXTURE"
-          : undefined;
-
-  const a11ySummary = `${shelter.name}, ${available} beds available${
-    capacity !== undefined ? ` of ${capacity}` : ""
-  }, status ${status}${distanceKm !== undefined && distanceKm !== null ? `, ${formatDistance(distanceKm)}` : ""}`;
+  const a11ySummary = `${shelter.name}, ${bedsText}${distText ? `, ${distText}` : ""}`;
 
   const cardBody = (
     <View
       testID={testID}
       style={[
         styles.card,
+        isCoordinator ? styles.cardCompact : undefined,
         selected ? styles.cardSelected : undefined,
         isClosed ? styles.cardClosed : undefined,
       ]}
     >
       <View style={styles.header}>
-        <View style={styles.titleCol}>
-          <View style={styles.titleRow}>
-            <Text variant="cardTitle" numberOfLines={2} style={styles.titleText}>
-              {isClosed ? `${shelter.name.toUpperCase()} · CLOSED` : shelter.name.toUpperCase()}
-            </Text>
-          </View>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {shelter.id.toUpperCase()}
-            {updatedAt ? ` · UPDATED ${formatLocalTime(updatedAt)}` : ""}
-            {routeCaption ? ` · ${routeCaption}` : ""}
-          </Text>
-        </View>
-        <Badge label={distanceText} />
+        <Text variant="cardTitle" numberOfLines={2} style={styles.titleText}>
+          {shelter.name}
+        </Text>
+        <StatusBadge status={status} />
       </View>
 
-      {variant === "coordinator" ? (
-        <HairlineGrid columns={2} bordered={false} style={styles.gridBorderTop}>
-          <StatCell label="CAPACITY" value={String(capacity ?? "--")} mono />
-          <StatCell label="OCCUPIED" value={String(occupied ?? "--")} mono />
-          <StatCell label="RESERVED" value={String(reserved ?? "--")} mono />
-          <StatCell label="AVAILABLE" value={String(available)} mono inverted={isClosed} />
-        </HairlineGrid>
-      ) : (
-        <HairlineGrid
-          columns={variant === "compact" ? 2 : 3}
-          bordered={false}
-          style={styles.gridBorderTop}
-        >
-          <StatCell label="BEDS OPEN" value={bedRatioLabel} mono />
-          <View style={styles.suitabilityCell}>
-            <Text variant="labelUppercaseSm" tone="muted">
-              SUITABLE FOR
-            </Text>
-            <View style={styles.suitabilityRow}>
-              <Icon name={firstSuitabilityIcon} size={16} />
-              <Text variant="labelUppercase" numberOfLines={1} style={styles.suitabilityLabel}>
-                {suitabilityText}
-              </Text>
+      {isCoordinator ? (
+        <>
+          <View style={styles.coordGrid}>
+            <View style={styles.coordCell}>
+              <StatCell label={t("label.capacity")} value={String(capacity ?? "--")} mono />
+            </View>
+            <View style={styles.coordCell}>
+              <StatCell label={t("label.occupied")} value={String(occupied ?? "--")} mono />
+            </View>
+            <View style={styles.coordCell}>
+              <StatCell label={t("label.reserved")} value={String(reserved ?? "--")} mono />
+            </View>
+            <View style={styles.coordCell}>
+              <StatCell
+                label={t("label.available")}
+                value={String(available)}
+                mono
+                inverted={isClosed}
+              />
             </View>
           </View>
-          <View style={[styles.statusCell, isClosed ? styles.statusCellClosed : undefined]}>
-            <Text variant="labelUppercaseSm" tone={isClosed ? "inverse" : "muted"}>
-              STATUS
-            </Text>
-            <StatusBadge status={status} />
+          <ProgressBar
+            value={isClosed ? 0 : available}
+            max={progressMax}
+            valueLabel={isClosed ? t("label.closed") : coordRatioLabel}
+            hatched={isClosed}
+          />
+          <View style={styles.coordActions}>
+            {onViewOnMap ? (
+              <View style={styles.coordBtn}>
+                <ButtonSecondary label={t("btn.openMap")} icon="map-point" onPress={onViewOnMap} />
+              </View>
+            ) : null}
+            {onCloseShelter && !isClosed ? (
+              <View style={styles.coordBtn}>
+                <ButtonSecondary
+                  label={t("btn.closeShelter")}
+                  icon="lock-keyhole"
+                  onPress={onCloseShelter}
+                />
+              </View>
+            ) : null}
           </View>
-        </HairlineGrid>
-      )}
-
-      <View style={styles.progressSection}>
-        <ProgressBar
-          value={isClosed ? 0 : progressVal}
-          max={progressMax}
-          valueLabel={isClosed ? "CLOSED" : bedRatioLabel}
-          hatched={isClosed}
-        />
-      </View>
-
-      {variant === "coordinator" ? (
-        <View style={styles.coordActions}>
-          {onViewOnMap ? (
-            <View style={styles.coordBtn}>
-              <ButtonSecondary label="VIEW ON MAP" icon="map-point" onPress={onViewOnMap} />
-            </View>
-          ) : null}
-          {onCloseShelter && !isClosed ? (
-            <View style={styles.coordBtn}>
-              <ButtonSecondary label="CLOSE SHELTER" icon="lock-keyhole" onPress={onCloseShelter} />
-            </View>
-          ) : null}
-        </View>
+        </>
       ) : (
-        <View style={styles.footerRow}>
-          <Text variant="caption" tone="muted">
-            {isClosed ? "SHELTER CLOSED · UNAVAILABLE" : "AVAILABLE, NOT RESERVED"}
-          </Text>
-        </View>
+        <Text variant="monoData" tone="muted" numberOfLines={1}>
+          {communitySummary}
+        </Text>
       )}
     </View>
   );
 
-  if (!onPress) return cardBody;
+  if (onPress && !isClosed) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={a11ySummary}
+        onPress={onPress}
+        style={({ pressed }) => [styles.pressable, pressed ? styles.pressed : undefined]}
+      >
+        {cardBody}
+      </Pressable>
+    );
+  }
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11ySummary}
-      accessibilityState={{ selected, disabled: isClosed && variant === "community" }}
-      onPress={onPress}
-    >
+    <View accessible accessibilityLabel={a11ySummary}>
       {cardBody}
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  pressable: {
+    minHeight: 48,
+  },
+  pressed: {
+    opacity: 0.9,
+  },
   card: {
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
+    borderRadius: radius.lg,
+    padding: space.cardPadding,
+    gap: space.sm,
   },
-  cardSelected: {
-    borderColor: color.primary,
-  },
-  cardClosed: {
-    backgroundColor: color.surface,
-  },
-  header: {
-    padding: space.md,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
+  cardCompact: {
+    padding: space.cardPaddingCompact,
     gap: space.md,
   },
-  titleCol: {
-    flex: 1,
-    gap: space.xs,
+  cardSelected: {
+    borderWidth: 2,
+    borderColor: color.borderStrong,
   },
-  titleRow: {
+  cardClosed: {
+    backgroundColor: color.surfaceMuted,
+  },
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: space.xs,
+    justifyContent: "space-between",
+    gap: space.sm,
   },
   titleText: {
     flex: 1,
   },
-  gridBorderTop: {
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: color.border,
-  },
-  suitabilityCell: {
-    backgroundColor: color.surfaceAlt,
-    padding: space.md,
-    gap: space.xs,
-  },
-  suitabilityRow: {
+  coordGrid: {
     flexDirection: "row",
-    alignItems: "center",
+    flexWrap: "wrap",
     gap: space.xs,
   },
-  suitabilityLabel: {
-    flex: 1,
-  },
-  statusCell: {
-    backgroundColor: color.surfaceAlt,
-    padding: space.md,
-    gap: space.xs,
-  },
-  statusCellClosed: {
-    backgroundColor: color.onSurface,
-  },
-  progressSection: {
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
-  footerRow: {
-    paddingHorizontal: space.md,
-    paddingBottom: space.sm,
+  coordCell: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    borderWidth: 1,
+    borderColor: color.borderSubtle,
+    borderRadius: radius.sm,
+    overflow: "hidden",
   },
   coordActions: {
     flexDirection: "row",
     gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingBottom: space.md,
   },
   coordBtn: {
     flex: 1,

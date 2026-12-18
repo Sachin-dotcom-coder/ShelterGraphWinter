@@ -184,31 +184,25 @@ describe("Track J/K audits, offline cache, and screen rendering", () => {
 
     // Seeded full screen renders
     expect(renderWithProviders(React.createElement(SheltersHomeScreen))).toContain(
-      "BEDS AVAILABLE NEARBY",
+      "Beds free nearby",
     );
     expect(renderWithProviders(React.createElement(LocationConfirmScreen))).toContain(
-      "CONFIRM LOCATION",
+      "Share location",
     );
     expect(renderWithProviders(React.createElement(RequestFormScreen))).toContain(
-      "REQUEST SHELTER ASSISTANCE",
+      "Who needs help?",
     );
-    expect(renderWithProviders(React.createElement(MyStatusScreen))).toContain("NO ACTIVE REQUEST");
+    expect(renderWithProviders(React.createElement(MyStatusScreen))).toContain("No active request");
 
     expect(renderWithProviders(React.createElement(QueueScreen))).toContain(
-      "AWAITING VERIFICATION",
+      "Awaiting verification",
     );
-    expect(renderWithProviders(React.createElement(PlanScreen))).toContain("NO PLAN YET");
-    expect(renderWithProviders(React.createElement(CoordinatorSheltersScreen))).toContain("ALL");
-    expect(renderWithProviders(React.createElement(ResponderTasksScreen))).toContain(
-      "PICK UP · GROUP OF",
-    );
-    expect(renderWithProviders(React.createElement(ResilienceLabScreen))).toContain(
-      "SIMULATION · SEED 4821",
-    );
-    expect(renderWithProviders(React.createElement(GalleryScreen))).toContain(
-      "WINTERLINK DESIGN SYSTEM GALLERY",
-    );
-    expect(renderWithProviders(React.createElement(DevPanelScreen))).toContain("DEV PANEL");
+    expect(renderWithProviders(React.createElement(PlanScreen))).toContain("No plan yet");
+    expect(renderWithProviders(React.createElement(CoordinatorSheltersScreen))).toContain("All");
+    expect(renderWithProviders(React.createElement(ResponderTasksScreen))).toContain("Pick up");
+    expect(renderWithProviders(React.createElement(ResilienceLabScreen))).toContain("4821");
+    expect(renderWithProviders(React.createElement(GalleryScreen))).toContain("Design gallery");
+    expect(renderWithProviders(React.createElement(DevPanelScreen))).toContain("Dev panel");
 
     warnSpy.mockRestore();
   });

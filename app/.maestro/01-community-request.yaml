@@ -1,11 +1,15 @@
 appId: com.crunchhack.sheltergraph
 ---
 - launchApp
-- tapOn: "OPEN COMMUNITY WORKSPACE"
+- tapOn:
+    id: "welcome-role-primary-btn"
 - assertVisible:
     id: "community-disclaimer-banner"
 - assertVisible:
     id: "community-hero-beds"
+- tapOn: "Map"
+- assertVisible:
+    id: "map-container"
 - tapOn:
     id: "community-request-assistance-btn"
 - tapOn:

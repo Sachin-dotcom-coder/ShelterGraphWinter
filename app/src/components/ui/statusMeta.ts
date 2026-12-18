@@ -20,10 +20,15 @@ export type AllStatusKey =
   | "BUSY"
   | "OFFLINE";
 
+export type PillSemanticTone =
+  "amber" | "ice" | "success" | "muted" | "danger" | "navy" | "default";
+
 export interface StatusMeta {
   label: string;
+  labelKey: string;
   icon: SolarIconName;
   a11yText: string;
+  pillTone: PillSemanticTone;
   inverted?: boolean;
   hatched?: boolean;
   muted?: boolean;
@@ -31,106 +36,134 @@ export interface StatusMeta {
 
 export const STATUS_META: Record<AllStatusKey, StatusMeta> = {
   PENDING_VERIFICATION: {
-    label: "PENDING VERIFICATION",
-    icon: "clock-circle",
-    a11yText: "Pending verification",
+    label: "Waiting to check",
+    labelKey: "label.statusWaiting",
+    icon: "hourglass",
+    a11yText: "Waiting to check",
+    pillTone: "amber",
   },
   VERIFIED: {
-    label: "VERIFIED",
-    icon: "checklist-minimalistic",
+    label: "Verified",
+    labelKey: "label.statusVerified",
+    icon: "check-circle",
     a11yText: "Verified",
+    pillTone: "ice",
   },
   RESERVED: {
-    label: "RESERVED",
-    icon: "shield-check",
+    label: "Reserved",
+    labelKey: "label.statusReserved",
+    icon: "home-2",
     a11yText: "Reserved",
-    inverted: true,
+    pillTone: "success",
   },
   PICKED_UP: {
-    label: "PICKED UP",
+    label: "Picked up",
+    labelKey: "label.statusPickedUp",
     icon: "bus",
     a11yText: "Picked up",
-    inverted: true,
+    pillTone: "ice",
   },
   ADMITTED: {
-    label: "ADMITTED",
-    icon: "home-2",
+    label: "Admitted",
+    labelKey: "label.statusAdmitted",
+    icon: "shield-check",
     a11yText: "Admitted to shelter",
-    inverted: true,
+    pillTone: "success",
   },
   CANCELLED: {
-    label: "CANCELLED",
-    icon: "close-square",
+    label: "Cancelled",
+    labelKey: "label.statusCancelled",
+    icon: "close-circle",
     a11yText: "Cancelled",
+    pillTone: "muted",
     muted: true,
   },
   NEEDS_REVIEW: {
-    label: "NEEDS REVIEW",
+    label: "Needs review",
+    labelKey: "label.statusNeedsReview",
     icon: "danger-triangle",
     a11yText: "Needs human review",
-    muted: true,
+    pillTone: "amber",
   },
   PROPOSED: {
-    label: "PROPOSED",
+    label: "Proposed",
+    labelKey: "label.statusProposed",
     icon: "routing-2",
     a11yText: "Proposed assignment, not yet reserved",
+    pillTone: "ice",
   },
   PARTIALLY_APPROVED: {
-    label: "PARTIALLY APPROVED",
+    label: "Partial",
+    labelKey: "label.statusReserved",
     icon: "checklist-minimalistic",
     a11yText: "Partially approved",
+    pillTone: "ice",
   },
   APPROVED: {
-    label: "APPROVED",
+    label: "Approved",
+    labelKey: "label.statusReserved",
     icon: "shield-check",
     a11yText: "Approved",
-    inverted: true,
+    pillTone: "success",
   },
   STALE: {
-    label: "STALE",
+    label: "Stale",
+    labelKey: "label.statusNeedsReview",
     icon: "refresh",
     a11yText: "Stale data, refresh required",
-    muted: true,
+    pillTone: "amber",
   },
   FAILED: {
-    label: "FAILED",
-    icon: "danger-triangle",
+    label: "Failed",
+    labelKey: "label.statusUnknown",
+    icon: "danger-circle",
     a11yText: "Failed",
-    muted: true,
+    pillTone: "danger",
   },
   OPEN: {
-    label: "OPEN",
+    label: "Open",
+    labelKey: "label.open",
     icon: "home-2",
     a11yText: "Shelter open",
+    pillTone: "success",
   },
   CLOSED: {
-    label: "CLOSED",
+    label: "Closed",
+    labelKey: "label.closed",
     icon: "lock-keyhole",
     a11yText: "Shelter closed",
-    inverted: true,
+    pillTone: "muted",
     hatched: true,
-  },
-  FULL: {
-    label: "FULL",
-    icon: "bed",
-    a11yText: "Shelter full",
     muted: true,
   },
+  FULL: {
+    label: "Full",
+    labelKey: "label.closed",
+    icon: "bed",
+    a11yText: "Shelter full",
+    pillTone: "amber",
+  },
   AVAILABLE: {
-    label: "AVAILABLE",
+    label: "Available",
+    labelKey: "label.open",
     icon: "bus",
     a11yText: "Team available",
+    pillTone: "success",
   },
   BUSY: {
-    label: "BUSY",
+    label: "Busy",
+    labelKey: "label.closed",
     icon: "bus",
     a11yText: "Team busy",
+    pillTone: "navy",
     inverted: true,
   },
   OFFLINE: {
-    label: "OFFLINE",
+    label: "Offline",
+    labelKey: "label.closed",
     icon: "wi-fi-router-minimalistic",
     a11yText: "Offline",
+    pillTone: "muted",
     muted: true,
   },
 };
@@ -151,8 +184,10 @@ export interface UrgencyMeta {
   level: UrgencyLevel;
   numeric: number;
   label: string;
+  labelKey: string;
   icon: SolarIconName;
   variant: "linear" | "bold";
+  pillTone: PillSemanticTone;
   inverted: boolean;
   a11yText: string;
 }
@@ -161,37 +196,45 @@ export const URGENCY_META: Record<UrgencyLevel, UrgencyMeta> = {
   LOW: {
     level: "LOW",
     numeric: 1,
-    label: "LOW",
+    label: "Low",
+    labelKey: "label.low",
     icon: "alt-arrow-up",
     variant: "linear",
+    pillTone: "default",
     inverted: false,
     a11yText: "Urgency low",
   },
   MEDIUM: {
     level: "MEDIUM",
     numeric: 3,
-    label: "MEDIUM",
+    label: "Medium",
+    labelKey: "label.medium",
     icon: "double-alt-arrow-up",
     variant: "linear",
+    pillTone: "ice",
     inverted: false,
     a11yText: "Urgency medium",
   },
   HIGH: {
     level: "HIGH",
     numeric: 4,
-    label: "HIGH",
+    label: "High",
+    labelKey: "label.high",
     icon: "danger-triangle",
     variant: "bold",
+    pillTone: "amber",
     inverted: false,
     a11yText: "Urgency high",
   },
   CRITICAL: {
     level: "CRITICAL",
     numeric: 5,
-    label: "CRITICAL",
-    icon: "danger-square",
+    label: "Critical",
+    labelKey: "label.critical",
+    icon: "danger-triangle",
     variant: "bold",
-    inverted: true,
+    pillTone: "danger",
+    inverted: false,
     a11yText: "Urgency critical",
   },
 };

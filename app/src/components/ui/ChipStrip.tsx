@@ -99,41 +99,29 @@ export function ChipStrip<T extends string>(props: ChipStripProps<T>): ReactElem
                     : styles.chipInactive,
             ]}
           >
-            {({ pressed }) => (
-              <View style={styles.chipInner}>
-                {opt.icon ? (
-                  <Icon
-                    name={opt.icon}
-                    variant={active ? "bold" : "linear"}
-                    size={16}
-                    colorToken={
-                      disabled
-                        ? "onSurfaceVariant"
-                        : active
-                          ? "surface"
-                          : pressed
-                            ? "onPrimary"
-                            : "onSurface"
-                    }
-                  />
-                ) : null}
-                <Text
-                  variant="labelUppercase"
-                  numberOfLines={1}
-                  style={{
-                    color: disabled
-                      ? color.onSurfaceVariant
-                      : active
-                        ? color.surface
-                        : pressed
-                          ? color.onPrimary
-                          : color.onSurface,
-                  }}
-                >
-                  {opt.label}
-                </Text>
-              </View>
-            )}
+            <View style={styles.chipInner}>
+              {opt.icon ? (
+                <Icon
+                  name={opt.icon}
+                  variant={active ? "bold" : "linear"}
+                  size={16}
+                  colorToken={disabled ? "onSurfaceVariant" : active ? "onNavy" : "navy"}
+                />
+              ) : null}
+              <Text
+                variant="label"
+                numberOfLines={1}
+                style={{
+                  color: disabled
+                    ? color.onSurfaceVariant
+                    : active
+                      ? color.onNavy
+                      : color.onSurface,
+                }}
+              >
+                {opt.label}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -158,10 +146,7 @@ export function ChipStrip<T extends string>(props: ChipStripProps<T>): ReactElem
 const styles = StyleSheet.create({
   strip: {
     flexDirection: "row",
-    backgroundColor: color.border,
-    borderWidth: 1,
-    borderColor: color.border,
-    gap: 1,
+    gap: space.sm,
   },
   fullWidth: {
     width: "100%",
@@ -175,9 +160,10 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 48,
     minWidth: 48,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
-    borderRadius: radius.none,
+    borderRadius: radius.full,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -191,15 +177,19 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   chipInactive: {
-    backgroundColor: color.surface,
+    backgroundColor: color.surfaceAlt,
+    borderColor: color.border,
   },
   chipActive: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.navy,
+    borderColor: color.navy,
   },
   chipPressed: {
-    backgroundColor: color.primary,
+    backgroundColor: color.iceStrong,
+    borderColor: color.borderStrong,
   },
   chipDisabled: {
     backgroundColor: color.surfaceMuted,
+    borderColor: color.borderSubtle,
   },
 });

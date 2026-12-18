@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { CommittedAssignment, CoordinatorState } from "@/api/client";
@@ -18,6 +19,7 @@ export function CoordinatorHeaderStrip({
   state?: CoordinatorState;
   unmatchedCount?: number;
 }): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const pendingCount =
     state?.requests.filter((r) => r.request.status === "PENDING_VERIFICATION").length ?? 0;
@@ -28,28 +30,28 @@ export function CoordinatorHeaderStrip({
     <View testID={TEST_IDS.coordStatusStrip} style={styles.stripGrid}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${pendingCount} pending verification`}
+        accessibilityLabel={`${pendingCount} ${t("label.pending")}`}
         onPress={() => router.push("/coordinator")}
         style={styles.stripCell}
       >
-        <Text variant="monoData">PENDING {pendingCount}</Text>
+        <Text variant="monoData">{`${t("label.pending")} ${pendingCount}`}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${unmatchedCount} unmatched in current plan`}
+        accessibilityLabel={`${unmatchedCount} ${t("label.unmatched")}`}
         onPress={() => router.push("/coordinator/plan")}
         style={styles.stripCell}
       >
-        <Text variant="monoData">UNMATCHED {unmatchedCount}</Text>
+        <Text variant="monoData">{`${t("label.unmatched")} ${unmatchedCount}`}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${needsReviewCount} commitments need review`}
+        accessibilityLabel={`${needsReviewCount} ${t("label.review")}`}
         onPress={() => router.push("/coordinator")}
         style={[styles.stripCell, needsReviewCount > 0 ? styles.stripCellAlert : undefined]}
       >
         <Text variant="monoData" tone={needsReviewCount > 0 ? "inverse" : "default"}>
-          NEEDS REVIEW {needsReviewCount}
+          {`${t("label.review")} ${needsReviewCount}`}
         </Text>
       </Pressable>
     </View>
@@ -65,6 +67,7 @@ export function NeedsReviewStrip({
   assignments: readonly CommittedAssignment[];
   onReoptimize?: () => void;
 }): ReactElement | null {
+  const { t } = useTranslation();
   const [active, setActive] = useState<CommittedAssignment | null>(null);
   const [keptIds, setKeptIds] = useState<string[]>([]);
   const mutation = useCoordinatorAssignmentMutation(workspaceId);
@@ -76,36 +79,37 @@ export function NeedsReviewStrip({
     <View testID={TEST_IDS.needsReviewStrip} style={styles.reviewWrap}>
       <NoticeBanner
         variant="stale"
-        message={`NEEDS REVIEW (${flagged.length}) · SHELTER CLOSED AFFECTING COMMITMENTS`}
-        actionLabel={onReoptimize ? "RE-OPTIMIZE PENDING" : undefined}
+        message={`${t("label.statusNeedsReview")} (${flagged.length}) · ${t("msg.closureNotice")}`}
+        actionLabel={onReoptimize ? t("btn.reOptimize") : undefined}
         onAction={onReoptimize}
       />
       {flagged.map((asg) => (
         <View key={asg.id} style={styles.reviewRow}>
           <View style={styles.reviewMeta}>
             <Text variant="cardTitle">
-              {asg.requestId.toUpperCase()} → {asg.shelterId.toUpperCase()}
+              {`${asg.requestId.toUpperCase()} → ${asg.shelterId.toUpperCase()}`}
             </Text>
             <Text variant="caption" tone="muted">
-              PREVIOUS: {asg.previousStatus ?? "RESERVED"} · TEAM: {asg.teamId ?? "SELF TRAVEL"}
-              {keptIds.includes(asg.id) ? " · KEPT FOR MANUAL COORDINATION" : ""}
+              {`${asg.teamId ?? t("label.selfTravel")}${
+                keptIds.includes(asg.id) ? ` · ${t("btn.keepReview")}` : ""
+              }`}
             </Text>
           </View>
           <View style={styles.reviewActions}>
             <StatusBadge status="NEEDS_REVIEW" />
-            <ButtonText label="RESOLVE" onPress={() => setActive(asg)} />
+            <ButtonText label={t("btn.resolve")} onPress={() => setActive(asg)} />
           </View>
         </View>
       ))}
 
       <BottomSheet
         visible={Boolean(active)}
-        title={active ? `RESOLVE ${active.requestId.toUpperCase()}` : ""}
+        title={active ? t("title.resolveAssignment", { id: active.requestId.toUpperCase() }) : ""}
         onClose={() => setActive(null)}
         confirmAction={
           active
             ? {
-                label: "CANCEL ASSIGNMENT & RELEASE BEDS",
+                label: t("btn.releaseBeds"),
                 loading: mutation.isPending,
                 onConfirm: () => {
                   mutation.mutate(
@@ -123,13 +127,10 @@ export function NeedsReviewStrip({
         {active ? (
           <View style={styles.sheetBody}>
             <Text variant="bodyMd" align="left">
-              Shelter {active.shelterId.toUpperCase()} was closed while this assignment was{" "}
-              {active.previousStatus ?? "RESERVED"}. People in transit are never silently rerouted.
-              Cancel this unused reservation to free the request for re-planning, or keep the record
-              under review while coordinating directly with responder {active.teamId ?? "team"}.
+              {t("msg.closureNotice")}
             </Text>
             <ButtonSecondary
-              label="KEEP FOR MANUAL COORDINATION"
+              label={t("btn.keepReview")}
               onPress={() => {
                 setKeptIds((prev) => (prev.includes(active.id) ? prev : [...prev, active.id]));
                 setActive(null);
@@ -145,26 +146,26 @@ export function NeedsReviewStrip({
 const styles = StyleSheet.create({
   stripGrid: {
     flexDirection: "row",
-    backgroundColor: color.border,
+    backgroundColor: color.borderSubtle,
     borderBottomWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
     gap: 1,
   },
   stripCell: {
     flex: 1,
-    minHeight: 34,
-    backgroundColor: color.surfaceMuted,
+    minHeight: 36,
+    backgroundColor: color.ice,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.xs,
     paddingVertical: space.xs,
   },
   stripCellAlert: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.navy,
   },
   reviewWrap: {
     borderBottomWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
     backgroundColor: color.surface,
   },
   reviewRow: {
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderTopWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
     backgroundColor: color.surfaceAlt,
     gap: space.sm,
   },

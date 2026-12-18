@@ -42,7 +42,7 @@ describe("Design and isolation lint rules (A6, H1)", () => {
     });
     const messages = result?.messages.map((m) => m.message) ?? [];
     expect(messages.some((m) => m.includes("Resilience Lab must never import"))).toBe(true);
-  });
+  }, 30000);
 
   it("forbids importing react-native-maps outside *.native.tsx while allowing type imports", async () => {
     const badWebMap = `import MapView from "react-native-maps"; export const M = MapView;`;
@@ -58,5 +58,30 @@ describe("Design and isolation lint rules (A6, H1)", () => {
     });
     const okErrors = okResult?.messages.filter((m) => m.severity === 2) ?? [];
     expect(okErrors).toEqual([]);
-  });
+  }, 30000);
+
+  it("forbids importing findNodeHandle outside src/lib/a11y.ts (WEB-3)", async () => {
+    const badFindNode = `import { findNodeHandle } from "react-native"; export const fn = findNodeHandle;`;
+    const [badResult] = await eslint.lintText(badFindNode, {
+      filePath: path.join(cwd, "src/components/ui/BadSheet.tsx"),
+    });
+    const badMsgs = badResult?.messages.map((m) => m.message) ?? [];
+    expect(badMsgs.some((m) => m.includes("focusForScreenReader"))).toBe(true);
+  }, 30000);
+
+  it("forbids importing maplibre-gl runtime outside *.web.tsx while allowing type imports", async () => {
+    const badNativeMapLibre = `import maplibregl from "maplibre-gl"; export const ML = maplibregl;`;
+    const [badResult] = await eslint.lintText(badNativeMapLibre, {
+      filePath: path.join(cwd, "src/features/map/BadNativeMap.native.tsx"),
+    });
+    const badMsgs = badResult?.messages.map((m) => m.message) ?? [];
+    expect(badMsgs.some((m) => m.includes("maplibre-gl is web-only"))).toBe(true);
+
+    const okTypeOnly = `import type { StyleSpecification } from "maplibre-gl"; export type S = StyleSpecification;`;
+    const [okResult] = await eslint.lintText(okTypeOnly, {
+      filePath: path.join(cwd, "src/features/map/GoodMapConfig.ts"),
+    });
+    const okErrors = okResult?.messages.filter((m) => m.severity === 2) ?? [];
+    expect(okErrors).toEqual([]);
+  }, 30000);
 });

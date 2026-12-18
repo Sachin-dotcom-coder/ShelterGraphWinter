@@ -1,4 +1,4 @@
-.PHONY: setup check test lint dev bench app-install app-start app-android app-lint app-typecheck app-test app-e2e tokens icons
+.PHONY: setup check test lint dev bench app-install app-start app-android app-lint app-typecheck app-test app-e2e tokens icons contrast-check copy-check i18n-check
 
 setup:
 	./scripts/setup.sh
@@ -50,3 +50,12 @@ tokens:
 
 icons:
 	node app/scripts/gen-icons.ts
+
+contrast-check:
+	node app/scripts/contrast-check.ts
+
+copy-check:
+	node app/scripts/copy-budget.ts
+
+i18n-check:
+	node app/scripts/i18n-check.ts

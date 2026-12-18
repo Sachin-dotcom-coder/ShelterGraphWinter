@@ -24,18 +24,16 @@ function renderTree(element: React.ReactElement): string {
 
 describe("Track B component rendering (K2)", () => {
   it("renders typography, buttons, chips, stepper, checkbox, and toggle", () => {
-    expect(renderTree(React.createElement(Text, { variant: "labelUppercase" }, "HELLO"))).toContain(
-      "HELLO",
-    );
+    expect(renderTree(React.createElement(Text, { variant: "label" }, "HELLO"))).toContain("HELLO");
     expect(
       renderTree(
         React.createElement(
           ScreenRedGuardProvider,
           null,
-          React.createElement(ButtonPrimary, { label: "SUBMIT", loading: true, onPress: () => {} }),
+          React.createElement(ButtonPrimary, { label: "Submit", loading: true, onPress: () => {} }),
         ),
       ),
-    ).toContain("WORKING…");
+    ).toContain("Working…");
     expect(
       renderTree(React.createElement(ButtonSecondary, { label: "CANCEL", onPress: () => {} })),
     ).toContain("CANCEL");
@@ -61,7 +59,7 @@ describe("Track B component rendering (K2)", () => {
     ).toContain("AGREE");
     expect(
       renderTree(React.createElement(ToggleStrip, { value: false, onChange: () => {} })),
-    ).toContain("OFF");
+    ).toContain("Off");
   });
 
   it("renders badges, progress bar, notice banner, hero numeral, and domain components", () => {
@@ -69,13 +67,13 @@ describe("Track B component rendering (K2)", () => {
       renderTree(
         React.createElement(NoticeBanner, { variant: "error", message: "ERR", refId: "R-1" }),
       ),
-    ).toContain("REF: R-1");
+    ).toContain("Ref R-1");
     expect(renderTree(React.createElement(UrgencyBadge, { urgency: "CRITICAL" }))).toContain(
-      "CRITICAL",
+      "Critical",
     );
     expect(
       renderTree(React.createElement(StatusBadge, { status: "PENDING_VERIFICATION" })),
-    ).toContain("PENDING VERIFICATION");
+    ).toContain("Waiting to check");
     expect(
       renderTree(React.createElement(ProgressBar, { value: 12, max: 40, valueLabel: "12/40" })),
     ).toContain("12/40");
@@ -83,7 +81,7 @@ describe("Track B component rendering (K2)", () => {
       renderTree(
         React.createElement(HeroNumeral, {
           value: 142,
-          kicker: "BEDS",
+          kicker: "Beds free nearby",
           accessibilityLabel: "142 beds",
         }),
       ),
@@ -93,9 +91,9 @@ describe("Track B component rendering (K2)", () => {
     const closedShelter = shelterToPublic(INITIAL_SHELTERS[4]!, "2026-12-17T14:02:00Z");
     expect(
       renderTree(React.createElement(ShelterCard, { shelter: openShelter, distanceKm: 3.2 })),
-    ).toContain("AVAILABLE, NOT RESERVED");
+    ).toContain("3.2 KM");
     expect(renderTree(React.createElement(ShelterCard, { shelter: closedShelter }))).toContain(
-      "CLOSED",
+      "Closed",
     );
 
     expect(
@@ -105,7 +103,7 @@ describe("Track B component rendering (K2)", () => {
           selfTravel: true,
         }),
       ),
-    ).toContain("SKIPPED (SELF-TRAVEL)");
+    ).toContain("Can travel myself");
 
     expect(
       renderTree(React.createElement(EmptyState, { title: "EMPTY", body: "Nothing" })),

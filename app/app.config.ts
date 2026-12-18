@@ -20,17 +20,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "android.permission.FOREGROUND_SERVICE_LOCATION",
     ],
     adaptiveIcon: {
-      backgroundColor: "#F5F5F5",
+      backgroundColor: "#F3F7FB",
       foregroundImage: "./assets/android-icon-foreground.png",
       backgroundImage: "./assets/android-icon-background.png",
       monochromeImage: "./assets/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
-    ...(process.env.ANDROID_GOOGLE_MAPS_API_KEY
+    ...(process.env.GOOGLE_MAPS_ANDROID_API_KEY || process.env.ANDROID_GOOGLE_MAPS_API_KEY
       ? {
           config: {
             googleMaps: {
-              apiKey: process.env.ANDROID_GOOGLE_MAPS_API_KEY,
+              apiKey:
+                process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? process.env.ANDROID_GOOGLE_MAPS_API_KEY,
             },
           },
         }
@@ -45,6 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-secure-store",
     "expo-font",
     "expo-splash-screen",
+    "expo-localization",
   ],
   extra: {
     nativeMapsConfigured: Boolean(process.env.ANDROID_GOOGLE_MAPS_API_KEY),

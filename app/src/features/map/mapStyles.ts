@@ -1,13 +1,13 @@
 import type { MapStyleElement } from "react-native-maps";
 
 /**
- * Monochrome grayscale Google Map style (D2):
- * Suppresses POI/transit/park color clutter so black & red operational overlays dominate.
+ * Soft Winter-Blue Map Style (Theme v2 / THEME-7):
+ * Cool light gray land with pale icy-blue water and muted roads so navy/red/blue markers pop clearly.
  */
 export const WINTERLINK_GRAYSCALE_MAP_STYLE: MapStyleElement[] = [
   {
     elementType: "geometry",
-    stylers: [{ color: "#f5f5f5" }],
+    stylers: [{ color: "#eef3f8" }],
   },
   {
     elementType: "labels.icon",
@@ -15,11 +15,11 @@ export const WINTERLINK_GRAYSCALE_MAP_STYLE: MapStyleElement[] = [
   },
   {
     elementType: "labels.text.fill",
-    stylers: [{ color: "#666666" }],
+    stylers: [{ color: "#4a5b70" }],
   },
   {
     elementType: "labels.text.stroke",
-    stylers: [{ color: "#f5f5f5" }],
+    stylers: [{ color: "#f3f7fb" }],
   },
   {
     featureType: "administrative.land_parcel",
@@ -32,17 +32,17 @@ export const WINTERLINK_GRAYSCALE_MAP_STYLE: MapStyleElement[] = [
   {
     featureType: "road",
     elementType: "geometry",
-    stylers: [{ color: "#dcdcdc" }],
+    stylers: [{ color: "#dde5ee" }],
   },
   {
     featureType: "road.arterial",
     elementType: "geometry",
-    stylers: [{ color: "#cccccc" }],
+    stylers: [{ color: "#cfd9e4" }],
   },
   {
     featureType: "road.highway",
     elementType: "geometry",
-    stylers: [{ color: "#b8b8b8" }],
+    stylers: [{ color: "#bdcad9" }],
   },
   {
     featureType: "transit",
@@ -51,6 +51,6 @@ export const WINTERLINK_GRAYSCALE_MAP_STYLE: MapStyleElement[] = [
   {
     featureType: "water",
     elementType: "geometry",
-    stylers: [{ color: "#e5e5e5" }],
+    stylers: [{ color: "#d8ecfa" }],
   },
 ];

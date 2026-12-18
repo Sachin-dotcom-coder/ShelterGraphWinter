@@ -1,23 +1,29 @@
-import { StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { RoleGate } from "../../auth/RoleGate";
+import { BottomSheet } from "../../components/ui/BottomSheet";
+import { Icon } from "../../components/ui/Icon";
 import { TabBar, TopAppBar } from "../../components/ui/NavigationChrome";
 import { NoticeBanner } from "../../components/ui/NoticeBanner";
-import { COMMUNITY_DISCLAIMER } from "../../features/community/copy";
+import { Text } from "../../components/ui/Text";
 import { useOnlineFocusWiring } from "../../state/useOnlineFocus";
 import { TEST_IDS } from "../../testing/ids";
-import { color } from "../../theme/tokens";
-
-const COMMUNITY_TABS = [
-  { key: "index", label: "SHELTERS", icon: "home-2" as const },
-  { key: "request", label: "REQUEST", icon: "hand-heart" as const },
-  { key: "my-status", label: "MY STATUS", icon: "checklist-minimalistic" as const },
-];
+import { color, space } from "../../theme/tokens";
 
 export default function CommunityLayout() {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const { isOnline } = useOnlineFocusWiring();
+  const [infoOpen, setInfoOpen] = useState(false);
+
+  const communityTabs = [
+    { key: "index", label: t("label.tabShelters"), icon: "home-2" as const },
+    { key: "request", label: t("label.tabRequest"), icon: "hand-heart" as const },
+    { key: "my-status", label: t("label.tabStatus"), icon: "checklist-minimalistic" as const },
+  ];
 
   const activeKey = pathname.includes("my-status")
     ? "my-status"
@@ -29,31 +35,43 @@ export default function CommunityLayout() {
     <RoleGate allowedRole="COMMUNITY">
       <View style={styles.container}>
         <TopAppBar
-          title="WINTERLINK"
-          role="COMMUNITY"
+          title={t("title.app")}
           onBack={pathname !== "/community" ? () => router.back() : undefined}
         />
-        <NoticeBanner
-          testID={TEST_IDS.disclaimerBanner}
-          variant="disclaimer"
-          message={COMMUNITY_DISCLAIMER}
-        />
+        <View style={styles.slimBar} testID={TEST_IDS.disclaimerBanner}>
+          <View style={styles.slimLeft}>
+            <Icon name="info-circle" variant="linear" size={16} tone="navy" />
+            <Text variant="caption" tone="navy" numberOfLines={1} style={styles.slimText}>
+              {t("msg.disclaimerSlim")}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("title.prototypeInfo")}
+            onPress={() => setInfoOpen(true)}
+            style={styles.infoHit}
+          >
+            <Icon name="info-circle" variant="bold" size={16} tone="navy" />
+          </Pressable>
+        </View>
+
         {!isOnline ? (
           <NoticeBanner
             testID={TEST_IDS.offlineBanner}
             variant="offline"
-            message="OFFLINE · SHOWING SAVED PUBLIC SHELTERS"
+            message={t("msg.offlineShelters")}
           />
         ) : null}
+
         <Tabs
           screenOptions={{ headerShown: false, animation: "none" }}
           tabBar={() => (
             <TabBar
-              items={COMMUNITY_TABS}
+              items={communityTabs}
               activeKey={activeKey}
               onSelect={(key) => {
                 if (key === "index") router.replace("/community");
-                else if (key === "request") router.replace("/community/location");
+                else if (key === "request") router.replace("/community/request");
                 else router.replace("/community/my-status");
               }}
             />
@@ -65,6 +83,14 @@ export default function CommunityLayout() {
           <Tabs.Screen name="my-status" />
           <Tabs.Screen name="shelter/[id]" />
         </Tabs>
+
+        <BottomSheet
+          visible={infoOpen}
+          title={t("title.prototypeInfo")}
+          onClose={() => setInfoOpen(false)}
+        >
+          <Text variant="bodyMd">{t("legal.disclaimerFull")}</Text>
+        </BottomSheet>
       </View>
     </RoleGate>
   );
@@ -74,5 +100,32 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: color.surface,
+  },
+  slimBar: {
+    minHeight: 40,
+    backgroundColor: color.ice,
+    borderBottomWidth: 1,
+    borderColor: color.borderSubtle,
+    paddingLeft: space.lg,
+    paddingRight: space.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
+  slimLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+  },
+  slimText: {
+    flex: 1,
+  },
+  infoHit: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

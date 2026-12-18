@@ -116,7 +116,7 @@ describe("Track C/K1 pure utilities and state", () => {
 
     const err429 = mapErrorToAppError(new ApiClientError(429, "Limit"));
     expect(err429.kind).toBe("rateLimited");
-    expect(describeAppError(err429).message).toContain("TRY AGAIN");
+    expect(describeAppError(err429).message).toContain("Too many requests");
   });
 
   it("enforces request & responder state machines (E9, G3)", () => {
@@ -148,8 +148,8 @@ describe("Track C/K1 pure utilities and state", () => {
       }).success,
     ).toBe(false);
 
-    expect(computeHeroFontSize("142")).toBe(144);
-    expect(computeHeroFontSize("1,284")).toBe(112);
+    expect(computeHeroFontSize("142")).toBe(88);
+    expect(computeHeroFontSize("1,284")).toBe(76);
     expect(resolveGridColumns(3, 320, true)).toBe(2);
     expect(resolveGridColumns(3, 360, true)).toBe(3);
   });
@@ -198,7 +198,7 @@ describe("Track C/K1 pure utilities and state", () => {
 
   it("translates all solver unassigned reason codes without invented counterfactuals (F6)", () => {
     expect(translateUnassignedReason("no_compatible_shelter")).toContain("No open shelter");
-    expect(translateUnassignedReason("insufficient_capacity")).toContain("lack enough beds");
+    expect(translateUnassignedReason("insufficient_capacity")).toContain("enough free beds");
     expect(translateUnassignedReason("no_team")).toContain("team");
   });
 

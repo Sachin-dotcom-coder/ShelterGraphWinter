@@ -1,4 +1,5 @@
-import { useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { Linking, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { appTransport } from "@/api/transport";
@@ -9,9 +10,8 @@ import { ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button"
 import { ToggleStrip } from "@/components/ui/Inputs";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { PickupPinMarker, ShelterMapMarker, TeamMapMarker } from "@/features/map/MapMarkers";
-import { RouteLine } from "@/features/map/RouteLine";
 import { WinterMap } from "@/features/map/WinterMap";
+import type { MapLineItem, MapMarkerItem } from "@/features/map/WinterMap.types";
 import { DEMO_ROUTE_POLYLINES } from "@/mocks/fixtures/data";
 import { queryKeys } from "@/state/queryClient";
 import { TEST_IDS } from "@/testing/ids";
@@ -22,6 +22,7 @@ import { useEffectiveSession } from "@/auth/RoleGate";
 import { usePrivatePickup } from "@/query/privatePickup";
 
 export function ResponderMapScreen(): ReactElement {
+  const { t } = useTranslation();
   useScreenCaptureGuard();
   const { isMockMode } = useEffectiveSession();
 
@@ -48,31 +49,81 @@ export function ResponderMapScreen(): ReactElement {
   });
 
   const dest = active ? sheltersQuery.data?.find((s) => s.id === active.shelterId) : undefined;
-  const pickup = pickupQuery.data?.preciseCoordinates;
-  const destCoords = dest?.coordinates;
+  const pickup = useMemo(
+    () => pickupQuery.data?.preciseCoordinates ?? null,
+    [pickupQuery.data?.preciseCoordinates],
+  );
+  const destCoords = useMemo(() => dest?.coordinates ?? null, [dest]);
 
   const polyKey = active ? `${active.requestId}->${active.shelterId}` : "";
   const realPoly = isMockMode ? DEMO_ROUTE_POLYLINES[polyKey] : undefined;
-  const routeCoords = realPoly ?? (pickup && destCoords ? [pickup, destCoords] : []);
+  const routeCoords = useMemo(
+    () => realPoly ?? (pickup && destCoords ? [pickup, destCoords] : []),
+    [realPoly, pickup, destCoords],
+  );
   const simPosition = useSimulatedVehicle(routeCoords, isMockMode && !sharing && Boolean(active));
+
+  const mapMarkers = useMemo<MapMarkerItem[]>(() => {
+    if (!active || !pickup || !destCoords) return [];
+    const list: MapMarkerItem[] = [
+      {
+        id: active.requestId,
+        kind: "pickup",
+        lat: pickup.lat,
+        lng: pickup.lng,
+        label: active.requestId.toUpperCase(),
+      },
+      {
+        id: active.shelterId,
+        kind: "destination",
+        lat: destCoords.lat,
+        lng: destCoords.lng,
+        closed: dest?.status === "CLOSED",
+        label: dest?.name ?? active.shelterId,
+      },
+    ];
+    if (isMockMode && simPosition) {
+      list.push({
+        id: active.teamId ?? active.id,
+        kind: "team",
+        lat: simPosition.lat,
+        lng: simPosition.lng,
+        label: active.teamId ?? t("label.teams"),
+      });
+    }
+    return list;
+  }, [active, pickup, destCoords, dest, isMockMode, simPosition, t]);
+
+  const mapLines = useMemo<MapLineItem[]>(() => {
+    if (!active || routeCoords.length < 2) return [];
+    return [
+      {
+        id: active.id,
+        kind: realPoly ? "route" : "estimate",
+        points: routeCoords,
+      },
+    ];
+  }, [active, realPoly, routeCoords]);
+
+  const mapCenter = useMemo(
+    () =>
+      pickup && destCoords
+        ? { lat: (pickup.lat + destCoords.lat) / 2, lng: (pickup.lng + destCoords.lng) / 2 }
+        : { lat: 28.6139, lng: 77.209 },
+    [pickup, destCoords],
+  );
 
   if (!active) {
     return (
       <View style={styles.emptyPad}>
-        <EmptyState
-          title="NO ACTIVE ROUTE"
-          body="Your route will appear here once a coordinator assigns an approved pickup."
-        />
+        <EmptyState title={t("title.noActiveRoute")} body={t("msg.noActiveRoute")} />
       </View>
     );
   }
   if (!pickup || !destCoords) {
     return (
       <View style={styles.emptyPad}>
-        <EmptyState
-          title="PICKUP LOCATION UNAVAILABLE"
-          body="Location consent may have expired or this assignment may need review. Refresh your tasks."
-        />
+        <EmptyState title={t("title.pickupUnavailable")} body={t("msg.pickupUnavailable")} />
       </View>
     );
   }
@@ -81,10 +132,7 @@ export function ResponderMapScreen(): ReactElement {
     <ScreenRedGuardProvider>
       <View style={styles.root}>
         {dest?.status === "CLOSED" ? (
-          <NoticeBanner
-            variant="stale"
-            message="DESTINATION SHELTER CLOSED · WAIT FOR COORDINATOR INSTRUCTION"
-          />
+          <NoticeBanner variant="stale" message={t("msg.destClosed")} />
         ) : null}
 
         <View style={styles.sharingBar}>
@@ -92,10 +140,10 @@ export function ResponderMapScreen(): ReactElement {
             variant="info"
             message={
               !isMockMode
-                ? "ESTIMATED CONNECTION · LIVE LOCATION SHARING UNAVAILABLE"
+                ? t("msg.liveSharingUnavailable")
                 : sharing
-                  ? "SHARING FOREGROUND LOCATION WITH COORDINATORS"
-                  : "SIMULATED MOVEMENT · LIVE SHARING OFF"
+                  ? t("msg.sharingLocation")
+                  : t("msg.simulatedMovement")
             }
           />
           {isMockMode ? (
@@ -103,8 +151,8 @@ export function ResponderMapScreen(): ReactElement {
               <ToggleStrip
                 testID={TEST_IDS.responderSharingToggle}
                 value={sharing}
-                onLabel="SHARING LOCATION"
-                offLabel="STOPPED"
+                onLabel={t("label.sharingLocation")}
+                offLabel={t("label.stopped")}
                 onChange={(next) => {
                   if (next) {
                     setConsentModalOpen(true);
@@ -121,30 +169,18 @@ export function ResponderMapScreen(): ReactElement {
 
         <View style={styles.mapWrap}>
           <WinterMap
-            region={{
-              latitude: (pickup.lat + destCoords.lat) / 2,
-              longitude: (pickup.lng + destCoords.lng) / 2,
-              latitudeDelta: 0.04,
-              longitudeDelta: 0.04,
-            }}
+            testID="map-container"
+            center={mapCenter}
+            markers={mapMarkers}
+            lines={mapLines}
+            fitToContent
             showControls={false}
-          >
-            <PickupPinMarker coordinate={pickup} />
-            <ShelterMapMarker
-              id={active.shelterId}
-              coordinate={destCoords}
-              closed={dest?.status === "CLOSED"}
-            />
-            {isMockMode && simPosition ? (
-              <TeamMapMarker id={active.teamId ?? "team"} coordinate={simPosition} />
-            ) : null}
-            <RouteLine coordinates={routeCoords} kind={realPoly ? "route" : "estimate"} />
-          </WinterMap>
+          />
         </View>
 
         <View style={styles.footer}>
           <ButtonSecondary
-            label="NAVIGATE TO DESTINATION (EXTERNAL MAPS)"
+            label={t("btn.navigate")}
             icon="routing-2"
             onPress={() => {
               const url = `https://www.google.com/maps/dir/?api=1&destination=${destCoords.lat},${destCoords.lng}`;
@@ -155,10 +191,10 @@ export function ResponderMapScreen(): ReactElement {
 
         <BottomSheet
           visible={consentModalOpen}
-          title="ENABLE FOREGROUND LOCATION SHARING?"
+          title={t("title.enableSharing")}
           onClose={() => setConsentModalOpen(false)}
           confirmAction={{
-            label: "START FOREGROUND SHARING",
+            label: t("btn.startSharing"),
             onConfirm: () => {
               setSharing(true);
               setConsentModalOpen(false);
@@ -166,8 +202,7 @@ export function ResponderMapScreen(): ReactElement {
           }}
         >
           <Text variant="bodyMd" align="left">
-            Location updates are sent only while WinterLink is open in the foreground and stop
-            immediately when you background the app, sign out, or tap STOPPED.
+            {t("msg.sharingStopHelp")}
           </Text>
         </BottomSheet>
       </View>

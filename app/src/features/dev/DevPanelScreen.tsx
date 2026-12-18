@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Role } from "@/auth/roleRouting";
@@ -12,14 +13,26 @@ import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { environment } from "@/config/environment";
 import { resetMockState } from "@/mocks/transport";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLanguageStore } from "@/state/languageStore";
 import { useDevScenarioStore, type ForcedErrorMode } from "@/state/stores";
 import { TEST_IDS } from "@/testing/ids";
 import { color, space } from "@/theme/tokens";
 
+const ROLE_KEY_MAP: Record<Role, string> = {
+  COMMUNITY: "role.community",
+  COORDINATOR: "role.coordinator",
+  RESPONDER: "role.responder",
+};
+
 export function DevPanelScreen(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const scenario = useDevScenarioStore();
+  const lang = useLanguageStore((s) => s.lang);
+  const setLanguage = useLanguageStore((s) => s.setLanguage);
+  const pseudoLocale = useLanguageStore((s) => s.pseudoLocale);
+  const setPseudoLocale = useLanguageStore((s) => s.setPseudoLocale);
 
   const handleResetAll = async () => {
     resetMockState();
@@ -29,32 +42,38 @@ export function DevPanelScreen(): ReactElement {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Strip label={`DEV PANEL · SCENARIO: ${scenario.scenarioName.toUpperCase()}`} mono />
+      <Strip label={`${t("title.devPanel")} · ${scenario.scenarioName.toUpperCase()}`} mono />
 
       <DataGrid
         items={[
-          { label: "TRANSPORT", value: scenario.useMocks ? "MOCKS" : "REAL API" },
-          { label: "ROLE", value: scenario.activeRole },
-          { label: "LATENCY", value: `${scenario.latencyMs} MS`, mono: true },
-          { label: "FORCED FAULT", value: scenario.forcedError.toUpperCase() },
-          { label: "API BASE", value: environment.apiUrl ?? "127.0.0.1:8000", mono: true },
-          { label: "CONTRACT", value: "OPENAPI V0.2.0", mono: true },
+          {
+            label: t("label.mode"),
+            value: scenario.useMocks ? t("label.demoData") : t("label.liveApi"),
+          },
+          { label: t("label.activeRole"), value: t(ROLE_KEY_MAP[scenario.activeRole]) },
+          { label: t("label.latency"), value: `${scenario.latencyMs} MS`, mono: true },
+          { label: t("label.forcedFault"), value: scenario.forcedError.toUpperCase() },
+          {
+            label: t("label.workspace"),
+            value: environment.apiUrl ?? "127.0.0.1:8000",
+            mono: true,
+          },
         ]}
       />
 
-      <GroupHeader label="ACTIVE ROLE (MOCK / DEMO MODE)" />
+      <GroupHeader label={t("label.activeRole")} />
       <ChipStrip<Role>
         value={scenario.activeRole}
         onChange={(role) => scenario.setActiveRole(role)}
         options={[
-          { value: "COMMUNITY", label: "COMMUNITY" },
-          { value: "COORDINATOR", label: "COORDINATOR" },
-          { value: "RESPONDER", label: "RESPONDER" },
+          { value: "COMMUNITY", label: t("role.community") },
+          { value: "COORDINATOR", label: t("role.coordinator") },
+          { value: "RESPONDER", label: t("role.responder") },
         ]}
       />
 
       <ButtonSecondary
-        label={`OPEN ${scenario.activeRole} CONSOLE`}
+        label={t("btn.openRole", { role: t(ROLE_KEY_MAP[scenario.activeRole]) })}
         onPress={() => {
           if (scenario.activeRole === "COMMUNITY") router.push("/community");
           else if (scenario.activeRole === "COORDINATOR") router.push("/coordinator");
@@ -62,84 +81,93 @@ export function DevPanelScreen(): ReactElement {
         }}
       />
 
-      <GroupHeader label="TRANSPORT & GPS SIMULATION" />
+      <GroupHeader label={t("label.language")} />
+      <ChipStrip<"en" | "hi">
+        value={lang}
+        onChange={(next) => void setLanguage(next)}
+        options={[
+          { value: "en", label: "EN" },
+          { value: "hi", label: "हिं" },
+        ]}
+      />
       <ToggleStrip
-        label="USE MOCK TRANSPORT"
+        label={t("label.pseudoLocale")}
+        value={pseudoLocale}
+        onChange={(next) => void setPseudoLocale(next)}
+      />
+
+      <GroupHeader label={t("label.demoConsole")} />
+      <ToggleStrip
+        label={t("label.useMocks")}
         value={scenario.useMocks}
         onChange={scenario.setUseMocks}
       />
       <ToggleStrip
-        label="FORCE GPS DENIED"
+        label={t("label.forceGpsDenied")}
         value={scenario.gpsDenied}
         onChange={scenario.setGpsDenied}
       />
 
-      <GroupHeader label="NETWORK LATENCY" />
+      <GroupHeader label={t("label.latency")} />
       <ChipStrip<`${number}`>
         value={`${scenario.latencyMs}`}
         onChange={(v) => scenario.setLatencyMs(Number(v))}
         options={[
-          { value: "0", label: "0 MS" },
-          { value: "120", label: "120 MS" },
-          { value: "1200", label: "1.2 S" },
+          { value: "0", label: t("label.msValue", { value: 0 }) },
+          { value: "120", label: t("label.msValue", { value: 120 }) },
+          { value: "1200", label: t("label.secValue", { value: 1.2 }) },
         ]}
       />
 
-      <GroupHeader label="FORCE NEXT FAULT" />
+      <GroupHeader label={t("label.forcedFault")} />
       <ChipStrip<ForcedErrorMode>
         scrollable
         value={scenario.forcedError}
         onChange={scenario.setForcedError}
         options={[
-          { value: "none", label: "NONE" },
-          { value: "409", label: "409 CONFLICT" },
-          { value: "429", label: "429 LIMIT" },
-          { value: "503", label: "503 DOWN" },
-          { value: "timeout", label: "TIMEOUT" },
-          { value: "offline", label: "OFFLINE" },
+          { value: "none", label: t("label.none") },
+          { value: "409", label: "409" },
+          { value: "429", label: "429" },
+          { value: "503", label: "503" },
+          { value: "timeout", label: t("label.timeout") },
+          { value: "offline", label: t("label.offline") },
         ]}
       />
 
-      <GroupHeader label="SCENARIO PRESETS (MAESTRO / DEMO)" />
+      <GroupHeader label={t("label.developerOptions")} />
       <View style={styles.btnGrid}>
         <ButtonSecondary
           testID={TEST_IDS.devScenarioBtn("stale-plan")}
-          label="PRESET: STALE PLAN (409)"
+          label={t("btn.stalePreset")}
           onPress={() => scenario.applyScenarioPreset("stale-plan")}
         />
         <ButtonSecondary
           testID={TEST_IDS.devScenarioBtn("gps-denied")}
-          label="PRESET: GPS DENIED"
+          label={t("btn.gpsOffPreset")}
           onPress={() => scenario.applyScenarioPreset("gps-denied")}
         />
         <ButtonSecondary
           testID={TEST_IDS.devScenarioBtn("offline")}
-          label="PRESET: OFFLINE"
+          label={t("label.offline")}
           onPress={() => scenario.applyScenarioPreset("offline")}
         />
         <ButtonSecondary
-          label="RESET MOCK DATA & FLAGS"
+          label={t("btn.resetAll")}
           icon="restart"
           onPress={() => void handleResetAll()}
         />
       </View>
 
-      <GroupHeader label="DIAGNOSTIC SCREENS" />
+      <GroupHeader label={t("title.gallery")} />
       <View style={styles.btnGrid}>
+        <ButtonSecondary label={t("btn.openGallery")} onPress={() => router.push("/dev/gallery")} />
         <ButtonSecondary
-          label="DESIGN SYSTEM GALLERY (B15)"
-          onPress={() => router.push("/dev/gallery")}
-        />
-        <ButtonSecondary
-          label="MAP PERF BENCHMARK (D9)"
+          label={t("btn.openBenchmark")}
           onPress={() => router.push("/dev/perf-bench")}
         />
       </View>
 
-      <NoticeBanner
-        variant="info"
-        message="DEV PANEL IS FOR DEMO AND TESTING · HIDDEN IN PRODUCTION RELEASE"
-      />
+      <NoticeBanner variant="info" message={t("msg.devPanelWarning")} />
     </ScrollView>
   );
 }
@@ -150,9 +178,9 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   content: {
-    padding: space.md,
+    padding: space.lg,
     gap: space.md,
-    paddingBottom: space.xl,
+    paddingBottom: space.xxl,
   },
   btnGrid: {
     gap: space.sm,

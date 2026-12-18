@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -8,12 +9,14 @@ import { useEffectiveSession } from "@/auth/RoleGate";
 import { DataGrid } from "@/components/domain/DataGrid";
 import { RoleChip } from "@/components/domain/MapLegend";
 import { queryKeys } from "@/state/queryClient";
+import { StatusBadge } from "@/components/ui/Badges";
 import { ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 
 export function ResponderMeScreen(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const auth = useAuth();
   const { membership, role, isMockMode } = useEffectiveSession();
@@ -27,41 +30,45 @@ export function ResponderMeScreen(): ReactElement {
     <ScreenRedGuardProvider>
       <ScrollView style={styles.root} contentContainerStyle={styles.content}>
         <View style={styles.headerCard}>
-          <Text variant="headlineLg">RESPONDER PROFILE</Text>
+          <Text variant="headlineLg">{t("title.responderProfile")}</Text>
           <RoleChip role={role} />
         </View>
 
         <DataGrid
           items={[
-            { label: "USER ID", value: membership?.id.toUpperCase() ?? "UNKNOWN", mono: true },
+            { label: t("label.userId"), value: membership?.id.toUpperCase() ?? "--", mono: true },
             {
-              label: "WORKSPACE",
-              value: membership?.workspaceId.toUpperCase() ?? "DEMO",
+              label: t("label.workspace"),
+              value: membership?.workspaceId.toUpperCase() ?? "--",
+              mono: true,
+            },
+            { label: t("label.availability"), value: t("label.open") },
+            {
+              label: t("label.build"),
+              value: isMockMode ? t("label.demoData") : t("label.liveApi"),
               mono: true,
             },
             {
-              label: "ACTIVE ASSIGNMENTS",
-              value: assignments.data ? String(assignments.data.length) : "UNAVAILABLE",
+              label: t("label.activeJobs"),
+              value: assignments.data ? String(assignments.data.length) : t("label.statusUnknown"),
+              mono: true,
             },
-            { label: "BUILD", value: isMockMode ? "0.1.0 · MOCK" : "0.1.0 · LIVE", mono: true },
           ]}
         />
 
         <View style={styles.statusWrap}>
-          <NoticeBanner
-            variant="info"
-            message="AVAILABILITY IS MANAGED BY WORKSPACE DISPATCH IN MVP"
-          />
+          <StatusBadge status="AVAILABLE" />
+          <NoticeBanner variant="info" message={t("msg.availabilityMvp")} />
         </View>
 
         <ButtonSecondary
-          label="SWITCH ROLE / DEV PANEL"
+          label={t("btn.devPanel")}
           icon="test-tube"
           onPress={() => router.push("/dev/panel")}
         />
 
         {auth.status === "signed-in" ? (
-          <ButtonSecondary label="SIGN OUT" onPress={() => void auth.logout()} />
+          <ButtonSecondary label={t("btn.signOut")} onPress={() => void auth.logout()} />
         ) : null}
       </ScrollView>
     </ScreenRedGuardProvider>
@@ -74,14 +81,15 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   content: {
-    padding: space.md,
+    padding: space.lg,
     gap: space.md,
   },
   headerCard: {
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
-    padding: space.md,
+    borderRadius: radius.lg,
+    padding: space.cardPadding,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

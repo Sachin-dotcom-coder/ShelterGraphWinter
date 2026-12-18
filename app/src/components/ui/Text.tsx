@@ -6,10 +6,11 @@ import {
   type TextProps as RNTextProps,
   type TextStyle,
 } from "react-native";
+import { useLanguageStore } from "@/state/languageStore";
 import { color, type TypographyToken } from "@/theme/tokens";
 import { getTypographyStyle } from "@/theme/typography";
 
-export type TextTone = "default" | "muted" | "inverse";
+export type TextTone = "default" | "muted" | "inverse" | "navy" | "danger" | "success";
 
 export interface TextProps extends Omit<RNTextProps, "style"> {
   variant?: TypographyToken;
@@ -22,14 +23,11 @@ export interface TextProps extends Omit<RNTextProps, "style"> {
 const TONE_COLORS: Record<TextTone, string> = {
   default: color.onSurface,
   muted: color.onSurfaceVariant,
-  inverse: color.surface,
+  inverse: color.onNavy,
+  navy: color.navy,
+  danger: color.danger,
+  success: color.success,
 };
-
-const UPPERCASE_VARIANTS = new Set<TypographyToken>([
-  "labelUppercase",
-  "labelUppercaseSm",
-  "tabLabel",
-]);
 
 function getMaxFontSizeMultiplier(variant: TypographyToken): number {
   if (variant === "displayXl") return 1.0;
@@ -46,8 +44,8 @@ export function Text({
   maxFontSizeMultiplier,
   ...rest
 }: TextProps): ReactElement {
-  const baseStyle = getTypographyStyle(variant);
-  const resolvedAlign = align ?? (variant === "bodyMd" ? "justify" : undefined);
+  const lang = useLanguageStore((s) => s.lang);
+  const baseStyle = getTypographyStyle(variant, true, lang);
 
   return (
     <RNText
@@ -58,8 +56,7 @@ export function Text({
       style={[
         baseStyle,
         { color: TONE_COLORS[tone] },
-        UPPERCASE_VARIANTS.has(variant) ? { textTransform: "uppercase" } : undefined,
-        resolvedAlign ? { textAlign: resolvedAlign } : undefined,
+        align ? { textAlign: align } : undefined,
         style,
       ]}
       {...rest}

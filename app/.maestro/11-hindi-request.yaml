@@ -1,0 +1,30 @@
+appId: com.crunchhack.sheltergraph
+---
+- launchApp
+- tapOn:
+    id: "welcome-role-primary-btn"
+- tapOn:
+    id: "language-toggle-hi"
+- assertVisible: "नज़दीकी खाली बिस्तर"
+- tapOn: "नक्शा"
+- assertVisible:
+    id: "map-container"
+- tapOn:
+    id: "community-request-assistance-btn"
+- assertVisible: "किसे मदद चाहिए?"
+- tapOn:
+    id: "request-continue-btn"
+- assertVisible: "कितने लोग?"
+- tapOn:
+    id: "request-group-plus"
+- tapOn: "आगे"
+- assertVisible: "कोई विशेष आवश्यकता?"
+- tapOn: "छोड़ें"
+- assertVisible: "लोकेशन साझा करें"
+- tapOn:
+    id: "location-consent-checkbox"
+- tapOn:
+    id: "review-submit-btn"
+- assertVisible: "अनुरोध भेज दिया गया"
+- tapOn: "स्थिति देखें"
+- assertVisible: "जाँच की प्रतीक्षा"

@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Pressable,
   StyleSheet,
@@ -36,11 +37,11 @@ export function TextField({
 
   return (
     <View style={[styles.fieldWrap, containerStyle]}>
-      <Text variant="labelUppercase">{label}</Text>
+      <Text variant="label">{label}</Text>
       <TextInput
         testID={testID}
         accessibilityLabel={label}
-        placeholder={placeholder ? placeholder.toUpperCase() : undefined}
+        placeholder={placeholder}
         placeholderTextColor={color.onSurfaceVariant}
         onFocus={(e) => {
           setFocused(true);
@@ -52,8 +53,9 @@ export function TextField({
         }}
         style={[
           styles.input,
-          getTypographyStyle("labelUppercase"),
+          getTypographyStyle("bodyMd"),
           focused ? styles.inputFocused : undefined,
+          error ? styles.inputError : undefined,
         ]}
         {...rest}
       />
@@ -83,17 +85,18 @@ export function Stepper({
   minusTestID,
   plusTestID,
 }: StepperProps): ReactElement {
+  const { t } = useTranslation();
   const canDec = value > min;
   const canInc = value < max;
 
   return (
     <View style={styles.fieldWrap} testID={testID}>
-      {label ? <Text variant="labelUppercase">{label}</Text> : null}
+      {label ? <Text variant="label">{label}</Text> : null}
       <View style={styles.stepperStrip}>
         <Pressable
           testID={minusTestID}
           accessibilityRole="button"
-          accessibilityLabel={`Decrease ${label ?? "value"}`}
+          accessibilityLabel={label ? `${t("btn.back")}: ${label}` : t("btn.back")}
           accessibilityState={{ disabled: !canDec }}
           disabled={!canDec}
           onPress={() => {
@@ -108,21 +111,15 @@ export function Stepper({
                 : styles.stepperActive,
           ]}
         >
-          {({ pressed }) => (
-            <Icon
-              name="minus"
-              size={20}
-              colorToken={!canDec ? "onSurfaceVariant" : pressed ? "onPrimary" : "onSurface"}
-            />
-          )}
+          <Icon name="minus" size={20} colorToken={!canDec ? "onSurfaceVariant" : "navy"} />
         </Pressable>
 
         <View
           style={styles.stepperValueCell}
           accessible
-          accessibilityLabel={`${label ?? "Count"}: ${value}`}
+          accessibilityLabel={`${label ?? t("label.groupSize")}: ${value}`}
         >
-          <Text variant="headlineLg" style={styles.stepperValueText}>
+          <Text variant="headlineLg" tone="navy" style={styles.stepperValueText}>
             {String(value).padStart(2, "0")}
           </Text>
         </View>
@@ -130,7 +127,7 @@ export function Stepper({
         <Pressable
           testID={plusTestID}
           accessibilityRole="button"
-          accessibilityLabel={`Increase ${label ?? "value"}`}
+          accessibilityLabel={label ? `${t("btn.next")}: ${label}` : t("btn.next")}
           accessibilityState={{ disabled: !canInc }}
           disabled={!canInc}
           onPress={() => {
@@ -145,13 +142,7 @@ export function Stepper({
                 : styles.stepperActive,
           ]}
         >
-          {({ pressed }) => (
-            <Icon
-              name="add"
-              size={20}
-              colorToken={!canInc ? "onSurfaceVariant" : pressed ? "onPrimary" : "onSurface"}
-            />
-          )}
+          <Icon name="add" size={20} colorToken={!canInc ? "onSurfaceVariant" : "navy"} />
         </Pressable>
       </View>
     </View>
@@ -195,9 +186,9 @@ export function Checkbox({
           checked ? styles.checkboxBoxChecked : styles.checkboxBoxUnchecked,
         ]}
       >
-        {checked ? <Icon name="check" variant="bold" size={16} colorToken="surface" /> : null}
+        {checked ? <Icon name="check" variant="bold" size={16} colorToken="onNavy" /> : null}
       </View>
-      <Text variant="labelUppercase" style={styles.checkboxLabel}>
+      <Text variant="label" style={styles.checkboxLabel}>
         {label}
       </Text>
     </Pressable>
@@ -218,22 +209,26 @@ export function ToggleStrip({
   label,
   value,
   onChange,
-  onLabel = "ON",
-  offLabel = "OFF",
+  onLabel,
+  offLabel,
   disabled = false,
   testID,
 }: ToggleStripProps): ReactElement {
+  const { t } = useTranslation();
+  const resolvedOn = onLabel ?? t("label.on");
+  const resolvedOff = offLabel ?? t("label.off");
+
   return (
     <View style={styles.fieldWrap}>
-      {label ? <Text variant="labelUppercase">{label}</Text> : null}
+      {label ? <Text variant="label">{label}</Text> : null}
       <ChipStrip
         mode="single"
         testID={testID}
         value={value ? "on" : "off"}
         onChange={(next) => onChange(next === "on")}
         options={[
-          { value: "on", label: onLabel, disabled },
-          { value: "off", label: offLabel, disabled },
+          { value: "on", label: resolvedOn, disabled },
+          { value: "off", label: resolvedOff, disabled },
         ]}
       />
     </View>
@@ -242,51 +237,59 @@ export function ToggleStrip({
 
 const styles = StyleSheet.create({
   fieldWrap: {
-    gap: space.xs,
+    gap: space.sm,
   },
   input: {
-    minHeight: 44,
+    minHeight: 52,
     backgroundColor: color.surfaceAlt,
     color: color.onSurface,
     borderWidth: 1,
     borderColor: color.border,
-    borderRadius: radius.none,
-    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
   },
   inputFocused: {
-    borderColor: color.primary,
-    borderWidth: 1,
+    borderColor: color.borderStrong,
+    borderWidth: 2,
+  },
+  inputError: {
+    borderColor: color.danger,
+    borderWidth: 2,
   },
   stepperStrip: {
     flexDirection: "row",
     borderWidth: 1,
     borderColor: color.border,
-    backgroundColor: color.border,
-    gap: 1,
-    minHeight: 48,
+    borderRadius: radius.md,
+    backgroundColor: color.surfaceAlt,
+    overflow: "hidden",
+    minHeight: 52,
   },
   stepperBtn: {
-    width: 56,
-    minHeight: 48,
+    width: 60,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
   },
   stepperActive: {
-    backgroundColor: color.surface,
+    backgroundColor: color.ice,
   },
   stepperPressed: {
-    backgroundColor: color.primary,
+    backgroundColor: color.iceStrong,
   },
   stepperDisabled: {
     backgroundColor: color.surfaceMuted,
   },
   stepperValueCell: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 52,
     backgroundColor: color.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: color.borderSubtle,
   },
   stepperValueText: {
     textAlign: "center",
@@ -301,13 +304,15 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
+    borderRadius: radius.lg,
   },
   checkboxRowPressed: {
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.ice,
   },
   checkboxBox: {
     width: 24,
     height: 24,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: color.border,
     alignItems: "center",
@@ -317,7 +322,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
   },
   checkboxBoxChecked: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.navy,
+    borderColor: color.navy,
   },
   checkboxLabel: {
     flex: 1,

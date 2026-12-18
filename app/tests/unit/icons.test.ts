@@ -26,7 +26,7 @@ describe("Solar icon pipeline (A4)", () => {
   it("resolves icon colors strictly from design tokens", () => {
     expect(resolveIconColor("default")).toBe(color.onSurface);
     expect(resolveIconColor("muted")).toBe(color.onSurfaceVariant);
-    expect(resolveIconColor("inverse")).toBe(color.surface);
+    expect(resolveIconColor("inverse")).toBe(color.onNavy);
     expect(resolveIconColor("primary")).toBe(color.primary);
     expect(resolveIconColor("default", "onPrimary")).toBe(color.onPrimary);
   });

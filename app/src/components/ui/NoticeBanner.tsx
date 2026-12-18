@@ -1,9 +1,10 @@
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space, type ColorToken } from "@/theme/tokens";
 import { ButtonText } from "./Button";
 import { Icon } from "./Icon";
-import { Text } from "./Text";
+import { Text, type TextTone } from "./Text";
 import type { SolarIconName } from "../../../assets/icons/solar";
 
 export type NoticeVariant = "info" | "stale" | "offline" | "error" | "disclaimer";
@@ -12,8 +13,44 @@ const VARIANT_ICON: Record<NoticeVariant, SolarIconName> = {
   info: "info-circle",
   stale: "refresh",
   offline: "wi-fi-router-minimalistic",
-  error: "danger-triangle",
+  error: "danger-circle",
   disclaimer: "shield-warning",
+};
+
+const VARIANT_STYLE: Record<
+  NoticeVariant,
+  { bg: string; border: string; iconColor: ColorToken; textTone: TextTone }
+> = {
+  info: {
+    bg: color.ice,
+    border: color.borderSubtle,
+    iconColor: "navy",
+    textTone: "default",
+  },
+  disclaimer: {
+    bg: color.ice,
+    border: color.borderSubtle,
+    iconColor: "navy",
+    textTone: "navy",
+  },
+  stale: {
+    bg: color.amberSoft,
+    border: color.amber,
+    iconColor: "onSurface",
+    textTone: "default",
+  },
+  offline: {
+    bg: color.surfaceMuted,
+    border: color.border,
+    iconColor: "onSurfaceVariant",
+    textTone: "default",
+  },
+  error: {
+    bg: color.dangerSoft,
+    border: color.danger,
+    iconColor: "danger",
+    textTone: "danger",
+  },
 };
 
 export interface NoticeBannerProps {
@@ -37,22 +74,34 @@ export function NoticeBanner({
   testID,
   style,
 }: NoticeBannerProps): ReactElement {
+  const { t } = useTranslation();
+  const palette = VARIANT_STYLE[variant];
+
   return (
     <View
       testID={testID}
       accessibilityRole={variant === "error" ? "alert" : "summary"}
       accessibilityLiveRegion={variant === "error" ? "assertive" : "polite"}
-      style={[styles.container, style]}
+      style={[
+        styles.container,
+        { backgroundColor: palette.bg, borderColor: palette.border },
+        style,
+      ]}
     >
       <View style={styles.leftRow}>
-        <Icon name={VARIANT_ICON[variant]} variant="linear" size={16} tone="default" />
+        <Icon
+          name={VARIANT_ICON[variant]}
+          variant="linear"
+          size={16}
+          colorToken={palette.iconColor}
+        />
         <View style={styles.textWrap}>
-          <Text variant="labelUppercase" style={styles.messageText}>
+          <Text variant="caption" tone={palette.textTone} style={styles.messageText}>
             {message}
           </Text>
           {refId ? (
-            <Text variant="caption" tone="muted">
-              REF: {refId}
+            <Text variant="monoData" tone="muted">
+              {t("label.refId", { id: refId })}
             </Text>
           ) : null}
         </View>
@@ -71,11 +120,9 @@ export function NoticeBanner({
 
 const styles = StyleSheet.create({
   container: {
-    minHeight: 32,
-    backgroundColor: color.surfaceMuted,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: color.border,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     flexDirection: "row",

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { RoleGate } from "../../auth/RoleGate";
@@ -7,17 +8,18 @@ import { useOnlineFocusWiring } from "../../state/useOnlineFocus";
 import { TEST_IDS } from "../../testing/ids";
 import { color } from "../../theme/tokens";
 
-const COORDINATOR_TABS = [
-  { key: "index", label: "QUEUE", icon: "checklist-minimalistic" as const },
-  { key: "map", label: "MAP", icon: "map" as const },
-  { key: "plan", label: "PLAN", icon: "routing-2" as const },
-  { key: "shelters", label: "SHELTERS", icon: "home-2" as const },
-];
-
 export default function CoordinatorLayout() {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const { isOnline } = useOnlineFocusWiring();
+
+  const coordinatorTabs = [
+    { key: "index", label: t("label.tabQueue"), icon: "checklist-minimalistic" as const },
+    { key: "map", label: t("label.tabMap"), icon: "map" as const },
+    { key: "plan", label: t("label.tabPlan"), icon: "routing-2" as const },
+    { key: "shelters", label: t("label.tabShelters"), icon: "home-2" as const },
+  ];
 
   const activeKey = pathname.includes("/map")
     ? "map"
@@ -31,7 +33,7 @@ export default function CoordinatorLayout() {
     <RoleGate allowedRole="COORDINATOR">
       <View style={styles.container}>
         <TopAppBar
-          title={pathname.includes("/lab") ? "RESILIENCE LAB" : "WINTERLINK OPS"}
+          title={pathname.includes("/lab") ? t("title.lab") : t("title.app")}
           role="COORDINATOR"
           onBack={pathname.includes("/lab") ? () => router.back() : undefined}
         />
@@ -39,14 +41,14 @@ export default function CoordinatorLayout() {
           <NoticeBanner
             testID={TEST_IDS.offlineBanner}
             variant="offline"
-            message="OFFLINE · MUTATIONS DISABLED UNTIL RECONNECTED"
+            message={t("msg.offlineDisabled")}
           />
         ) : null}
         <Tabs
           screenOptions={{ headerShown: false, animation: "none" }}
           tabBar={() => (
             <TabBar
-              items={COORDINATOR_TABS}
+              items={coordinatorTabs}
               activeKey={activeKey}
               onSelect={(key) => {
                 if (key === "index") router.replace("/coordinator");

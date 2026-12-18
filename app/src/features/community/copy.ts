@@ -1,25 +1,38 @@
 import type { RequestLifecycleStatus } from "@/lib/stateMachines";
 
-export const COMMUNITY_DISCLAIMER =
-  "PROTOTYPE · SYNTHETIC DATA · IN A REAL EMERGENCY CALL LOCAL EMERGENCY SERVICES";
+export const COMMUNITY_DISCLAIMER = "Prototype · in an emergency call local emergency services";
 
-export const CONSENT_HEADLINE = "WHO CAN SEE THIS";
+export const COMMUNITY_DISCLAIMER_FULL =
+  "WinterLink is a cold-wave hackathon prototype using synthetic shelter data. It does not dispatch real emergency services. In a real cold-weather emergency, call local emergency services immediately.";
 
-export const CONSENT_BODY_SELF =
-  "Exact pickup coordinates are visible only to verified coordinators and your assigned responder, used only for this request, and expire automatically.";
+export const CONSENT_HEADLINE = "Who sees location?";
 
-export const CONSENT_BODY_REPORT =
-  "Report mode sends an approximate grid-cell location only. No names, photos, or precise coordinates are stored.";
+export const CONSENT_BODY_SELF = "Only rescue staff will see your exact location.";
 
-export const REPORT_APPROXIMATE_NOTICE = "APPROXIMATE LOCATION ONLY · PIN SNAPS TO COARSE CELL";
+export const CONSENT_BODY_REPORT = "Only an approximate area is shared.";
+
+export const CONSENT_WHY_SELF =
+  "Exact coordinates are shown only to verified coordinators and your assigned rescue team for this request, and are removed automatically after completion.";
+
+export const CONSENT_WHY_REPORT =
+  "Community reports snap your pin to an approximate neighborhood cell. No personal names, photos, or exact coordinates are saved.";
+
+export const REPORT_APPROXIMATE_NOTICE = "Only an approximate area is shared.";
+
+export const STATUS_SHORT_TITLE: Record<RequestLifecycleStatus, string> = {
+  PENDING_VERIFICATION: "Waiting to check",
+  VERIFIED: "Verified",
+  RESERVED: "Reserved",
+  PICKED_UP: "Picked up",
+  ADMITTED: "Admitted",
+  CANCELLED: "Cancelled",
+};
 
 export const STATUS_EXPLANATION_COPY: Record<RequestLifecycleStatus, string> = {
-  PENDING_VERIFICATION:
-    "A coordinator will review your request. This is not yet a rescue or a reservation.",
-  VERIFIED: "Your request is verified and waiting for a placement.",
-  RESERVED:
-    "A place is reserved for your group at an assigned shelter. A rescue team may be assigned.",
-  PICKED_UP: "A responder has recorded pickup and is en route to your assigned shelter.",
-  ADMITTED: "Shelter admission is confirmed. Stay safe inside.",
-  CANCELLED: "This request has been cancelled and no beds are held.",
+  PENDING_VERIFICATION: "A coordinator will review your request. This isn't a rescue yet.",
+  VERIFIED: "Your request is verified and waiting for a place.",
+  RESERVED: "A shelter place is reserved for your group.",
+  PICKED_UP: "A responder picked up your group.",
+  ADMITTED: "Your group has arrived at the shelter.",
+  CANCELLED: "This request was cancelled and no beds are held.",
 };

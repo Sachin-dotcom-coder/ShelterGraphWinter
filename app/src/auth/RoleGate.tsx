@@ -1,4 +1,5 @@
 import { useEffect, type ReactElement, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Redirect } from "expo-router";
 import type { Membership } from "@/api/client";
 import { useAuth } from "./AuthProvider";
@@ -47,6 +48,7 @@ export function RoleGate({
   allowedRole: Role;
   children: ReactNode;
 }): ReactElement {
+  const { t } = useTranslation();
   const { membership, role, unavailable } = useEffectiveSession();
 
   useEffect(() => {
@@ -54,12 +56,7 @@ export function RoleGate({
   }, [allowedRole, role]);
 
   if (unavailable || !membership) {
-    return (
-      <ErrorState
-        title="NOT AUTHORIZED FOR THIS ROLE"
-        body="No active workspace membership is available for this role."
-      />
-    );
+    return <ErrorState title={t("title.notAuthorized")} body={t("msg.noActiveMembership")} />;
   }
 
   if (membership.role !== allowedRole) {
@@ -67,12 +64,7 @@ export function RoleGate({
     if (home) {
       return <Redirect href={home} />;
     }
-    return (
-      <ErrorState
-        title="NOT AUTHORIZED FOR THIS ROLE"
-        body="Your account role cannot access this console."
-      />
-    );
+    return <ErrorState title={t("title.notAuthorized")} body={t("msg.notAuthorizedRole")} />;
   }
 
   return <>{children}</>;

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
@@ -20,13 +21,14 @@ import { queryKeys } from "@/state/queryClient";
 import { useMapSelectionStore } from "@/state/stores";
 import { useOnlineFocusWiring } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { CoordinatorHeaderStrip } from "./CoordinatorHeaderStrip";
 import { useCloseShelterMutation } from "./mutations";
 
 type ShelterFilter = "ALL" | "OPEN" | "CLOSED" | "NEAR_FULL";
 
 export function CoordinatorSheltersScreen(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { workspaceId, isMockMode } = useEffectiveSession();
   const { isOnline } = useOnlineFocusWiring();
@@ -89,7 +91,7 @@ export function CoordinatorSheltersScreen(): ReactElement {
     closeMutation.mutate(
       {
         shelterId: closingTarget.id,
-        body: { expectedVersion, reason: "Coordinator manual closure" },
+        body: { expectedVersion, reason: t("msg.manualClosure") },
       },
       {
         onSuccess: () => setClosingTarget(null),
@@ -117,10 +119,10 @@ export function CoordinatorSheltersScreen(): ReactElement {
                 value={filter}
                 onChange={setFilter}
                 options={[
-                  { value: "ALL", label: "ALL" },
-                  { value: "OPEN", label: "OPEN" },
-                  { value: "NEAR_FULL", label: "NEAR FULL" },
-                  { value: "CLOSED", label: "CLOSED" },
+                  { value: "ALL", label: t("label.all") },
+                  { value: "OPEN", label: t("label.open") },
+                  { value: "NEAR_FULL", label: t("label.nearFull") },
+                  { value: "CLOSED", label: t("label.closed") },
                 ]}
               />
             </View>
@@ -143,17 +145,17 @@ export function CoordinatorSheltersScreen(): ReactElement {
           )}
           ListEmptyComponent={
             <View style={styles.cardWrap}>
-              <EmptyState title="NO SHELTERS" body="No shelters match the active filter." />
+              <EmptyState title={t("title.noSheltersOpen")} body={t("msg.noSheltersMatch")} />
             </View>
           }
         />
 
         <BottomSheet
           visible={Boolean(closingTarget)}
-          title={closingTarget ? `CLOSE ${closingTarget.name.toUpperCase()}?` : ""}
+          title={closingTarget ? t("title.closeShelter", { name: closingTarget.name }) : ""}
           onClose={() => setClosingTarget(null)}
           confirmAction={{
-            label: isOnline ? "CONFIRM CLOSURE" : "OFFLINE · CANNOT CLOSE",
+            label: isOnline ? t("btn.confirmClosure") : t("msg.offlineDisabled"),
             testID: TEST_IDS.shelterCloseConfirmBtn,
             disabled: !isOnline,
             loading: closeMutation.isPending,
@@ -162,24 +164,18 @@ export function CoordinatorSheltersScreen(): ReactElement {
         >
           {closingTarget ? (
             <View style={styles.sheetBody}>
-              <NoticeBanner
-                variant="info"
-                message="NEW RESERVATIONS STOP · EXISTING COMMITMENTS NEED REVIEW"
-              />
-              <Text variant="bodyMd" align="left">
-                Closing this shelter prevents any future plan reservations. Existing commitments are
-                never silently rerouted and will appear in NEEDS REVIEW for human coordination.
-              </Text>
+              <NoticeBanner variant="info" message={t("msg.closureNotice")} />
               <HeroNumeral
                 value={affectedCommitments.length}
-                kicker="AFFECTED ACTIVE COMMITMENTS"
-                accessibilityLabel={`${affectedCommitments.length} affected commitments`}
+                kicker={t("title.affectedCommitments")}
+                accessibilityLabel={`${affectedCommitments.length} ${t("title.affectedCommitments")}`}
               />
               {affectedCommitments.map((asg) => (
                 <View key={asg.id} style={styles.affectedRow}>
                   <Text variant="monoData">
-                    {asg.requestId.toUpperCase()} · {asg.status} · TEAM{" "}
-                    {asg.teamId ?? "SELF TRAVEL"}
+                    {`${asg.requestId.toUpperCase()} · ${asg.status} · ${
+                      asg.teamId ?? t("label.selfTravel")
+                    }`}
                   </Text>
                 </View>
               ))}
@@ -216,7 +212,8 @@ const styles = StyleSheet.create({
   affectedRow: {
     padding: space.sm,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.borderSubtle,
+    borderRadius: radius.md,
     backgroundColor: color.surface,
   },
 });

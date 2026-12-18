@@ -1,52 +1,67 @@
-import { useCallback, useEffect, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { DataGrid } from "@/components/domain/DataGrid";
-import { ButtonPrimary, ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
-import { Checkbox, TextField } from "@/components/ui/Inputs";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import {
+  ButtonPrimary,
+  ButtonSecondary,
+  ButtonText,
+  ScreenRedGuardProvider,
+} from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Inputs";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
 import { environment } from "@/config/environment";
-import { CoarseCellPolygon } from "@/features/map/GridLayer";
-import { PickupPinMarker } from "@/features/map/MapMarkers";
 import { WinterMap } from "@/features/map/WinterMap";
-import { formatLocalTime } from "@/lib/format";
+import type { MapCellItem } from "@/features/map/WinterMap.types";
 import { coarsen, type LatLng } from "@/lib/geo";
 import { getForegroundFix } from "@/location/foreground";
 import { useDevScenarioStore, useRequestDraftStore } from "@/state/stores";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
-import {
-  CONSENT_BODY_REPORT,
-  CONSENT_BODY_SELF,
-  CONSENT_HEADLINE,
-  REPORT_APPROXIMATE_NOTICE,
-} from "./copy";
+import { color, radius, space } from "@/theme/tokens";
 
 type GpsState =
   "locating" | "available" | "denied" | "disabled" | "timeout" | "unavailable" | "manual";
 
-export function LocationConfirmScreen(): ReactElement {
-  const router = useRouter();
+export interface LocationStepPanelProps {
+  primaryLabel: string;
+  primaryTestID: string;
+  primaryLoading?: boolean;
+  onPrimaryConfirmed: () => void;
+}
+
+export function LocationStepPanel({
+  primaryLabel,
+  primaryTestID,
+  primaryLoading = false,
+  onPrimaryConfirmed,
+}: LocationStepPanelProps): ReactElement {
+  const { t } = useTranslation();
   const source = useRequestDraftStore((s) => s.source);
+  const draftLocation = useRequestDraftStore((s) => s.location);
   const setLocationAndConsent = useRequestDraftStore((s) => s.setLocationAndConsent);
   const gpsDeniedForced = useDevScenarioStore((s) => s.gpsDenied);
 
   const isReport = source === "COMMUNITY";
 
-  const [gpsState, setGpsState] = useState<GpsState>("locating");
+  const [gpsState, setGpsState] = useState<GpsState>(draftLocation ? "available" : "locating");
   const [pin, setPin] = useState<LatLng>({
-    lat: environment.defaultRegion.latitude,
-    lng: environment.defaultRegion.longitude,
+    lat: draftLocation?.lat ?? environment.defaultRegion.latitude,
+    lng: draftLocation?.lng ?? environment.defaultRegion.longitude,
   });
-  const [accuracyMeters, setAccuracyMeters] = useState<number | undefined>(undefined);
-  const [capturedAt, setCapturedAt] = useState<string>(() => new Date().toISOString());
+  const [accuracyMeters, setAccuracyMeters] = useState<number | undefined>(
+    draftLocation?.accuracyMeters,
+  );
+  const [capturedAt, setCapturedAt] = useState<string>(
+    () => draftLocation?.capturedAt ?? new Date().toISOString(),
+  );
   const [checkedAtMs, setCheckedAtMs] = useState<number>(() => Date.now());
-  const [pinSource, setPinSource] = useState<"GPS" | "MANUAL PIN">("MANUAL PIN");
+  const [pinSource, setPinSource] = useState<"GPS" | "MANUAL PIN">(
+    draftLocation?.source ?? "MANUAL PIN",
+  );
   const [consentChecked, setConsentChecked] = useState(false);
-  const [manualLatitude, setManualLatitude] = useState("");
-  const [manualLongitude, setManualLongitude] = useState("");
-  const [manualError, setManualError] = useState("");
+  const [whyOpen, setWhyOpen] = useState(false);
 
   const applyFix = useCallback(async () => {
     if (gpsDeniedForced) {
@@ -70,11 +85,6 @@ export function LocationConfirmScreen(): ReactElement {
     }
   }, [gpsDeniedForced, isReport]);
 
-  const acquireGps = useCallback(async () => {
-    setGpsState("locating");
-    await applyFix();
-  }, [applyFix]);
-
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(async () => {
@@ -97,31 +107,68 @@ export function LocationConfirmScreen(): ReactElement {
     setGpsState("manual");
   };
 
-  const snappedCell = isReport ? coarsen(pin.lat, pin.lng) : null;
-  const applyManualCoordinates = () => {
-    const lat = Number(manualLatitude);
-    const lng = Number(manualLongitude);
-    if (
-      !manualLatitude.trim() ||
-      !manualLongitude.trim() ||
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lng) ||
-      Math.abs(lat) > 90 ||
-      Math.abs(lng) > 180
-    ) {
-      setManualError("ENTER LATITUDE FROM -90 TO 90 AND LONGITUDE FROM -180 TO 180");
-      return;
-    }
-    setManualError("");
-    handlePinMove({ lat, lng });
-  };
+  const snappedCell = useMemo(
+    () => (isReport ? coarsen(pin.lat, pin.lng) : null),
+    [isReport, pin.lat, pin.lng],
+  );
+  const coarseCells = useMemo<MapCellItem[]>(
+    () =>
+      snappedCell
+        ? [
+            {
+              id: snappedCell.cellId,
+              sw: { lat: snappedCell.bounds.south, lng: snappedCell.bounds.west },
+              ne: { lat: snappedCell.bounds.north, lng: snappedCell.bounds.east },
+              level: 1,
+            },
+          ]
+        : [],
+    [snappedCell],
+  );
+  const userLocProp = useMemo(
+    () => (pinSource === "GPS" ? { lat: pin.lat, lng: pin.lng, accuracyMeters } : null),
+    [pinSource, pin.lat, pin.lng, accuracyMeters],
+  );
   const ageMinutes = Math.floor((checkedAtMs - Date.parse(capturedAt)) / 60000);
   const isStaleFix = pinSource === "GPS" && ageMinutes >= 2;
   const isLowAccuracy = pinSource === "GPS" && (accuracyMeters ?? 0) > 100;
-  const hasLocation = gpsState === "available" || gpsState === "manual";
+  const gpsFailed =
+    gpsState === "denied" ||
+    gpsState === "disabled" ||
+    gpsState === "timeout" ||
+    gpsState === "unavailable";
 
-  const handleConfirm = () => {
-    if (!consentChecked || !hasLocation) return;
+  // Max 1 operational banner at once (Rule 3.1).
+  const singleBanner = gpsFailed ? (
+    <NoticeBanner
+      variant="stale"
+      message={gpsState === "denied" ? t("msg.gpsDenied") : t("msg.gpsUnavailable")}
+      actionLabel={gpsState === "denied" ? t("btn.settings") : t("btn.retryGps")}
+      onAction={() => {
+        if (gpsState === "denied") {
+          void Linking.openSettings();
+        } else {
+          setGpsState("locating");
+          void applyFix();
+        }
+      }}
+    />
+  ) : isLowAccuracy ? (
+    <NoticeBanner variant="info" message={t("msg.lowAccuracy")} />
+  ) : isStaleFix ? (
+    <NoticeBanner
+      variant="stale"
+      message={t("msg.staleFix")}
+      actionLabel={t("btn.refresh")}
+      onAction={() => {
+        setGpsState("locating");
+        void applyFix();
+      }}
+    />
+  ) : null;
+
+  const commitLocationAndContinue = () => {
+    if (!consentChecked) return;
     const nowIso = new Date().toISOString();
     const finalCaptured = Date.parse(nowIso) >= Date.parse(capturedAt) ? capturedAt : nowIso;
     setLocationAndConsent(
@@ -134,156 +181,88 @@ export function LocationConfirmScreen(): ReactElement {
       },
       nowIso,
     );
-    router.push("/community/request");
+    onPrimaryConfirmed();
   };
 
   return (
+    <View style={styles.panel}>
+      {singleBanner}
+
+      <View style={styles.mapBox}>
+        <WinterMap
+          testID="map-container"
+          center={pin}
+          zoom={14}
+          cells={coarseCells}
+          userLocation={userLocProp}
+          draggablePin={pin}
+          showControls={false}
+          onMapPress={handlePinMove}
+          onPinMoved={handlePinMove}
+          onFallbackToList={() => handlePinMove(pin)}
+        />
+      </View>
+
+      {gpsFailed ? (
+        <ButtonSecondary
+          testID={TEST_IDS.locationManualPinBtn}
+          label={t("btn.chooseOnMap")}
+          icon="map-point"
+          onPress={() => handlePinMove(pin)}
+        />
+      ) : null}
+
+      <View style={styles.consentCard}>
+        <View style={styles.consentRow}>
+          <Text variant="bodyMd" style={styles.consentText}>
+            {isReport ? t("msg.consentReport") : t("msg.consentSelf")}
+          </Text>
+          <ButtonText label={t("btn.why")} onPress={() => setWhyOpen(true)} />
+        </View>
+
+        <Checkbox
+          testID={TEST_IDS.locationConsentCheckbox}
+          label={t("label.iAgree")}
+          checked={consentChecked}
+          onChange={setConsentChecked}
+        />
+      </View>
+
+      <ButtonPrimary
+        testID={primaryTestID}
+        label={primaryLabel}
+        icon="check-circle"
+        loading={primaryLoading}
+        disabled={!consentChecked}
+        onPress={commitLocationAndContinue}
+      />
+
+      <BottomSheet
+        visible={whyOpen}
+        title={t("title.whoCanSeeThis")}
+        onClose={() => setWhyOpen(false)}
+      >
+        <Text variant="bodyMd">
+          {isReport ? t("legal.locationPrivacyReport") : t("legal.locationPrivacySelf")}
+        </Text>
+      </BottomSheet>
+    </View>
+  );
+}
+
+export function LocationConfirmScreen(): ReactElement {
+  const { t } = useTranslation();
+  const router = useRouter();
+
+  return (
     <ScreenRedGuardProvider>
-      <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        {isReport ? <NoticeBanner variant="info" message={REPORT_APPROXIMATE_NOTICE} /> : null}
-
-        {gpsState === "locating" ? (
-          <NoticeBanner variant="info" message="LOCATING… YOU CAN ALSO TAP MAP TO DROP PIN" />
-        ) : null}
-
-        {gpsState === "denied" ||
-        gpsState === "disabled" ||
-        gpsState === "timeout" ||
-        gpsState === "unavailable" ? (
-          <View style={styles.gpsFallback}>
-            <NoticeBanner
-              variant="info"
-              message={
-                gpsState === "denied"
-                  ? "GPS PERMISSION DENIED · USE MANUAL PIN OR OPEN SETTINGS"
-                  : "GPS UNAVAILABLE · DROP A PIN MANUALLY ON THE MAP"
-              }
-              actionLabel={gpsState === "denied" ? "SETTINGS" : "RETRY GPS"}
-              onAction={() => {
-                if (gpsState === "denied") {
-                  void Linking.openSettings();
-                } else {
-                  void acquireGps();
-                }
-              }}
-            />
-            <ButtonSecondary
-              testID={TEST_IDS.locationManualPinBtn}
-              label="DROP A PIN MANUALLY"
-              icon="map-point"
-              onPress={() => handlePinMove(pin)}
-            />
-          </View>
-        ) : null}
-
-        <TextField
-          label="MANUAL LATITUDE"
-          value={manualLatitude}
-          onChangeText={setManualLatitude}
-          keyboardType="numbers-and-punctuation"
+      <ScrollView style={styles.root} contentContainerStyle={styles.scrollContent}>
+        <Text variant="headlineLg">{t("title.shareLocation")}</Text>
+        <LocationStepPanel
+          primaryLabel={t("btn.next")}
+          primaryTestID={TEST_IDS.locationConfirmBtn}
+          onPrimaryConfirmed={() => router.push("/community/request")}
         />
-        <TextField
-          label="MANUAL LONGITUDE"
-          value={manualLongitude}
-          onChangeText={setManualLongitude}
-          keyboardType="numbers-and-punctuation"
-        />
-        <ButtonSecondary label="USE ENTERED COORDINATES" onPress={applyManualCoordinates} />
-        {manualError ? <NoticeBanner variant="error" message={manualError} /> : null}
-
-        {isLowAccuracy ? (
-          <NoticeBanner variant="info" message="LOW ACCURACY · MOVE PIN IF WRONG" />
-        ) : null}
-
-        {isStaleFix ? (
-          <NoticeBanner
-            variant="stale"
-            message="GPS FIX OLDER THAN 2 MIN · REFRESH RECOMMENDED"
-            actionLabel="REFRESH"
-            onAction={() => void acquireGps()}
-          />
-        ) : null}
-
-        <View style={styles.mapHalf}>
-          <WinterMap
-            region={{
-              latitude: pin.lat,
-              longitude: pin.lng,
-              latitudeDelta: 0.025,
-              longitudeDelta: 0.025,
-            }}
-            showControls={false}
-            onPressEmpty={handlePinMove}
-            onFallbackToList={() => handlePinMove(pin)}
-          >
-            {snappedCell ? <CoarseCellPolygon bounds={snappedCell.bounds} /> : null}
-            <PickupPinMarker coordinate={pin} draggable onDragEnd={handlePinMove} />
-          </WinterMap>
-        </View>
-
-        <View style={styles.section}>
-          <DataGrid
-            items={[
-              {
-                label: "ACCURACY",
-                value: isReport
-                  ? "COARSE CELL"
-                  : accuracyMeters !== undefined
-                    ? `±${Math.round(accuracyMeters)} M`
-                    : "MANUAL PIN",
-                mono: true,
-              },
-              {
-                label: "CAPTURED",
-                value: formatLocalTime(capturedAt),
-                mono: true,
-              },
-              {
-                label: "SOURCE",
-                value: pinSource,
-              },
-              {
-                label: "VISIBILITY",
-                value: isReport ? "APPROXIMATE ONLY" : "COORDINATORS & ASSIGNED TEAM",
-              },
-            ]}
-          />
-
-          <View style={styles.coordReadout}>
-            <Text variant="caption" tone="muted">
-              SELECTED COORDINATES (TAP MAP OR DRAG PIN TO ADJUST)
-            </Text>
-            <Text variant="monoData">
-              {pin.lat.toFixed(isReport ? 2 : 5)}, {pin.lng.toFixed(isReport ? 2 : 5)}
-            </Text>
-          </View>
-
-          <View style={styles.consentBlock}>
-            <Text variant="headlineMd">{CONSENT_HEADLINE}</Text>
-            <Text variant="bodyMd" align="left">
-              {isReport ? CONSENT_BODY_REPORT : CONSENT_BODY_SELF}
-            </Text>
-          </View>
-
-          <Checkbox
-            testID={TEST_IDS.locationConsentCheckbox}
-            label={
-              isReport
-                ? "I CONFIRM THIS APPROXIMATE REPORT LOCATION"
-                : "I AGREE TO SHARE MY EXACT LOCATION"
-            }
-            checked={consentChecked}
-            onChange={setConsentChecked}
-          />
-
-          <ButtonPrimary
-            testID={TEST_IDS.locationConfirmBtn}
-            label="CONFIRM LOCATION"
-            icon="check-square"
-            disabled={!consentChecked || !hasLocation}
-            onPress={handleConfirm}
-          />
-        </View>
       </ScrollView>
     </ScreenRedGuardProvider>
   );
@@ -294,32 +273,34 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: color.surface,
   },
-  content: {
-    paddingBottom: space.xl,
+  scrollContent: {
+    padding: space.lg,
+    gap: space.md,
+    paddingBottom: space.xxl,
   },
-  gpsFallback: {
-    gap: space.sm,
-    paddingBottom: space.sm,
-  },
-  mapHalf: {
-    height: 260,
-  },
-  section: {
-    padding: space.md,
+  panel: {
     gap: space.md,
   },
-  coordReadout: {
-    backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
-    padding: space.md,
-    gap: space.xs,
+  mapBox: {
+    height: 220,
+    borderRadius: radius.lg,
+    overflow: "hidden",
   },
-  consentBlock: {
+  consentCard: {
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
-    padding: space.md,
-    gap: space.xs,
+    borderRadius: radius.lg,
+    padding: space.cardPadding,
+    gap: space.sm,
+  },
+  consentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
+  consentText: {
+    flex: 1,
   },
 });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -25,7 +26,7 @@ import { formatDurationSeconds } from "@/lib/format";
 import { queryKeys } from "@/state/queryClient";
 import { useOnlineFocusWiring } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { CoordinatorHeaderStrip, NeedsReviewStrip } from "./CoordinatorHeaderStrip";
 import { useApprovePlanMutation, useCreatePlanMutation } from "./mutations";
 import { translateUnassignedReason } from "./reasonCopy";
@@ -47,6 +48,7 @@ export function diffSnapshots(prev?: CoordinatorState, next?: CoordinatorState):
 }
 
 export function PlanScreen(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { workspaceId } = useEffectiveSession();
   const { isOnline } = useOnlineFocusWiring();
@@ -191,13 +193,13 @@ export function PlanScreen(): ReactElement {
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.labEntryCard} testID={TEST_IDS.labEntryCard}>
             <View style={styles.labEntryText}>
-              <Text variant="labelUppercase">RESILIENCE LAB (DIGITAL TWIN)</Text>
+              <Text variant="label">{t("title.lab")}</Text>
               <Text variant="caption" tone="muted">
-                SIMULATION · NO REAL DATA AFFECTED
+                {t("msg.simBanner")}
               </Text>
             </View>
             <ButtonSecondary
-              label="OPEN LAB"
+              label={t("btn.openLab")}
               icon="test-tube"
               fullWidth={false}
               onPress={() => router.push("/coordinator/lab")}
@@ -208,8 +210,8 @@ export function PlanScreen(): ReactElement {
             value={solver}
             onChange={setSolver}
             options={[
-              { value: "cpsat", label: "CP-SAT OPTIMIZER", icon: "routing-2" },
-              { value: "greedy", label: "GREEDY BASELINE", icon: "sort-vertical" },
+              { value: "cpsat", label: t("label.cpsat"), icon: "routing-2" },
+              { value: "greedy", label: t("label.greedy"), icon: "sort-vertical" },
             ]}
           />
 
@@ -217,9 +219,9 @@ export function PlanScreen(): ReactElement {
             <NoticeBanner
               variant="stale"
               message={
-                stateDiffLine ? `PLAN IS STALE — ${stateDiffLine}` : "PLAN IS STALE — DATA CHANGED"
+                stateDiffLine ? t("msg.stalePlanDiff", { diff: stateDiffLine }) : t("msg.stalePlan")
               }
-              actionLabel="REFRESH"
+              actionLabel={t("btn.refresh")}
               onAction={() => void handleRefreshState()}
             />
           ) : null}
@@ -227,7 +229,7 @@ export function PlanScreen(): ReactElement {
           {generateMutation.isPending ? (
             <NoticeBanner
               variant="info"
-              message={`SOLVING… ${formatDurationSeconds(elapsedSec)}`}
+              message={t("btn.solvingSec", { sec: formatDurationSeconds(elapsedSec) })}
             />
           ) : null}
 
@@ -237,10 +239,10 @@ export function PlanScreen(): ReactElement {
                 testID={TEST_IDS.planGenerateBtn}
                 label={
                   !isOnline
-                    ? "OFFLINE · CANNOT GENERATE"
+                    ? t("btn.offlineCannotGenerate")
                     : generateMutation.isPending
-                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
-                      : "RE-GENERATE PLAN"
+                      ? t("btn.solvingSec", { sec: formatDurationSeconds(elapsedSec) })
+                      : t("btn.reGeneratePlan")
                 }
                 icon="routing-2"
                 disabled={!isOnline || generateMutation.isPending}
@@ -252,10 +254,10 @@ export function PlanScreen(): ReactElement {
                 testID={TEST_IDS.planGenerateBtn}
                 label={
                   !isOnline
-                    ? "OFFLINE · CANNOT GENERATE"
+                    ? t("btn.offlineCannotGenerate")
                     : generateMutation.isPending
-                      ? `SOLVING… ${formatDurationSeconds(elapsedSec)}`
-                      : "GENERATE PLAN"
+                      ? t("btn.solvingSec", { sec: formatDurationSeconds(elapsedSec) })
+                      : t("btn.generatePlan")
                 }
                 icon="routing-2"
                 disabled={!isOnline || generateMutation.isPending}
@@ -267,13 +269,13 @@ export function PlanScreen(): ReactElement {
             <View style={styles.staleButtons}>
               <ButtonSecondary
                 testID={TEST_IDS.planRefreshBtn}
-                label="REFRESH STATE"
+                label={t("btn.refresh")}
                 icon="refresh"
                 onPress={() => void handleRefreshState()}
               />
               <ButtonPrimary
                 testID={TEST_IDS.planReoptimizeBtn}
-                label={isOnline ? "RE-OPTIMIZE" : "OFFLINE · CANNOT RE-OPTIMIZE"}
+                label={isOnline ? t("btn.reOptimize") : t("btn.offlineCannotGenerate")}
                 icon="routing-2"
                 disabled={!isOnline}
                 loading={generateMutation.isPending}
@@ -288,7 +290,7 @@ export function PlanScreen(): ReactElement {
 
           {generateMutation.isError && generateMutation.appError ? (
             <ErrorState
-              title={`SOLVER ${generateMutation.appError.code}`}
+              title={`${t("label.solver")} ${generateMutation.appError.code}`}
               body={describeAppError(generateMutation.appError).message}
               requestId={generateMutation.appError.requestId}
               onRetry={handleGenerate}
@@ -296,42 +298,44 @@ export function PlanScreen(): ReactElement {
           ) : null}
 
           {!plan ? (
-            <EmptyState
-              title="NO PLAN YET"
-              body="Generate a proposed placement and dispatch plan from verified requests. Proposals consume no shelter beds until explicitly approved."
-            />
+            <EmptyState title={t("title.noPlanYet")} body={t("msg.noPlanHint")} />
           ) : (
             <View style={styles.planSection}>
               <View style={styles.planMetaRow}>
                 <StatusBadge status={isPlanSnapshotStale ? "STALE" : plan.status} />
                 <Text variant="monoData">
-                  {plan.solver.toUpperCase()} · {plan.solverStatus} · {plan.runtimeMs} MS
+                  {plan.solver.toUpperCase()} · {plan.solverStatus} ·{" "}
+                  {t("label.msValue", { value: plan.runtimeMs })}
                 </Text>
               </View>
 
               <DataGrid
                 items={[
-                  { label: "PEOPLE PLACED", value: String(totalPeoplePlaced), mono: true },
-                  { label: "UNMATCHED", value: String(plan.unassigned.length), mono: true },
+                  { label: t("label.peoplePlaced"), value: String(totalPeoplePlaced), mono: true },
                   {
-                    label: "TOTAL TRAVEL",
-                    value: `${plan.costBreakdown.travelMinutes} MIN`,
+                    label: t("label.unassigned"),
+                    value: String(plan.unassigned.length),
                     mono: true,
                   },
                   {
-                    label: "PLAN STATUS",
-                    value: isPlanSnapshotStale ? "STALE" : plan.status,
+                    label: t("label.totalTravel"),
+                    value: t("label.minValue", { value: plan.costBreakdown.travelMinutes }),
+                    mono: true,
+                  },
+                  {
+                    label: t("label.planStatus"),
+                    value: isPlanSnapshotStale ? t("label.statusNeedsReview") : plan.status,
                   },
                 ]}
               />
 
-              <NoticeBanner variant="info" message="PROPOSALS DO NOT HOLD BEDS UNTIL APPROVED" />
+              <NoticeBanner variant="info" message={t("msg.proposalsNote")} />
 
               <GroupHeader
-                label={`PROPOSED ASSIGNMENTS (${plan.assignments.length})`}
+                label={t("label.proposedAssignments", { count: plan.assignments.length })}
                 right={
                   <Text variant="caption" tone="muted">
-                    SELECT UP TO {MAX_BATCH_APPROVAL}
+                    {t("label.selectUpTo", { count: MAX_BATCH_APPROVAL })}
                   </Text>
                 }
               />
@@ -358,12 +362,16 @@ export function PlanScreen(): ReactElement {
                     </View>
                     <View style={styles.proposedMeta}>
                       <Text variant="monoData">
-                        TEAM: {asg.teamId ? asg.teamId.toUpperCase() : "SELF TRAVEL"}
+                        {t("label.teamColon", {
+                          team: asg.teamId ? asg.teamId.toUpperCase() : t("label.selfTravel"),
+                        })}
                       </Text>
-                      {exp ? <Badge label={`${exp.travelMinutes} MIN`} /> : null}
+                      {exp ? (
+                        <Badge label={t("label.minValue", { value: exp.travelMinutes })} />
+                      ) : null}
                       <ButtonText
                         testID={TEST_IDS.planExplanationToggle(asg.id)}
-                        label={expanded ? "HIDE WHY" : "EXPLAIN"}
+                        label={expanded ? t("btn.hideExplanations") : t("btn.showExplanations")}
                         onPress={() => setExpandedId(expanded ? null : asg.id)}
                       />
                     </View>
@@ -371,11 +379,19 @@ export function PlanScreen(): ReactElement {
                       <View style={styles.explainPanel}>
                         <DataGrid
                           items={[
-                            { label: "TRAVEL EST.", value: `${exp.travelMinutes} MIN`, mono: true },
-                            { label: "BEDS BEFORE", value: String(exp.freeBedsBefore), mono: true },
-                            { label: "URGENCY", value: `LVL ${exp.urgency}`, mono: true },
                             {
-                              label: "REJECTED ALTS",
+                              label: t("label.travelEst"),
+                              value: t("label.minValue", { value: exp.travelMinutes }),
+                              mono: true,
+                            },
+                            {
+                              label: t("label.bedsBefore"),
+                              value: String(exp.freeBedsBefore),
+                              mono: true,
+                            },
+                            { label: t("label.urgency"), value: String(exp.urgency), mono: true },
+                            {
+                              label: t("label.rejectedAlts"),
                               value: String(exp.rejected.length),
                               mono: true,
                             },
@@ -383,7 +399,7 @@ export function PlanScreen(): ReactElement {
                         />
                         {exp.rejected.map((rej) => (
                           <Text key={rej.shelterId} variant="caption" tone="muted">
-                            • {rej.shelterId.toUpperCase()}: {translateUnassignedReason(rej.reason)}
+                            {`${rej.shelterId.toUpperCase()}: ${translateUnassignedReason(rej.reason)}`}
                           </Text>
                         ))}
                       </View>
@@ -394,7 +410,9 @@ export function PlanScreen(): ReactElement {
 
               {plan.unassigned.length > 0 ? (
                 <>
-                  <GroupHeader label={`UNMATCHED REQUESTS (${plan.unassigned.length})`} />
+                  <GroupHeader
+                    label={t("label.unmatchedRequests", { count: plan.unassigned.length })}
+                  />
                   {plan.unassigned.map((item) => (
                     <View key={item.requestId} style={styles.unassignedRow}>
                       <Text variant="cardTitle">{item.requestId.toUpperCase()}</Text>
@@ -411,8 +429,8 @@ export function PlanScreen(): ReactElement {
                   testID={TEST_IDS.planApproveBtn}
                   label={
                     isOnline
-                      ? `APPROVE SELECTED (${selectedIds.length})`
-                      : "OFFLINE · CANNOT APPROVE"
+                      ? t("btn.approveSelectedCount", { count: selectedIds.length })
+                      : t("btn.offlineCannotGenerate")
                   }
                   icon="shield-check"
                   disabled={!isOnline || selectedIds.length === 0}
@@ -425,10 +443,10 @@ export function PlanScreen(): ReactElement {
 
         <BottomSheet
           visible={confirmOpen}
-          title="CONFIRM PLAN APPROVAL"
+          title={t("title.approveBatch", { count: selectedAssignments.length })}
           onClose={() => setConfirmOpen(false)}
           confirmAction={{
-            label: `APPROVE ${selectedAssignments.length} RESERVATION(S)`,
+            label: t("btn.confirm"),
             testID: TEST_IDS.planApproveConfirmBtn,
             loading: approveMutation.isPending,
             onConfirm: () => void handleApproveConfirmed(),
@@ -436,14 +454,13 @@ export function PlanScreen(): ReactElement {
         >
           <View style={styles.planSection}>
             <Text variant="bodyMd" align="left">
-              Approving commits shelter capacity and assigns the listed teams atomically against
-              snapshot V{plan?.snapshotVersion ?? 0}.
+              {t("msg.approveCommits", { version: plan?.snapshotVersion ?? 0 })}
             </Text>
             {selectedAssignments.map((a) => (
               <View key={a.id} style={styles.confirmItem}>
                 <Text variant="monoData">
                   {a.requestId.toUpperCase()} → {a.shelterId.toUpperCase()} ·{" "}
-                  {a.teamId ? a.teamId.toUpperCase() : "SELF TRAVEL"}
+                  {a.teamId ? a.teamId.toUpperCase() : t("label.selfTravel")}
                 </Text>
               </View>
             ))}
@@ -468,6 +485,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
     borderWidth: 1,
     borderColor: color.border,
+    borderRadius: radius.md,
     padding: space.md,
     flexDirection: "row",
     alignItems: "center",
@@ -494,6 +512,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.border,
     borderStyle: "dashed",
+    borderRadius: radius.md,
     padding: space.sm,
     gap: space.xs,
   },

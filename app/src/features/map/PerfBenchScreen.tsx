@@ -1,13 +1,14 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { DataGrid } from "@/components/domain/DataGrid";
 import { ButtonSecondary } from "@/components/ui/Button";
 import { ChipStrip } from "@/components/ui/ChipStrip";
 import { Strip } from "@/components/ui/HairlineGrid";
 import { environment } from "@/config/environment";
-import { ClusterMapMarker, ShelterMapMarker } from "@/features/map/MapMarkers";
 import { useClusteredPoints, type ClusterablePoint } from "@/features/map/useClusteredPoints";
 import { WinterMap } from "@/features/map/WinterMap";
+import type { MapMarkerItem } from "@/features/map/WinterMap.types";
 import { color, space } from "@/theme/tokens";
 
 function generateSeededPoints(count: number): ClusterablePoint<{ id: string }>[] {
@@ -25,12 +26,17 @@ function generateSeededPoints(count: number): ClusterablePoint<{ id: string }>[]
 }
 
 export function PerfBenchScreen(): ReactElement {
+  const { t } = useTranslation();
   const [sampleSize, setSampleSize] = useState<100 | 500 | 1000>(500);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [clusterMs, setClusterMs] = useState<number>(0);
 
   const points = useMemo(() => generateSeededPoints(sampleSize), [sampleSize]);
   const clustered = useClusteredPoints(points, environment.defaultRegion, 24);
+  const benchMarkers = useMemo<MapMarkerItem[]>(
+    () => points.map((p) => ({ id: p.id, kind: "shelter", lat: p.lat, lng: p.lng })),
+    [points],
+  );
 
   const handleBenchmarkPass = () => {
     const t0 = performance.now();
@@ -42,50 +48,45 @@ export function PerfBenchScreen(): ReactElement {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Strip label="D9 MAP PERFORMANCE HARNESS" mono />
+      <Strip label={t("title.perfBench")} mono />
 
       <ChipStrip<`${100 | 500 | 1000}`>
         value={`${sampleSize}`}
         onChange={(v) => setSampleSize(Number(v) as 100 | 500 | 1000)}
         options={[
-          { value: "100", label: "100 PTS" },
-          { value: "500", label: "500 PTS" },
-          { value: "1000", label: "1,000 PTS" },
+          { value: "100", label: t("label.ptsCount", { count: 100 }) },
+          { value: "500", label: t("label.ptsCount", { count: 500 }) },
+          { value: "1000", label: t("label.ptsCount", { count: 1000 }) },
         ]}
       />
 
       <DataGrid
         items={[
-          { label: "SYNTHETIC POINTS", value: String(sampleSize), mono: true },
-          { label: "RENDERED NODES", value: String(clustered.length), mono: true },
-          { label: "SELECTION COMMIT", value: `${clusterMs} MS`, mono: true },
-          { label: "CLUSTERING", value: "SUPERCLUSTER" },
+          { label: t("label.syntheticPoints"), value: String(sampleSize), mono: true },
+          { label: t("label.renderedNodes"), value: String(clustered.length), mono: true },
+          {
+            label: t("label.selectionCommit"),
+            value: t("label.msValue", { value: clusterMs }),
+            mono: true,
+          },
+          { label: t("label.clustering"), value: t("label.supercluster") },
         ]}
       />
 
-      <ButtonSecondary label="MEASURE SELECTION COMMIT" onPress={handleBenchmarkPass} />
+      <ButtonSecondary label={t("btn.measure")} onPress={handleBenchmarkPass} />
 
       <View style={styles.mapWrap}>
-        <WinterMap region={environment.defaultRegion} showControls={false}>
-          {clustered.map((item) =>
-            item.kind === "cluster" ? (
-              <ClusterMapMarker
-                key={`c-${item.clusterId}`}
-                id={`c-${item.clusterId}`}
-                coordinate={{ lat: item.lat, lng: item.lng }}
-                count={item.count}
-              />
-            ) : (
-              <ShelterMapMarker
-                key={item.id}
-                id={item.id}
-                coordinate={{ lat: item.lat, lng: item.lng }}
-                selected={selectedId === item.id}
-                onPress={() => setSelectedId(item.id)}
-              />
-            ),
-          )}
-        </WinterMap>
+        <WinterMap
+          testID="map-container"
+          center={{
+            lat: environment.defaultRegion.latitude,
+            lng: environment.defaultRegion.longitude,
+          }}
+          markers={benchMarkers}
+          selectedId={selectedId}
+          onSelectMarker={(id) => setSelectedId(id)}
+          showControls={false}
+        />
       </View>
     </ScrollView>
   );

@@ -26,10 +26,12 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
    node app/scripts/gen-tokens.ts
    node app/scripts/gen-icons.ts
    ```
-3. Configure `app/.env.local` (see `app/.env.example`):
+3. Configure `app/.env` (see `.env.example`):
    - `EXPO_PUBLIC_USE_MOCKS=true` (run offline with deterministic fixtures & Dev Panel scenario switcher)
    - `EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:8000` (local mock API / deployed API Gateway URL)
    - `EXPO_PUBLIC_MAP_PROVIDER=google`
+   - `EXPO_PUBLIC_MAP_STYLE_URL=` (optional Amazon Location v2 Monochrome style URL for web MapLibre; defaults to OpenStreetMap grayscale in local dev)
+   - `GOOGLE_MAPS_ANDROID_API_KEY=` (Android Google Maps SDK key for dev/release builds; Expo Go on Android works without a key)
    - `EXPO_PUBLIC_DEFAULT_REGION=28.6448,77.2167,0.08,0.08`
 4. Run checks & tests:
    ```bash
@@ -37,12 +39,15 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
    npm run lint
    npm run format:check
    npm run typecheck
+   npm run copy-check
+   npm run i18n-check
    npm run test
    ```
-5. Run on Android device (`docs/setup-android.md`):
+5. Run in Browser (Web) or on Android device (`docs/setup-android.md`):
    ```bash
    cd app
-   npx expo run:android --device
+   npx expo start --web        # Web uses MapLibre GL (WinterMap.web.tsx)
+   npx expo run:android --device   # Native uses react-native-maps (WinterMap.native.tsx)
    ```
    Open `/dev/panel` (or deep-link `sheltergraph://dev/scenario?name=stale-plan`) to switch roles or inject `409`, `429`, `503`, `timeout`, `offline`, and `gps-denied` states.
 
@@ -87,4 +92,5 @@ current verification status, and remaining limitations.
 - **Human-in-the-loop:** Optimizer outputs are proposals only; human coordinators must approve reservations before dispatch.
 - **Coarse location & fallback routing:** Community report coordinates are snapped to coarse cells; straight-line distance fallback estimates are explicitly labeled `ESTIMATE`.
 - **Contract fallbacks:** Deferred endpoints (`GET /requests/mine`, persistent simulation run retrieval, `REPORT PROBLEM`, responder availability toggle) follow documented fallbacks in `docs/contract-gaps.md`. The backend supports isolated synthetic solver comparisons.
-- **Attribution:** Map basemap tiles include Google / synthetic overlay attribution in the map footer.
+- **Telemetry / attribution:** Map basemap tiles show MapLibre/Amazon Location or OpenStreetMap attribution on Web, and Google attribution on Android.
+- **Web vs Android:** Web renders maps with MapLibre GL (`WinterMap.web.tsx`) and Android/iOS renders with `react-native-maps` (`WinterMap.native.tsx`). Because web map ≠ phone map, verify map visuals, Hindi typography, GPS, secure storage (`FLAG_SECURE`), and TalkBack on both web and Android.

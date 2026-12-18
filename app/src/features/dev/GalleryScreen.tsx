@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { DataGrid } from "@/components/domain/DataGrid";
 import { FreshnessCaption } from "@/components/domain/FreshnessCaption";
@@ -23,6 +24,7 @@ import { color, space } from "@/theme/tokens";
 import { SOLAR_ICON_NAMES } from "../../../assets/icons/solar";
 
 export function GalleryScreen(): ReactElement {
+  const { t } = useTranslation();
   const [chipVal, setChipVal] = useState<"MAP" | "LIST">("LIST");
   const [stepperVal, setStepperVal] = useState(3);
   const [checked, setChecked] = useState(true);
@@ -35,91 +37,76 @@ export function GalleryScreen(): ReactElement {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Strip label="WINTERLINK DESIGN SYSTEM GALLERY (B15)" mono />
+      <Strip label={t("title.gallery")} mono />
 
-      <GroupHeader label="TYPOGRAPHY" />
+      <GroupHeader label={t("label.typography")} />
       <View style={styles.block}>
         <HeroNumeral
           value={142}
-          kicker="BEDS AVAILABLE NEARBY"
-          caption="UPDATED 14:02 · NOT A RESERVATION"
-          accessibilityLabel="142 beds available nearby"
+          kicker={t("label.bedsFreeNearby")}
+          caption={t("msg.bedsNotHeld")}
+          accessibilityLabel={t("label.bedsFreeNearby")}
         />
-        <HeroNumeral
-          value="1,284"
-          kicker="LARGE DIGIT AUTOSCALE TEST"
-          accessibilityLabel="1,284 items"
-        />
-        <Text variant="headlineLg">HEADLINE LG · SHELTER NAME</Text>
-        <Text variant="headlineMd">HEADLINE MD · SECTION HEADER</Text>
-        <Text variant="cardTitle">CARD TITLE · QUEUE ROW TITLE</Text>
-        <Text variant="bodyMd">
-          Body copy is 16px Instrument Sans Regular, justified with normal Android hyphenation for
-          editorial legibility on dense screens.
-        </Text>
-        <Text variant="labelUppercase">LABEL UPPERCASE · +0.1EM TRACKING</Text>
-        <Text variant="labelUppercaseSm" tone="muted">
-          LABEL UPPERCASE SM · NON-CRITICAL MICRO-METADATA
-        </Text>
+        <HeroNumeral value="1,284" kicker="1,284" accessibilityLabel="1,284" />
+        <Text variant="headlineLg">{t("title.headlineSample")}</Text>
+        <Text variant="headlineMd">{t("title.sectionSample")}</Text>
+        <Text variant="cardTitle">{t("label.nearestShelters")}</Text>
+        <Text variant="bodyMd">{t("msg.statusWaiting")}</Text>
+        <Text variant="label">{t("label.requirements")}</Text>
         <Text variant="caption" tone="muted">
-          CAPTION · ROUTE: AMAZON LOCATION · UPDATED 14:02
+          {t("msg.disclaimerSlim")}
         </Text>
-        <Text variant="monoData">MONO DATA · 12/40 · 3.2 KM · 14 MIN · SH-014</Text>
+        <Text variant="monoData">
+          {`12/40 · ${t("label.distanceKm", { value: "3.2" })} · ${t("label.etaMin", { value: 14 })} · SH-014`}
+        </Text>
       </View>
 
-      <GroupHeader label="BUTTONS & CONTROLS (AT MOST ONE RED)" />
+      <GroupHeader label={t("label.buttons")} />
       <View style={styles.block}>
-        <ButtonPrimary label="PRIMARY CTA (ONE RED)" icon="hand-heart" onPress={() => {}} />
-        <ButtonPrimary label="DISABLED PRIMARY" disabled onPress={() => {}} />
-        <ButtonPrimary label="LOADING" loading onPress={() => {}} />
-        <ButtonSecondary label="SECONDARY ACTION" icon="eye" onPress={() => setSheetOpen(true)} />
-        <ButtonText label="TEXT ACTION" onPress={() => {}} />
+        <ButtonPrimary label={t("btn.getHelp")} icon="hand-heart" onPress={() => {}} />
+        <ButtonPrimary label={t("btn.sendRequest")} disabled onPress={() => {}} />
+        <ButtonPrimary label={t("btn.working")} loading onPress={() => {}} />
+        <ButtonSecondary label={t("btn.details")} icon="eye" onPress={() => setSheetOpen(true)} />
+        <ButtonText label={t("btn.cancel")} onPress={() => {}} />
         <View style={styles.row}>
-          <IconButton icon="gps" onPress={() => {}} accessibilityLabel="Locate" />
-          <IconButton icon="layers" onPress={() => {}} accessibilityLabel="Layers" />
-          <IconButton icon="refresh" onPress={() => {}} accessibilityLabel="Refresh" />
+          <IconButton icon="gps" onPress={() => {}} accessibilityLabel={t("btn.myLocation")} />
+          <IconButton icon="layers" onPress={() => {}} accessibilityLabel={t("btn.layers")} />
+          <IconButton icon="refresh" onPress={() => {}} accessibilityLabel={t("btn.refresh")} />
         </View>
       </View>
 
-      <GroupHeader label="CHIPS, INPUTS, STEPPER, CHECKBOX, TOGGLE" />
+      <GroupHeader label={t("label.controls")} />
       <View style={styles.block}>
         <ChipStrip
           value={chipVal}
           onChange={setChipVal}
           options={[
-            { value: "MAP", label: "MAP", icon: "map" },
-            { value: "LIST", label: "LIST", icon: "list" },
+            { value: "MAP", label: t("label.map"), icon: "map" },
+            { value: "LIST", label: t("label.list"), icon: "list" },
           ]}
         />
         <TextField
-          label="SEARCH / NOTES"
-          placeholder="ENTER ZONE OR SHELTER ID"
+          label={t("label.requirements")}
+          placeholder={t("hint.notesPlaceholder")}
           value={textVal}
           onChangeText={setTextVal}
         />
-        <Stepper label="GROUP SIZE" value={stepperVal} onChange={setStepperVal} />
-        <Checkbox
-          label="I AGREE TO SHARE MY EXACT LOCATION"
-          checked={checked}
-          onChange={setChecked}
-        />
-        <ToggleStrip label="SELF TRAVEL" value={toggle} onChange={setToggle} />
+        <Stepper label={t("label.groupSize")} value={stepperVal} onChange={setStepperVal} />
+        <Checkbox label={t("label.iAgree")} checked={checked} onChange={setChecked} />
+        <ToggleStrip label={t("label.selfTravel")} value={toggle} onChange={setToggle} />
       </View>
 
-      <GroupHeader label="BANNERS, BADGES & PROGRESS" />
+      <GroupHeader label={t("label.banners")} />
       <View style={styles.block}>
-        <NoticeBanner
-          variant="disclaimer"
-          message="PROTOTYPE · SYNTHETIC DATA · IN A REAL EMERGENCY CALL LOCAL EMERGENCY SERVICES"
-        />
+        <NoticeBanner variant="disclaimer" message={t("msg.disclaimerSlim")} />
         <NoticeBanner
           variant="stale"
-          message="STALE · RETRYING"
-          actionLabel="REFRESH"
+          message={t("msg.staleRetrying")}
+          actionLabel={t("btn.refresh")}
           onAction={() => {}}
         />
-        <NoticeBanner variant="offline" message="OFFLINE · SHOWING SAVED DATA" />
-        <NoticeBanner variant="error" message="INVALID GROUP SIZE" refId="ERR-01" />
+        <NoticeBanner variant="offline" message={t("msg.offlineShelters")} />
+        <NoticeBanner variant="error" message={t("title.errorGeneric")} refId="ERR-01" />
         <View style={styles.wrapRow}>
           <UrgencyBadge urgency="LOW" />
           <UrgencyBadge urgency="MEDIUM" />
@@ -136,48 +123,51 @@ export function GalleryScreen(): ReactElement {
           <RoleChip role="COORDINATOR" />
           <Badge label="SH-014" />
         </View>
-        <ProgressBar label="OPEN BEDS" value={12} max={40} valueLabel="12/40" />
-        <ProgressBar label="CLOSED SHELTER" value={0} max={40} valueLabel="CLOSED" hatched />
-      </View>
-
-      <GroupHeader label="DOMAIN COMPONENTS" />
-      <View style={styles.block}>
+        <ProgressBar label={t("label.available")} value={12} max={40} valueLabel="12/40" />
+        <ProgressBar
+          label={t("label.closed")}
+          value={0}
+          max={40}
+          valueLabel={t("label.closed")}
+          hatched
+        />
         <FreshnessCaption updatedAt="2026-12-17T14:02:00Z" />
         <MapLegend />
+      </View>
+
+      <GroupHeader label={t("label.cards")} />
+      <View style={styles.block}>
+        <ShelterCard shelter={openShelter} distanceKm={3.2} etaMin={12} onPress={() => {}} />
+        <ShelterCard shelter={closedShelter} />
         <DataGrid
           items={[
-            { label: "CAPACITY", value: "40", mono: true },
-            { label: "AVAILABLE", value: "12", mono: true },
-            { label: "ETA", value: "14 MIN", mono: true },
-            { label: "SOURCE", value: "AMAZON LOCATION" },
+            { label: t("label.capacity"), value: "40", mono: true },
+            { label: t("label.available"), value: "12", mono: true },
           ]}
         />
-        <ShelterCard
-          shelter={openShelter}
-          distanceKm={3.2}
-          etaMin={11}
-          routeSource="amazon_location"
-        />
-        <ShelterCard shelter={closedShelter} />
-        <ShelterCard shelter={INITIAL_SHELTERS[0]!} variant="coordinator" />
         <StatusTimeline currentStatus="VERIFIED" />
         <ListRow
           leadingIcon="users-group-rounded"
-          title="GROUP OF 4 · COMMUNITY REPORT"
-          meta="28.65, 77.22 · 12 MIN AGO"
-          trailingSlot={<Badge label="REQ-101" />}
+          title={t("label.people", { count: 4 })}
+          meta="SH-014"
+          trailingSlot={<UrgencyBadge urgency="HIGH" />}
           onPress={() => {}}
         />
-        <EmptyState title="NO ACTIVE REQUEST" body="Constructivist empty state example." />
-        <ErrorState body="Sample error state with ref." requestId="REQ-ERR-99" onRetry={() => {}} />
+        <EmptyState
+          title={t("title.noActiveRequest")}
+          body={t("msg.noActiveRequest")}
+          actionLabel={t("btn.refresh")}
+          onAction={() => {}}
+        />
+        <ErrorState body={t("msg.networkError")} requestId="REQ-503" onRetry={() => {}} />
       </View>
 
-      <GroupHeader label={`SOLAR ICON VOCABULARY (${SOLAR_ICON_NAMES.length})`} />
+      <GroupHeader label={t("label.iconsCount", { count: SOLAR_ICON_NAMES.length })} />
       <View style={styles.iconGrid}>
         {SOLAR_ICON_NAMES.map((name) => (
-          <View key={name} style={styles.iconCell}>
-            <Icon name={name} size={20} />
-            <Text variant="labelUppercaseSm" numberOfLines={1}>
+          <View key={name} style={styles.iconItem}>
+            <Icon name={name} size={24} />
+            <Text variant="caption" tone="muted" numberOfLines={1}>
               {name}
             </Text>
           </View>
@@ -188,16 +178,14 @@ export function GalleryScreen(): ReactElement {
 
       <BottomSheet
         visible={sheetOpen}
-        title="CONFIRM SAMPLE SHEET"
+        title={t("title.confirmPickup")}
         onClose={() => setSheetOpen(false)}
         confirmAction={{
-          label: "CONFIRM",
+          label: t("btn.confirm"),
           onConfirm: () => setSheetOpen(false),
         }}
       >
-        <Text variant="bodyMd" align="left">
-          Instant zero-easing bottom sheet with flat 1px top border and overlayScrim backdrop.
-        </Text>
+        <Text variant="bodyMd">{t("msg.confirmPickup")}</Text>
       </BottomSheet>
     </ScrollView>
   );
@@ -228,15 +216,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     padding: space.md,
-    gap: space.xs,
+    gap: space.sm,
   },
-  iconCell: {
-    width: 96,
-    padding: space.xs,
+  iconItem: {
+    width: "30%",
     borderWidth: 1,
     borderColor: color.border,
-    backgroundColor: color.surfaceAlt,
+    padding: space.sm,
     alignItems: "center",
     gap: space.xs,
+    backgroundColor: color.surfaceAlt,
   },
 });

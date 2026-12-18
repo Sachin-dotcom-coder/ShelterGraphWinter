@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -10,9 +11,8 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
 import { ChipStrip } from "@/components/ui/ChipStrip";
 import { GroupHeader, ListRow } from "@/components/ui/ListRow";
-import { RequestCoarseMarker, ShelterMapMarker, TeamMapMarker } from "@/features/map/MapMarkers";
-import { RouteLine } from "@/features/map/RouteLine";
 import { WinterMap } from "@/features/map/WinterMap";
+import type { MapLineItem, MapMarkerItem } from "@/features/map/WinterMap.types";
 import { formatLocalTime } from "@/lib/format";
 import { DEMO_ROUTE_POLYLINES } from "@/mocks/fixtures/data";
 import { queryKeys } from "@/state/queryClient";
@@ -22,6 +22,7 @@ import { color, space } from "@/theme/tokens";
 import { CoordinatorHeaderStrip } from "./CoordinatorHeaderStrip";
 
 export function OperationalMapScreen(): ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { workspaceId, isMockMode } = useEffectiveSession();
   const layers = useMapSelectionStore((s) => s.layers);
@@ -46,7 +47,7 @@ export function OperationalMapScreen(): ReactElement {
   const state = stateQuery.data;
   const shelters = useMemo(() => state?.shelters ?? [], [state?.shelters]);
   const requests = useMemo(() => state?.requests ?? [], [state?.requests]);
-  const teams = state?.teams ?? [];
+  const teams = useMemo(() => state?.teams ?? [], [state?.teams]);
   const committed = useMemo(() => state?.committedAssignments ?? [], [state?.committedAssignments]);
 
   const connectors = useMemo(() => {
@@ -66,6 +67,59 @@ export function OperationalMapScreen(): ReactElement {
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
   }, [committed, requests, shelters, isMockMode]);
 
+  const mapMarkers = useMemo<MapMarkerItem[]>(() => {
+    const out: MapMarkerItem[] = [];
+    if (layers.includes("SHELTERS")) {
+      for (const sh of shelters) {
+        out.push({
+          id: sh.id,
+          kind: "shelter",
+          lat: sh.coordinates.lat,
+          lng: sh.coordinates.lng,
+          closed: sh.status === "CLOSED",
+          label: sh.name,
+        });
+      }
+    }
+    if (layers.includes("REQUESTS")) {
+      for (const r of requests) {
+        out.push({
+          id: r.request.id,
+          kind: "request",
+          lat: r.coarseCoordinates.lat,
+          lng: r.coarseCoordinates.lng,
+          label: r.request.id.toUpperCase(),
+        });
+      }
+    }
+    if (layers.includes("TEAMS")) {
+      for (const team of teams) {
+        out.push({
+          id: team.id,
+          kind: "team",
+          lat: team.location.lat,
+          lng: team.location.lng,
+          label: team.id.toUpperCase(),
+        });
+      }
+    }
+    return out;
+  }, [layers, shelters, requests, teams]);
+
+  const mapLines = useMemo<MapLineItem[]>(() => {
+    if (!layers.includes("PLAN")) return [];
+    return connectors.map((c) => ({
+      id: c.id,
+      kind: c.kind,
+      points: c.coordinates,
+    }));
+  }, [layers, connectors]);
+
+  const mapCenter = useMemo(
+    () => ({ lat: viewport.latitude, lng: viewport.longitude }),
+    [viewport.latitude, viewport.longitude],
+  );
+
   const selectedTeam = teams.find((t) => t.id === selectedTeamId) ?? null;
 
   return (
@@ -81,10 +135,10 @@ export function OperationalMapScreen(): ReactElement {
             value={layers}
             onChange={setLayers}
             options={[
-              { value: "SHELTERS", label: "SHELTERS", icon: "home-2" },
-              { value: "TEAMS", label: "TEAMS", icon: "bus" },
-              { value: "REQUESTS", label: "REQUESTS", icon: "map-point" },
-              { value: "PLAN", label: "PLAN", icon: "routing-2" },
+              { value: "SHELTERS", label: t("label.shelters"), icon: "home-2" },
+              { value: "TEAMS", label: t("label.teams"), icon: "bus" },
+              { value: "REQUESTS", label: t("label.requests"), icon: "map-point" },
+              { value: "PLAN", label: t("label.plan"), icon: "routing-2" },
             ]}
           />
           {showLegend ? <MapLegend onToggle={() => setShowLegend(false)} /> : null}
@@ -92,63 +146,34 @@ export function OperationalMapScreen(): ReactElement {
 
         <View style={styles.mapWrap}>
           <WinterMap
-            region={viewport}
-            onRegionChange={setViewport}
-            onPressEmpty={() => {
+            testID="map-container"
+            center={mapCenter}
+            markers={mapMarkers}
+            lines={mapLines}
+            selectedId={selectedTeamId ?? selectedShelterId ?? selectedRequestId}
+            onSelectMarker={(id) => {
+              if (shelters.some((s) => s.id === id)) {
+                selectShelter(id);
+                return;
+              }
+              if (requests.some((r) => r.request.id === id)) {
+                selectRequest(id);
+                router.push("/coordinator");
+                return;
+              }
+              if (teams.some((team) => team.id === id)) {
+                setSelectedTeamId(id);
+              }
+            }}
+            onMapPress={() => {
               clearSelection();
               setSelectedTeamId(null);
             }}
             onToggleLegend={() => setShowLegend((v) => !v)}
-          >
-            {layers.includes("SHELTERS")
-              ? shelters.map((sh) => (
-                  <ShelterMapMarker
-                    key={sh.id}
-                    id={sh.id}
-                    coordinate={sh.coordinates}
-                    selected={selectedShelterId === sh.id}
-                    closed={sh.status === "CLOSED"}
-                    onPress={() => selectShelter(sh.id)}
-                  />
-                ))
-              : null}
-
-            {layers.includes("REQUESTS")
-              ? requests.map((r) => (
-                  <RequestCoarseMarker
-                    key={r.request.id}
-                    id={r.request.id}
-                    coordinate={r.coarseCoordinates}
-                    selected={selectedRequestId === r.request.id}
-                    onPress={() => {
-                      selectRequest(r.request.id);
-                      router.push("/coordinator");
-                    }}
-                  />
-                ))
-              : null}
-
-            {layers.includes("TEAMS")
-              ? teams.map((team) => (
-                  <TeamMapMarker
-                    key={team.id}
-                    id={team.id}
-                    coordinate={team.location}
-                    selected={selectedTeamId === team.id}
-                    onPress={() => setSelectedTeamId(team.id)}
-                  />
-                ))
-              : null}
-
-            {layers.includes("PLAN")
-              ? connectors.map((c) => (
-                  <RouteLine key={c.id} coordinates={c.coordinates} kind={c.kind} />
-                ))
-              : null}
-          </WinterMap>
+          />
         </View>
 
-        <GroupHeader label={`TEAMS (${teams.length}) · READ-ONLY AVAILABILITY`} />
+        <GroupHeader label={`${t("label.teams")} (${teams.length})`} />
         <ScrollView style={styles.teamsList}>
           {teams.map((team) => {
             const activeAsg = committed.find(
@@ -159,9 +184,9 @@ export function OperationalMapScreen(): ReactElement {
                 key={team.id}
                 leadingIcon="bus"
                 title={team.id.toUpperCase()}
-                meta={`${team.seats} SEATS · ${
-                  activeAsg ? `ASSIGNED ${activeAsg.requestId.toUpperCase()}` : "UNASSIGNED"
-                } · LOC ${formatLocalTime(state?.generatedAt)} (SIMULATED)`}
+                meta={`${t("label.seatsCount", { count: team.seats })} · ${
+                  activeAsg ? activeAsg.requestId.toUpperCase() : t("label.unassigned")
+                } · ${formatLocalTime(state?.generatedAt)}`}
                 selected={selectedTeamId === team.id}
                 trailingSlot={<StatusBadge status={team.availability} />}
                 onPress={() => setSelectedTeamId(team.id)}
@@ -172,14 +197,14 @@ export function OperationalMapScreen(): ReactElement {
 
         <BottomSheet
           visible={Boolean(selectedTeam)}
-          title={selectedTeam ? `TEAM ${selectedTeam.id.toUpperCase()}` : ""}
+          title={selectedTeam ? t("title.teamId", { id: selectedTeam.id.toUpperCase() }) : ""}
           onClose={() => setSelectedTeamId(null)}
         >
           {selectedTeam ? (
             <View style={styles.sheetBody}>
               <StatusBadge status={selectedTeam.availability} />
               <ButtonSecondary
-                label="FOCUS ON MAP"
+                label={t("btn.focusOnMap")}
                 icon="map-point"
                 onPress={() => {
                   setViewport({
