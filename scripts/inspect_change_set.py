@@ -29,6 +29,27 @@ EMPTY_CHANGE_REASONS = (
     "no updates are to be performed",
 )
 CHANGE_SET_PREFIX = "winterlink-"
+SAFE_DYNAMIC_UPDATE_PROPERTIES = {
+    "AWS::IAM::Role": "Policies",
+    "AWS::ApiGatewayV2::Api": "Body",
+}
+
+
+def _template_property_is_unchanged(
+    current_template: dict[str, Any],
+    proposed_template: dict[str, Any],
+    logical_id: str,
+    property_name: str,
+) -> bool:
+    current_resource = current_template.get("Resources", {}).get(logical_id, {})
+    proposed_resource = proposed_template.get("Resources", {}).get(logical_id, {})
+    current_properties = current_resource.get("Properties", {})
+    proposed_properties = proposed_resource.get("Properties", {})
+    return (
+        property_name in current_properties
+        and property_name in proposed_properties
+        and current_properties[property_name] == proposed_properties[property_name]
+    )
 
 
 def list_change_sets(client: Any, stack: str) -> list[dict[str, Any]]:
@@ -57,6 +78,91 @@ def _is_empty_failure(status: str, reason: str, changes: list[dict[str, Any]]) -
         not changes
         and status == "FAILED"
         and any(phrase in lowered for phrase in EMPTY_CHANGE_REASONS)
+    )
+
+
+def _is_verified_noop_dependency_update(
+    resource: dict[str, Any],
+    changes: list[dict[str, Any]],
+    current_template: dict[str, Any] | None,
+    proposed_template: dict[str, Any] | None,
+) -> bool:
+    resource_type = resource.get("ResourceType")
+    if not isinstance(resource_type, str):
+        return False
+    property_name = SAFE_DYNAMIC_UPDATE_PROPERTIES.get(resource_type)
+    if (
+        not property_name
+        or resource.get("Action") != "Modify"
+        or resource.get("Replacement") != "False"
+        or current_template is None
+        or proposed_template is None
+    ):
+        return False
+
+    details = resource.get("Details", [])
+    if not details:
+        return False
+    dependency_ids: set[str] = set()
+    for detail in details:
+        target = detail.get("Target", {})
+        causing_entity = detail.get("CausingEntity", "")
+        if (
+            target.get("Attribute") != "Properties"
+            or target.get("Name") != property_name
+            or detail.get("ChangeSource") != "ResourceAttribute"
+            or detail.get("Evaluation") != "Dynamic"
+            or not causing_entity.endswith(".Arn")
+        ):
+            return False
+        dependency_ids.add(causing_entity[: -len(".Arn")])
+
+    for dependency_id in dependency_ids:
+        dependency_changes = [
+            change["ResourceChange"]
+            for change in changes
+            if change.get("ResourceChange", {}).get("LogicalResourceId") == dependency_id
+        ]
+        if len(dependency_changes) != 1:
+            return False
+        dependency = dependency_changes[0]
+        dependency_details = dependency.get("Details", [])
+        if (
+            dependency.get("ResourceType") != "AWS::Lambda::Function"
+            or dependency.get("Action") != "Modify"
+            or dependency.get("Replacement") != "False"
+        ):
+            return False
+        has_code_update = False
+        for detail in dependency_details:
+            target = detail.get("Target", {})
+            if target.get("Attribute") == "Metadata":
+                continue
+            if target.get("Attribute") != "Properties" or target.get("Name") not in {
+                "Code",
+                "Role",
+            }:
+                return False
+            if target.get("Name") == "Code":
+                has_code_update = True
+            elif not _template_property_is_unchanged(
+                current_template,
+                proposed_template,
+                dependency_id,
+                "Role",
+            ):
+                return False
+        if not has_code_update:
+            return False
+
+    logical_id = resource.get("LogicalResourceId")
+    if not isinstance(logical_id, str):
+        return False
+    return _template_property_is_unchanged(
+        current_template,
+        proposed_template,
+        logical_id,
+        property_name,
     )
 
 
@@ -90,6 +196,7 @@ def inspect(client: Any, change_set_id: str, stack: str | None = None) -> dict[s
         "removals": [],
         "replacements": [],
         "destructive": [],
+        "verified_noop_dependency_updates": [],
     }
 
     if is_empty:
@@ -103,6 +210,22 @@ def inspect(client: Any, change_set_id: str, stack: str | None = None) -> dict[s
         )
     if execution_status != EXECUTABLE_STATUS:
         raise RuntimeError(f"Change set {change_set_id} is not executable: {execution_status}")
+
+    templates: tuple[dict[str, Any], dict[str, Any]] | None = None
+    if stack and any(
+        change.get("ResourceChange", {}).get("ResourceType") in SAFE_DYNAMIC_UPDATE_PROPERTIES
+        for change in changes
+    ):
+        current_template = client.get_template(
+            StackName=stack,
+            TemplateStage="Processed",
+        ).get("TemplateBody")
+        proposed_template = client.get_template(
+            ChangeSetName=change_set_id,
+            TemplateStage="Processed",
+        ).get("TemplateBody")
+        if isinstance(current_template, dict) and isinstance(proposed_template, dict):
+            templates = (current_template, proposed_template)
 
     for change in changes:
         resource = change["ResourceChange"]
@@ -124,11 +247,26 @@ def inspect(client: Any, change_set_id: str, stack: str | None = None) -> dict[s
             report["removals"].append(item)
         if replacement != "False":
             report["replacements"].append(item)
+        verified_noop_dependency = templates is not None and _is_verified_noop_dependency_update(
+            resource,
+            changes,
+            templates[0],
+            templates[1],
+        )
+        verified_property = SAFE_DYNAMIC_UPDATE_PROPERTIES.get(resource_type)
+        if verified_noop_dependency and verified_property is not None:
+            report["verified_noop_dependency_updates"].append(
+                {"logical_id": logical_id, "property": verified_property}
+            )
         if (
             action in DESTRUCTIVE_ACTIONS
             or replacement != "False"
             or action not in {"Add", "Modify"}
-            or (action in {"Add", "Modify"} and resource_type in PROTECTED_TYPES)
+            or (
+                action in {"Add", "Modify"}
+                and resource_type in PROTECTED_TYPES
+                and not verified_noop_dependency
+            )
         ):
             report["destructive"].append(item)
     return report

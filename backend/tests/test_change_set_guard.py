@@ -42,6 +42,8 @@ class FakeCloudFormation:
         self.pages = []
         self.deleted = []
         self.create_request = None
+        self.current_template = None
+        self.proposed_template = None
 
     def get_paginator(self, operation_name):
         assert operation_name == "list_change_sets"
@@ -81,19 +83,25 @@ class FakeCloudFormation:
             "Changes": self.changes,
         }
 
+    def get_template(self, StackName=None, ChangeSetName=None, TemplateStage=None):
+        assert TemplateStage == "Processed"
+        template = self.current_template if StackName else self.proposed_template
+        return {"TemplateBody": template}
+
     def delete_change_set(self, ChangeSetName, StackName):
         self.deleted.append((ChangeSetName, StackName))
 
 
-def resource_change(action, resource_type, logical_id, replacement="False"):
-    return {
-        "ResourceChange": {
-            "Action": action,
-            "ResourceType": resource_type,
-            "LogicalResourceId": logical_id,
-            "Replacement": replacement,
-        }
+def resource_change(action, resource_type, logical_id, replacement="False", details=None):
+    resource = {
+        "Action": action,
+        "ResourceType": resource_type,
+        "LogicalResourceId": logical_id,
+        "Replacement": replacement,
     }
+    if details is not None:
+        resource["Details"] = details
+    return {"ResourceChange": resource}
 
 
 def summary(name, change_set_id, status="CREATE_COMPLETE", execution_status="AVAILABLE"):
@@ -207,6 +215,115 @@ def test_guard_accepts_only_safe_lambda_changes():
 
     assert report["destructive"] == []
     assert len(report["additions"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("resource_type", "logical_id", "property_name"),
+    [
+        ("AWS::IAM::Role", "CreatePlanFunctionRole", "Policies"),
+        ("AWS::ApiGatewayV2::Api", "ShelterGraphHttpApi", "Body"),
+    ],
+)
+def test_guard_allows_unchanged_dynamic_properties_from_lambda_code_updates(
+    resource_type, logical_id, property_name
+):
+    dependency_details = [
+        {
+            "Target": {"Attribute": "Properties", "Name": "Code"},
+            "Evaluation": "Static",
+            "ChangeSource": "DirectModification",
+        }
+    ]
+    if resource_type == "AWS::ApiGatewayV2::Api":
+        dependency_details.append(
+            {
+                "Target": {"Attribute": "Properties", "Name": "Role"},
+                "Evaluation": "Dynamic",
+                "ChangeSource": "ResourceAttribute",
+                "CausingEntity": "CreatePlanFunctionRole.Arn",
+            }
+        )
+    client = FakeCloudFormation(
+        [
+            resource_change(
+                "Modify",
+                resource_type,
+                logical_id,
+                details=[
+                    {
+                        "Target": {"Attribute": "Properties", "Name": property_name},
+                        "Evaluation": "Dynamic",
+                        "ChangeSource": "ResourceAttribute",
+                        "CausingEntity": "OptimizerFunction.Arn",
+                    }
+                ],
+            ),
+            resource_change(
+                "Modify",
+                "AWS::Lambda::Function",
+                "OptimizerFunction",
+                details=dependency_details,
+            ),
+        ]
+    )
+    existing_value = {"target": "unchanged"}
+    template = {
+        "Resources": {
+            logical_id: {"Properties": {property_name: existing_value}},
+            "OptimizerFunction": {"Properties": {"Role": {"Fn::GetAtt": ["Role", "Arn"]}}},
+        }
+    }
+    client.current_template = template
+    client.proposed_template = template
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
+    assert report["destructive"] == []
+    assert report["verified_noop_dependency_updates"] == [
+        {"logical_id": logical_id, "property": property_name}
+    ]
+
+
+def test_guard_blocks_dynamic_protected_property_changes():
+    client = FakeCloudFormation(
+        [
+            resource_change(
+                "Modify",
+                "AWS::IAM::Role",
+                "CreatePlanFunctionRole",
+                details=[
+                    {
+                        "Target": {"Attribute": "Properties", "Name": "Policies"},
+                        "Evaluation": "Dynamic",
+                        "ChangeSource": "ResourceAttribute",
+                        "CausingEntity": "OptimizerFunction.Arn",
+                    }
+                ],
+            ),
+            resource_change(
+                "Modify",
+                "AWS::Lambda::Function",
+                "OptimizerFunction",
+                details=[
+                    {
+                        "Target": {"Attribute": "Properties", "Name": "Code"},
+                        "Evaluation": "Static",
+                        "ChangeSource": "DirectModification",
+                    }
+                ],
+            ),
+        ]
+    )
+    client.current_template = {
+        "Resources": {"CreatePlanFunctionRole": {"Properties": {"Policies": ["read"]}}}
+    }
+    client.proposed_template = {
+        "Resources": {"CreatePlanFunctionRole": {"Properties": {"Policies": ["admin"]}}}
+    }
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
+    assert report["destructive"]
 
 
 @pytest.mark.parametrize(

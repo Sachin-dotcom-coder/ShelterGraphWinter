@@ -54,15 +54,10 @@ executing sets. The OIDC retry confirmed ECR packaging now succeeds.
 
 That retry then failed creating the application change set: CloudFormation
 requires `cloudformation:CreateChangeSet` on the AWS-managed
-`Serverless-2016-10-31` transform ARN. The local template proposes that exact
-transform resource only; this additional IAM change is pending approval and
-has not been applied live.
-IAM change set
-`arn:aws:cloudformation:ap-southeast-2:774051615661:changeSet/winterlink-iam-transform-50336277534/f397ea95-5014-48f1-ae39-ba3c662a872d`
-is `CREATE_COMPLETE` / `AVAILABLE`. It modifies only the
-`ShelterGraphGitHubDeploy` role's inline `Policies` property in place; it
-contains no trust-policy change and requires no replacement. Do not execute it
-without explicit owner approval.
+`Serverless-2016-10-31` transform ARN. The owner-approved IAM change set
+`winterlink-iam-transform-50336277534` completed with `UPDATE_COMPLETE`. It
+added only `cloudformation:CreateChangeSet` on that exact transform ARN. The
+live role policy and unchanged OIDC trust were read back after the update.
 
 The approved IAM stack update also reconciled the stored trust expression to
 the working live immutable-ID subject. The target trust value was verified
@@ -103,8 +98,12 @@ The guard in `scripts/inspect_change_set.py` blocks:
 
 - any `Remove` or `Replace` action;
 - any conditional replacement or unsupported change-set action;
-- additions or modifications to DynamoDB, Cognito, API Gateway API identity,
-  IAM roles/policies, or S3 buckets.
+- additions or modifications to DynamoDB, Cognito, or S3 resources;
+- IAM role or API Gateway API modifications unless they are verified no-op
+  dependency updates: the processed current and proposed templates must have
+  identical `Policies` or API `Body` properties, respectively, and the only
+  cause must be non-replacing Lambda code updates with unchanged role
+  references.
 
 The workflow can execute only a non-empty, non-destructive inspected set. The
 CI caller passes its `execute` input only when `AWS_AUTO_DEPLOY` is enabled;
@@ -184,6 +183,17 @@ Stack deletion or cleanup of retained resources requires separate owner review.
   the role lacks permission on the AWS SAM transform ARN. It did not execute
   or apply an application change set. Its failed, unavailable run-owned change
   set was deleted; the application stack was unchanged.
+- GitHub Actions run
+  [50338776168](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50338776168)
+  authenticated with OIDC, built and packaged successfully, and created an
+  available change set. The pushed inspector stopped before execution because
+  it treated dynamic IAM-role/API dependencies as protected changes. The set
+  contains 15 non-replacing Lambda `Code` updates and reports no additions,
+  removals, or replacements. The two IAM roles' `Policies` and API `Body`
+  properties are identical in current and proposed processed templates; only
+  Lambda ARN dependencies caused those resource updates. The local guard now
+  verifies this equality and accepts only that narrow no-op case. The set was
+  not executed; the application stack remains unchanged.
 - The read-only baseline passed `/health`, and both missing/invalid-token
   requests returned 401. The stack was `UPDATE_COMPLETE`; API ID
   `ou5j5z4cul`, health/optimizer Lambdas were `Active` with successful updates,
@@ -192,19 +202,17 @@ Stack deletion or cleanup of retained resources requires separate owner review.
   reported 10 items.
 - `AWS_AUTO_DEPLOY` remains `false`. No application change set was executed,
   and no AWS application deployment is claimed as verified.
-- The live deployment role has scoped cleanup and ECR manifest-read
-  permissions. It still lacks the narrowly scoped SAM transform permission
-  proposed locally; owner approval and a separate IAM stack update are needed.
-- The pending IAM change set above is available for review but has not been
-  executed. The role currently has no permission on the SAM transform ARN.
+- The live deployment role has scoped change-set cleanup, ECR manifest-read,
+  and exact SAM transform permissions. The role trust remained unchanged.
 - Direct pushes are accepted by the current repository configuration; mandatory
   PR approvals are not in effect.
-- Local verification: backend suite `113 passed, 5 skipped`; Ruff, mypy for
+- Local verification: backend suite `116 passed, 5 skipped`; Ruff, mypy for
   the changed deployment helpers, cfn-lint, AWS template validation, workflow
   YAML parsing, and `git diff --check` passed. GitHub-hosted CI still needs to
   validate the committed workflow after the owner pushes it.
-- The local commit is `8d555fcdb2acb26dc570f1b941db0f5c811d45ea`; it has not
-  been pushed.
+- Local changes are not pushed. The app deployment workflow with two-stage
+  review/execution and the strengthened guard must be pushed before GitHub can
+  validate or run those updates.
 - The AWS monthly budget target remains USD 5. This change does not raise the
   budget or enable background planning. The budget is an alert, not a hard cap.
 - CI/CD is not complete until the owner-approved workflow performs a successful
