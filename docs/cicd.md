@@ -43,7 +43,9 @@ support resource-level scoping). The live role now has repository-scoped
 `ecr:BatchGetImage` for Docker's manifest existence check. It can update
 existing Lambda functions, read the existing Cognito and DynamoDB
 configuration, access the named SAM artifact bucket, and perform bounded API
-Gateway operations. It cannot create or mutate IAM roles/policies.
+Gateway operations. `lambda:InvokeFunction` is limited to the exact existing
+optimizer function for the synthetic post-deployment check. It cannot create
+or mutate IAM roles/policies.
 AdministratorAccess is not attached.
 
 The approved IAM update added `cloudformation:DeleteChangeSet` on the
@@ -62,6 +64,13 @@ live role policy and unchanged OIDC trust were read back after the update.
 The approved IAM stack update also reconciled the stored trust expression to
 the working live immutable-ID subject. The target trust value was verified
 after the update and the role remained assumable by GitHub OIDC.
+
+The application deployment then exposed a missing `lambda:InvokeFunction`
+permission for the synthetic optimizer check. The owner-approved IAM change
+set `winterlink-iam-invoke-smoke-50342643977` completed with
+`UPDATE_COMPLETE`; it grants invocation only on the current optimizer Lambda
+ARN. The permission is present in the live policy; the local IAM template is
+updated but still needs to be committed and pushed by the repository owner.
 
 The identity stack was deployed in `ap-southeast-2`; its current deployment role
 is `arn:aws:iam::774051615661:role/ShelterGraphGitHubDeploy`. Subsequent changes
@@ -110,7 +119,9 @@ CI caller passes its `execute` input only when `AWS_AUTO_DEPLOY` is enabled;
 it is currently disabled. For manual execution, first dispatch with the
 default `execute=false`, inspect the reported change-set actions and exact ID,
 then dispatch again as the repository owner with `execute=true` and that ID.
-The second run re-inspects that exact set before executing it. The `production`
+The second run re-inspects that exact set before executing it. Owner-only
+`verify_only=true` runs post-deployment checks without creating or executing a
+change set. The `production`
 environment currently has a `main` branch policy and no reviewer rule. The
 existing stack data and operational resources are never deleted or reseeded.
 
@@ -193,26 +204,42 @@ Stack deletion or cleanup of retained resources requires separate owner review.
   properties are identical in current and proposed processed templates; only
   Lambda ARN dependencies caused those resource updates. The local guard now
   verifies this equality and accepts only that narrow no-op case. The set was
-  not executed; the application stack remains unchanged.
-- The read-only baseline passed `/health`, and both missing/invalid-token
-  requests returned 401. The stack was `UPDATE_COMPLETE`; API ID
-  `ou5j5z4cul`, health/optimizer Lambdas were `Active` with successful updates,
-  Cognito estimated 7 users, and all 11 DynamoDB tables were `ACTIVE`. Their
-  reported item counts were captured before any change; the users table
-  reported 10 items.
-- `AWS_AUTO_DEPLOY` remains `false`. No application change set was executed,
-  and no AWS application deployment is claimed as verified.
+  not executed by that run.
+- GitHub Actions run
+  [50341932595](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50341932595)
+  completed successfully in inspection-only mode. Its exact change set was
+  reviewed and explicitly approved before execution.
+- GitHub Actions run
+  [50342643977](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50342643977)
+  executed that approved set through OIDC. CloudFormation reached
+  `UPDATE_COMPLETE` and the resource-status step passed. The run failed at the
+  optimizer check because the role lacked `lambda:InvokeFunction`; that
+  permission has since been narrowly added as described above.
+- Post-deployment verification through the local AWS profile passed the
+  synthetic CP-SAT optimizer test (`optimal`, 2 assignments), `/health` (200),
+  and missing/invalid-token authentication checks (401). All 15 Lambda
+  functions are `Active` with successful updates. CloudWatch had zero
+  error-like events for the health and optimizer functions after deployment.
+  The API ID `ou5j5z4cul` and its 14 routes remain present. All 11 DynamoDB
+  tables remain `ACTIVE` with item counts matching the recorded baseline;
+  Cognito estimated users remain 7.
+- `AWS_AUTO_DEPLOY` remains `false`. The deployed application passed manual
+  post-deployment checks, but a fresh OIDC `verify_only` run is needed to
+  confirm the new invoke permission through GitHub Actions before enabling
+  automatic deployment.
 - The live deployment role has scoped change-set cleanup, ECR manifest-read,
-  and exact SAM transform permissions. The role trust remained unchanged.
+  exact SAM transform, and optimizer-only invoke permissions. The role trust
+  remained unchanged.
 - Direct pushes are accepted by the current repository configuration; mandatory
   PR approvals are not in effect.
 - Local verification: backend suite `116 passed, 5 skipped`; Ruff, mypy for
-  the changed deployment helpers, cfn-lint, AWS template validation, workflow
-  YAML parsing, and `git diff --check` passed. GitHub-hosted CI still needs to
-  validate the committed workflow after the owner pushes it.
-- Local changes are not pushed. The app deployment workflow with two-stage
-  review/execution and the strengthened guard must be pushed before GitHub can
-  validate or run those updates.
+  the changed deployment helper, cfn-lint, AWS template validation, workflow
+  YAML parsing, and `git diff --check` passed. GitHub CI run
+  [50341113331](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50341113331)
+  passed on the pushed commit before the latest local IAM/workflow updates.
+- The IAM template and verification-only workflow updates are local and
+  uncommitted; the repository owner must commit and push them before the
+  verification-only OIDC run can be performed.
 - The AWS monthly budget target remains USD 5. This change does not raise the
   budget or enable background planning. The budget is an alert, not a hard cap.
 - CI/CD is not complete until the owner-approved workflow performs a successful

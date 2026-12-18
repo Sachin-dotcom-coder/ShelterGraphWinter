@@ -102,6 +102,11 @@ Resources:
                 Resource:
                   - arn:aws:lambda:ap-southeast-2:774051615661:function:sheltergraph-dev-*
               - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource:
+                  - arn:aws:lambda:ap-southeast-2:774051615661:function:sheltergraph-dev-OptimizerFunction-HPZT1Fid8wbb
+              - Effect: Allow
                 Action: logs:DescribeLogGroups
                 Resource: "*"
               - Effect: Allow

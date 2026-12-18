@@ -13,10 +13,20 @@ on:
         required: false
         type: string
         default: ""
+      verify_only:
+        description: Run post-deployment checks without creating or executing a change set
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       execute:
         description: Execute a reviewed change set after environment approval
+        required: false
+        type: boolean
+        default: false
+      verify_only:
+        description: Run post-deployment checks without creating or executing a change set
         required: false
         type: boolean
         default: false
@@ -89,11 +99,11 @@ jobs:
           echo "api_id=$api_id" >> "$GITHUB_OUTPUT"
 
       - name: Build SAM application
-        if: github.event_name != 'workflow_dispatch' || inputs.execute != true
+        if: inputs.verify_only != true
         run: sam build --template-file infra/template.yaml
 
       - name: Package to existing artifact locations
-        if: github.event_name != 'workflow_dispatch' || inputs.execute != true
+        if: inputs.verify_only != true
         run: |
           sam package \
             --template-file .aws-sam/build/template.yaml \
@@ -105,7 +115,7 @@ jobs:
 
       - name: Create run-specific change set
         id: prepare
-        if: github.event_name != 'workflow_dispatch' || inputs.execute != true
+        if: inputs.verify_only != true
         shell: bash
         run: |
           set -euo pipefail
@@ -132,7 +142,10 @@ jobs:
         run: echo "No infrastructure changes; nothing will be executed."
 
       - name: Validate manual execution request
-        if: github.event_name == 'workflow_dispatch' && inputs.execute == true
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          inputs.verify_only != true
         env:
           CHANGE_SET_ID: ${{ inputs.change_set_id }}
           REQUESTOR: ${{ github.actor }}
@@ -142,9 +155,23 @@ jobs:
           test "$REQUESTOR" = "Shresth2006"
           [[ "$CHANGE_SET_ID" =~ ^arn:aws:cloudformation:ap-southeast-2:774051615661:changeSet/winterlink-[0-9]+-[0-9]+/.+$ ]]
 
+      - name: Validate verification-only request
+        if: inputs.verify_only == true
+        env:
+          EXECUTE: ${{ inputs.execute }}
+          REQUESTOR: ${{ github.actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$REQUESTOR" = "Shresth2006"
+          test "$EXECUTE" != "true"
+
       - name: Inspect previously reviewed change set
         id: manual_inspect
-        if: github.event_name == 'workflow_dispatch' && inputs.execute == true
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          inputs.verify_only != true
         env:
           CHANGE_SET_ID: ${{ inputs.change_set_id }}
         run: |
@@ -158,9 +185,11 @@ jobs:
         if: >-
           (github.event_name == 'workflow_call' &&
           inputs.execute == true &&
+          inputs.verify_only != true &&
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
           inputs.execute == true &&
+          inputs.verify_only != true &&
           github.actor == 'Shresth2006' &&
           steps.manual_inspect.outputs.has_changes == 'true')
         env:
@@ -184,8 +213,10 @@ jobs:
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
           inputs.execute == true &&
+          inputs.verify_only != true &&
           github.actor == 'Shresth2006' &&
-          steps.manual_inspect.outputs.has_changes == 'true')
+          steps.manual_inspect.outputs.has_changes == 'true') ||
+          (inputs.verify_only == true && github.actor == 'Shresth2006')
         shell: bash
         run: |
           set -euo pipefail
@@ -220,7 +251,7 @@ jobs:
           test "$optimizer_update" = "Successful"
           echo "health_function=$health_function" >> "$GITHUB_OUTPUT"
           echo "optimizer_function=$optimizer_function" >> "$GITHUB_OUTPUT"
-          echo "deployed_at_ms=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+          echo "check_started_at_ms=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
 
       - name: Verify optimizer computes a synthetic proposal
         if: >-
@@ -229,8 +260,10 @@ jobs:
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
           inputs.execute == true &&
+          inputs.verify_only != true &&
           github.actor == 'Shresth2006' &&
-          steps.manual_inspect.outputs.has_changes == 'true')
+          steps.manual_inspect.outputs.has_changes == 'true') ||
+          (inputs.verify_only == true && github.actor == 'Shresth2006')
         env:
           OPTIMIZER_FUNCTION: ${{ steps.resources.outputs.optimizer_function }}
         run: python scripts/smoke_test_optimizer.py --region ap-southeast-2
@@ -242,8 +275,10 @@ jobs:
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
           inputs.execute == true &&
+          inputs.verify_only != true &&
           github.actor == 'Shresth2006' &&
-          steps.manual_inspect.outputs.has_changes == 'true')
+          steps.manual_inspect.outputs.has_changes == 'true') ||
+          (inputs.verify_only == true && github.actor == 'Shresth2006')
         run: |
           BASE_URL="${{ vars.WINTERLINK_HEALTH_URL }}"
           test -n "$BASE_URL"
@@ -261,12 +296,14 @@ jobs:
           steps.inspect.outputs.has_changes == 'true') ||
           (github.event_name == 'workflow_dispatch' &&
           inputs.execute == true &&
+          inputs.verify_only != true &&
           github.actor == 'Shresth2006' &&
-          steps.manual_inspect.outputs.has_changes == 'true')
+          steps.manual_inspect.outputs.has_changes == 'true') ||
+          (inputs.verify_only == true && github.actor == 'Shresth2006')
         shell: bash
         run: |
           set -euo pipefail
-          start_time="${{ steps.resources.outputs.deployed_at_ms }}"
+          start_time="${{ steps.resources.outputs.check_started_at_ms }}"
           for function in \
             "${{ steps.resources.outputs.health_function }}" \
             "${{ steps.resources.outputs.optimizer_function }}"; do
