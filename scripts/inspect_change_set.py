@@ -28,6 +28,7 @@ EMPTY_CHANGE_REASONS = (
     "no changes",
     "no updates are to be performed",
 )
+CHANGE_SET_PREFIX = "winterlink-"
 
 
 def list_change_sets(client: Any, stack: str) -> list[dict[str, Any]]:
@@ -68,12 +69,15 @@ def inspect(client: Any, change_set_id: str, stack: str | None = None) -> dict[s
     status = change_set.get("Status", "UNKNOWN")
     reason = change_set.get("StatusReason", "")
     execution_status = change_set.get("ExecutionStatus", "UNKNOWN")
+    change_set_name = change_set.get("ChangeSetName")
+    if not change_set_name or not change_set_name.startswith(CHANGE_SET_PREFIX):
+        raise RuntimeError(f"Refusing to inspect non-WinterLink change set {change_set_id}")
     is_empty = _is_empty_failure(status, reason, changes) or (
         status == "CREATE_COMPLETE" and not changes
     )
     report: dict[str, Any] = {
         "change_set_id": change_set.get("ChangeSetId", change_set_id),
-        "change_set_name": change_set.get("ChangeSetName"),
+        "change_set_name": change_set_name,
         "status": status,
         "status_reason": reason,
         "execution_status": execution_status,
@@ -163,12 +167,15 @@ def _cleanup_change_set(client: Any, stack: str, change_set_id: str) -> bool:
     )
     status = change_set.get("Status")
     execution_status = change_set.get("ExecutionStatus")
+    change_set_name = change_set.get("ChangeSetName")
+    if not change_set_name or not change_set_name.startswith(CHANGE_SET_PREFIX):
+        raise ValueError(f"Refusing to clean non-WinterLink change set {change_set_id}")
     if status not in {"CREATE_COMPLETE", "FAILED"}:
         return False
     if execution_status not in {"AVAILABLE", "UNAVAILABLE"}:
         return False
     client.delete_change_set(
-        ChangeSetName=change_set_id,
+        ChangeSetName=change_set_name,
         StackName=stack,
     )
     return True
@@ -178,7 +185,7 @@ def cleanup_stale_change_sets(
     client: Any,
     stack: str,
     current_name: str,
-    prefix: str = "winterlink-",
+    prefix: str = CHANGE_SET_PREFIX,
 ) -> list[str]:
     deleted = []
     for summary in list_change_sets(client, stack):
@@ -318,9 +325,10 @@ def main() -> int:
         if args.change_set_id:
             change_set_id = args.change_set_id
         elif args.change_set_name:
-            change_set_id = find_change_set(client, args.stack, args.change_set_name)
-            if not change_set_id:
+            found_change_set_id = find_change_set(client, args.stack, args.change_set_name)
+            if not found_change_set_id:
                 raise RuntimeError(f"No change set found with exact name {args.change_set_name!r}")
+            change_set_id = found_change_set_id
         else:
             parser.error("inspect requires --change-set-id or --change-set-name")
         report = inspect(client, change_set_id, args.stack)

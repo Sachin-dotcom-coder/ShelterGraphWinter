@@ -2,6 +2,17 @@ name: Deploy backend to Sydney
 
 on:
   workflow_dispatch:
+    inputs:
+      execute:
+        description: Execute a previously inspected change set (repository owner only)
+        required: false
+        type: boolean
+        default: false
+      change_set_id:
+        description: Exact change-set ID printed by an inspection-only run
+        required: false
+        type: string
+        default: ""
   workflow_call:
     inputs:
       execute:
@@ -78,9 +89,11 @@ jobs:
           echo "api_id=$api_id" >> "$GITHUB_OUTPUT"
 
       - name: Build SAM application
+        if: github.event_name != 'workflow_dispatch' || inputs.execute != true
         run: sam build --template-file infra/template.yaml
 
       - name: Package to existing artifact locations
+        if: github.event_name != 'workflow_dispatch' || inputs.execute != true
         run: |
           sam package \
             --template-file .aws-sam/build/template.yaml \
@@ -92,6 +105,7 @@ jobs:
 
       - name: Create run-specific change set
         id: prepare
+        if: github.event_name != 'workflow_dispatch' || inputs.execute != true
         shell: bash
         run: |
           set -euo pipefail
@@ -117,10 +131,40 @@ jobs:
         if: steps.prepare.outputs.has_changes == 'false'
         run: echo "No infrastructure changes; nothing will be executed."
 
-      - name: Execute reviewed change set
-        if: inputs.execute == true && steps.inspect.outputs.has_changes == 'true'
+      - name: Validate manual execution request
+        if: github.event_name == 'workflow_dispatch' && inputs.execute == true
         env:
-          CHANGE_SET_ID: ${{ steps.prepare.outputs.change_set_id }}
+          CHANGE_SET_ID: ${{ inputs.change_set_id }}
+          REQUESTOR: ${{ github.actor }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$REQUESTOR" = "Shresth2006"
+          [[ "$CHANGE_SET_ID" =~ ^arn:aws:cloudformation:ap-southeast-2:774051615661:changeSet/winterlink-[0-9]+-[0-9]+/.+$ ]]
+
+      - name: Inspect previously reviewed change set
+        id: manual_inspect
+        if: github.event_name == 'workflow_dispatch' && inputs.execute == true
+        env:
+          CHANGE_SET_ID: ${{ inputs.change_set_id }}
+        run: |
+          python scripts/inspect_change_set.py inspect \
+            --stack sheltergraph-dev \
+            --region ap-southeast-2 \
+            --change-set-id "$CHANGE_SET_ID" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Execute reviewed change set
+        if: >-
+          (github.event_name == 'workflow_call' &&
+          inputs.execute == true &&
+          steps.inspect.outputs.has_changes == 'true') ||
+          (github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          github.actor == 'Shresth2006' &&
+          steps.manual_inspect.outputs.has_changes == 'true')
+        env:
+          CHANGE_SET_ID: ${{ (github.event_name == 'workflow_dispatch' && inputs.execute == true) && inputs.change_set_id || steps.prepare.outputs.change_set_id }}
         shell: bash
         run: |
           set -euo pipefail
@@ -134,7 +178,14 @@ jobs:
 
       - name: Verify API and optimizer resources
         id: resources
-        if: inputs.execute == true && steps.inspect.outputs.has_changes == 'true'
+        if: >-
+          (github.event_name == 'workflow_call' &&
+          inputs.execute == true &&
+          steps.inspect.outputs.has_changes == 'true') ||
+          (github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          github.actor == 'Shresth2006' &&
+          steps.manual_inspect.outputs.has_changes == 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -171,8 +222,28 @@ jobs:
           echo "optimizer_function=$optimizer_function" >> "$GITHUB_OUTPUT"
           echo "deployed_at_ms=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
 
+      - name: Verify optimizer computes a synthetic proposal
+        if: >-
+          (github.event_name == 'workflow_call' &&
+          inputs.execute == true &&
+          steps.inspect.outputs.has_changes == 'true') ||
+          (github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          github.actor == 'Shresth2006' &&
+          steps.manual_inspect.outputs.has_changes == 'true')
+        env:
+          OPTIMIZER_FUNCTION: ${{ steps.resources.outputs.optimizer_function }}
+        run: python scripts/smoke_test_optimizer.py --region ap-southeast-2
+
       - name: Health and authentication smoke tests
-        if: inputs.execute == true && steps.inspect.outputs.has_changes == 'true'
+        if: >-
+          (github.event_name == 'workflow_call' &&
+          inputs.execute == true &&
+          steps.inspect.outputs.has_changes == 'true') ||
+          (github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          github.actor == 'Shresth2006' &&
+          steps.manual_inspect.outputs.has_changes == 'true')
         run: |
           BASE_URL="${{ vars.WINTERLINK_HEALTH_URL }}"
           test -n "$BASE_URL"
@@ -184,7 +255,14 @@ jobs:
           test "$invalid_token" = "401"
 
       - name: Check post-deployment CloudWatch errors
-        if: inputs.execute == true && steps.inspect.outputs.has_changes == 'true'
+        if: >-
+          (github.event_name == 'workflow_call' &&
+          inputs.execute == true &&
+          steps.inspect.outputs.has_changes == 'true') ||
+          (github.event_name == 'workflow_dispatch' &&
+          inputs.execute == true &&
+          github.actor == 'Shresth2006' &&
+          steps.manual_inspect.outputs.has_changes == 'true')
         shell: bash
         run: |
           set -euo pipefail

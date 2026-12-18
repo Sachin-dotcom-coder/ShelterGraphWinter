@@ -73,7 +73,7 @@ class FakeCloudFormation:
         )
         return {
             "ChangeSetId": self.change_set_id,
-            "ChangeSetName": self.change_set_name,
+            "ChangeSetName": matching_summary.get("ChangeSetName", self.change_set_name),
             "ClientToken": self.client_token,
             "Status": matching_summary.get("Status", self.status),
             "StatusReason": self.status_reason,
@@ -169,6 +169,16 @@ def test_empty_change_set_is_a_safe_noop():
     assert report["executable"] is False
 
 
+def test_inspect_rejects_non_winterlink_change_set():
+    client = FakeCloudFormation(
+        [resource_change("Modify", "AWS::Lambda::Function", "HealthFunction")]
+    )
+    client.change_set_name = "samcli-managed-change-set"
+
+    with pytest.raises(RuntimeError, match="non-WinterLink"):
+        inspect(client, client.change_set_id, "sheltergraph-dev")
+
+
 def test_nonempty_failed_change_set_is_not_executable():
     client = FakeCloudFormation(
         [resource_change("Modify", "AWS::Lambda::Function", "HealthFunction")],
@@ -227,7 +237,17 @@ def test_cleanup_deletes_only_unexecuted_exact_change_set():
     deleted = cleanup_change_set(client, "sheltergraph-dev", client.change_set_id)
 
     assert deleted is True
-    assert client.deleted == [(client.change_set_id, "sheltergraph-dev")]
+    assert client.deleted == [(client.change_set_name, "sheltergraph-dev")]
+
+
+def test_cleanup_rejects_non_winterlink_change_set():
+    client = FakeCloudFormation()
+    client.change_set_name = "samcli-managed-change-set"
+
+    with pytest.raises(ValueError, match="non-WinterLink"):
+        cleanup_change_set(client, "sheltergraph-dev", client.change_set_id)
+
+    assert client.deleted == []
 
 
 @pytest.mark.parametrize(
@@ -271,4 +291,4 @@ def test_stale_cleanup_paginates_and_only_deletes_owned_unexecuted_sets():
     )
 
     assert deleted == ["stale-id"]
-    assert client.deleted == [("stale-id", "sheltergraph-dev")]
+    assert client.deleted == [("winterlink-old-1", "sheltergraph-dev")]

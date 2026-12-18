@@ -10,15 +10,16 @@
   cancelled, or superseded runs remain eligible for a later deployment.
 - `.github/workflows/deploy.yml` builds and packages the SAM application,
   creates a run-specific change set, and inspects the exact change-set ID
-  returned by CloudFormation. A manually dispatched run is inspection-only
-  and never executes infrastructure changes.
+  returned by CloudFormation. Manual dispatch defaults to inspection-only.
+  Execution requires a second owner-only dispatch with the exact ID from the
+  reviewed run, so approval occurs after inspecting the proposed changes.
 - The deployment job uses one `sheltergraph-dev` concurrency group, the
   `production` GitHub environment, read-only contents permission, and OIDC.
   CI runs are serialized without automatic cancellation, preventing a newer
   push from cancelling a deployment job while CloudFormation is executing.
 - Deployment verifies the assumed AWS role/account, stack status, stable API ID,
-  active optimizer Lambda, public health, 401 auth enforcement, and new
-  CloudWatch error events.
+  active optimizer Lambda, a synthetic CP-SAT proposal, public health, 401 auth
+  enforcement, and new CloudWatch error events.
 - `AWS_AUTO_DEPLOY` must be exactly `true` for CI to call the deployment
   workflow. It remains `false`; do not enable it until an OIDC deployment has
   completed successfully and the repository owner approves enabling it.
@@ -26,8 +27,9 @@
 ## GitHub to AWS
 
 `infra/github-oidc.yaml` creates the GitHub OIDC provider and
-`ShelterGraphGitHubDeploy`. Its trust requires the exact repository name,
-immutable repository ID, audience, and `production` environment subject.
+`ShelterGraphGitHubDeploy`. Its live trust requires the exact audience and the
+`production` environment subject, which includes immutable owner and repository
+IDs.
 The deployment environment is restricted to `main`. The role ARN is stored
 as the `AWS_DEPLOY_ROLE_ARN` environment secret; the health URL is the
 `WINTERLINK_HEALTH_URL` environment variable. No AWS access key or secret is
@@ -37,18 +39,28 @@ The deployment role is intended to be limited to the `sheltergraph-dev`
 CloudFormation stack and Sydney region where resource APIs support scoping.
 Its policy includes the scoped ECR upload actions needed for the existing
 optimizer repository and `ecr:GetAuthorizationToken` on `*` (which does not
-support resource-level scoping). It can update existing Lambda functions, read
-the existing Cognito and DynamoDB configuration, access the named SAM artifact
-bucket, and perform bounded API Gateway operations. It cannot create or mutate
-IAM roles/policies. AdministratorAccess is not attached.
+support resource-level scoping). The live role now has repository-scoped
+`ecr:BatchGetImage` for Docker's manifest existence check. It can update
+existing Lambda functions, read the existing Cognito and DynamoDB
+configuration, access the named SAM artifact bucket, and perform bounded API
+Gateway operations. It cannot create or mutate IAM roles/policies.
+AdministratorAccess is not attached.
 
-The current live policy was inspected and does not include
-`cloudformation:DeleteChangeSet`. The guard can safely identify stale,
-run-owned, non-executing change sets for cleanup, but cleanup will be denied
-until that narrowly scoped permission is authorized and deployed. Do not edit
-the live role or add the permission to this template as though it were already
-deployed. The workflow fails visibly if stale-set cleanup is blocked; do not
-mask the error or broaden the CloudFormation resource scope.
+The approved IAM update added `cloudformation:DeleteChangeSet` on the
+`sheltergraph-dev` stack ARN, conditioned on the change-set name starting with
+`winterlink-`, and `ecr:BatchGetImage` on the existing optimizer repository.
+Cleanup passes the exact change-set name and refuses other prefixes or
+executing sets. The OIDC retry confirmed ECR packaging now succeeds.
+
+That retry then failed creating the application change set: CloudFormation
+requires `cloudformation:CreateChangeSet` on the AWS-managed
+`Serverless-2016-10-31` transform ARN. The local template proposes that exact
+transform resource only; this additional IAM change is pending approval and
+has not been applied live.
+
+The approved IAM stack update also reconciled the stored trust expression to
+the working live immutable-ID subject. The target trust value was verified
+after the update and the role remained assumable by GitHub OIDC.
 
 The identity stack was deployed in `ap-southeast-2`; its current deployment role
 is `arn:aws:iam::774051615661:role/ShelterGraphGitHubDeploy`. Subsequent changes
@@ -88,18 +100,19 @@ The guard in `scripts/inspect_change_set.py` blocks:
 - additions or modifications to DynamoDB, Cognito, API Gateway API identity,
   IAM roles/policies, or S3 buckets.
 
-The workflow can execute only a non-empty, non-destructive inspected set, and
-only when its reusable-workflow `execute` input is true. That input is not
-available to manual dispatch. The CI caller currently passes true only when
-`AWS_AUTO_DEPLOY` is enabled; it is currently disabled. Environment reviewers
-and branch restrictions are an additional repository setting and must not be
-bypassed. The existing stack data and operational resources are never deleted
-or reseeded.
+The workflow can execute only a non-empty, non-destructive inspected set. The
+CI caller passes its `execute` input only when `AWS_AUTO_DEPLOY` is enabled;
+it is currently disabled. For manual execution, first dispatch with the
+default `execute=false`, inspect the reported change-set actions and exact ID,
+then dispatch again as the repository owner with `execute=true` and that ID.
+The second run re-inspects that exact set before executing it. The `production`
+environment currently has a `main` branch policy and no reviewer rule. The
+existing stack data and operational resources are never deleted or reseeded.
 
 ## Repository contribution and protection
 
 Direct pushes to `main` currently work, and mandatory pull-request approvals
-are not enforced. Pull requests are optional, but the same required CI jobs
+are not enforced. Pull requests are optional, and the same CI jobs
 run on pushes and pull requests. The checks are
 `Python (lint + typecheck + pytest)`,
 `Infrastructure validation`, and `App (lint + format + typecheck + vitest)`.
@@ -122,10 +135,11 @@ through its `AWS_DEPLOY_ROLE_ARN` secret; no permanent AWS access key is used.
 4. Backend/optimizer/template changes are detected relative to the last
    successful deployment, not just the preceding commit. Mobile-only,
    tests-only, and documentation-only changes do not trigger deployment.
-5. Automatic deployment is disabled. A manual `workflow_dispatch` builds,
-   packages, and inspects a change set but cannot execute it. Do not enable
-   `AWS_AUTO_DEPLOY` or execute a real change set without owner approval and
-   successful non-executing verification.
+5. Automatic deployment is disabled. Manual `workflow_dispatch` defaults to
+   inspection-only; only the repository owner can request execution in a
+   second dispatch that supplies the reviewed run's exact change-set ID. Do
+   not enable `AWS_AUTO_DEPLOY` until that controlled deployment and its
+   post-deployment checks succeed.
 6. If the change set proposes deletion/replacement or modifies a protected
    resource class, stop. The deploy role cannot perform the corresponding
    destructive/IAM operations; discuss and review a separate migration plan.
@@ -148,13 +162,33 @@ Stack deletion or cleanup of retained resources requires separate owner review.
 
 ## Verification status
 
-- This change updates local workflow/scripts/tests/docs only. It has not been
-  pushed, and no workflow run or live CloudFormation change set was created.
-- `AWS_AUTO_DEPLOY` remains `false`. No change set was executed, no live IAM
-  policy was changed, and no AWS deployment is claimed as verified.
-- The current deployment role policy lacks `cloudformation:DeleteChangeSet`,
-  so automated stale change-set cleanup needs owner-approved, narrowly scoped
-  IAM work before it can be verified.
+- The approved IAM change set `winterlink-iam-final-20261218-1930` completed
+  with `UPDATE_COMPLETE`, adding scoped cleanup and ECR manifest-read actions.
+  The local IAM template, deployment workflow, helper, tests, and docs include
+  further updates that are not pushed.
+- GitHub Actions run
+  [50334643376](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50334643376)
+  authenticated with OIDC and passed template/stack checks, then failed at
+  ECR packaging with 403 on the image manifest check. Image layers were
+  uploaded, but no manifest or application change set was created and no
+  CloudFormation application update ran.
+- GitHub Actions run
+  [50336277534](https://github.com/Shresth2006/ShelterGraphWinter/actions/runs/50336277534)
+  authenticated with OIDC, built and packaged the image, then failed because
+  the role lacks permission on the AWS SAM transform ARN. It did not execute
+  or apply an application change set. Its failed, unavailable run-owned change
+  set was deleted; the application stack was unchanged.
+- The read-only baseline passed `/health`, and both missing/invalid-token
+  requests returned 401. The stack was `UPDATE_COMPLETE`; API ID
+  `ou5j5z4cul`, health/optimizer Lambdas were `Active` with successful updates,
+  Cognito estimated 7 users, and all 11 DynamoDB tables were `ACTIVE`. Their
+  reported item counts were captured before any change; the users table
+  reported 10 items.
+- `AWS_AUTO_DEPLOY` remains `false`. No application change set was executed,
+  and no AWS application deployment is claimed as verified.
+- The live deployment role has scoped cleanup and ECR manifest-read
+  permissions. It still lacks the narrowly scoped SAM transform permission
+  proposed locally; owner approval and a separate IAM stack update are needed.
 - Direct pushes are accepted by the current repository configuration; mandatory
   PR approvals are not in effect.
 - The AWS monthly budget target remains USD 5. This change does not raise the

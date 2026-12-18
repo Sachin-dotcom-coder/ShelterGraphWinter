@@ -57,6 +57,19 @@ Resources:
                 Resource: "*"
               - Effect: Allow
                 Action:
+                  - cloudformation:CreateChangeSet
+                Resource:
+                  - arn:aws:cloudformation:ap-southeast-2:aws:transform/Serverless-2016-10-31
+              - Effect: Allow
+                Action:
+                  - cloudformation:DeleteChangeSet
+                Resource:
+                  - !Sub arn:aws:cloudformation:ap-southeast-2:${AWS::AccountId}:stack/sheltergraph-dev/*
+                Condition:
+                  StringLike:
+                    cloudformation:ChangeSetName: winterlink-*
+              - Effect: Allow
+                Action:
                   - s3:GetObject
                   - s3:PutObject
                   - s3:ListBucket
@@ -67,6 +80,7 @@ Resources:
                   - arn:aws:s3:::aws-sam-cli-managed-default-samclisourcebucket-dv1aerprjpz1/*
               - Effect: Allow
                 Action:
+                  - ecr:BatchGetImage
                   - ecr:BatchCheckLayerAvailability
                   - ecr:DescribeImages
                   - ecr:DescribeRepositories
