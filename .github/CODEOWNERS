@@ -1,7 +1,8 @@
-# CODEOWNERS — Replace GitHub handle placeholders before enabling branch protection
+# CODEOWNERS
+# Replace team placeholders only after the corresponding GitHub usernames are confirmed.
 
-/optimizer/ @SACHIN_GH
-/backend/   @SHRESTH_GH
-/infra/     @SHRESTH_GH
-/app/       @VISHAL_GH
-/contracts/ @SACHIN_GH @SHRESTH_GH @VISHAL_GH
+/optimizer/ @Sachin-dotcom-coder
+/backend/ @Shresth2006
+/infra/ @Shresth2006
+/app/ @Shresth2006
+/contracts/ @Shresth2006 @Sachin-dotcom-coder

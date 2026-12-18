@@ -1,0 +1,91 @@
+name: Deploy backend to Sydney
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "optimizer/**"
+      - "infra/**"
+      - "contracts/**"
+      - "scripts/inspect_change_set.py"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: sheltergraph-dev-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Create and execute safe change set
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: ${{ vars.WINTERLINK_HEALTH_URL }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c477b553acc87447c
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+          role-duration-seconds: 1800
+
+      - uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17
+        with:
+          use-installer: true
+
+      - name: Validate template
+        run: sam validate --lint --template-file infra/template.yaml --region ap-southeast-2
+
+      - name: Build
+        run: sam build --template-file infra/template.yaml
+
+      - name: Create reviewed change set
+        shell: bash
+        run: |
+          set -euo pipefail
+          sam deploy \
+            --template-file .aws-sam/build/template.yaml \
+            --stack-name sheltergraph-dev \
+            --region ap-southeast-2 \
+            --resolve-s3 \
+            --resolve-image-repos \
+            --capabilities CAPABILITY_IAM \
+            --parameter-overrides \
+              EnvironmentName=dev LogRetentionDays=14 EnableOptimizer=true EnableBackgroundPlanning=false \
+            --no-execute-changeset \
+            --no-confirm-changeset
+
+      - name: Inspect change set
+        run: python scripts/inspect_change_set.py --stack sheltergraph-dev --region ap-southeast-2 --require-review
+
+      - name: Execute change set
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHANGE_SET_ID=$(aws cloudformation list-change-sets \
+            --stack-name sheltergraph-dev \
+            --region ap-southeast-2 \
+            --query 'Summaries[?Status==`CREATE_COMPLETE`]|[0].ChangeSetId' \
+            --output text)
+          test "$CHANGE_SET_ID" != "None" && test -n "$CHANGE_SET_ID"
+          aws cloudformation execute-change-set \
+            --change-set-name "$CHANGE_SET_ID" \
+            --stack-name sheltergraph-dev \
+            --region ap-southeast-2
+          aws cloudformation wait stack-update-complete \
+            --stack-name sheltergraph-dev \
+            --region ap-southeast-2
+
+      - name: Public health smoke test
+        run: |
+          BASE_URL="${{ vars.WINTERLINK_HEALTH_URL }}"
+          test -n "$BASE_URL"
+          curl --fail --show-error --silent --retry 3 --retry-delay 5 "$BASE_URL/health"
