@@ -55,6 +55,14 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
 | Mobile community, coordinator & responder app | `app/` | Vishal | React Native, Expo, TypeScript, TanStack Query, Zustand, Vitest |
 | Shared API & fixture contracts | `contracts/` | All three | OpenAPI 3.0, JSON Schema, synthetic fixtures |
 
+## Contribution and CI/CD
+Direct pushes to `main` currently work; pull requests are optional. CI runs on
+pushes and pull requests, but required checks run after a direct push and do
+not prevent it. Automatic AWS deployment remains disabled. Manual deployment
+workflow dispatch is inspection-only and will not execute infrastructure
+changes. See [CI/CD and deployment](docs/cicd.md) for deployment safeguards,
+current verification status, and remaining limitations.
+
 ## Repository Docs
 - [CI/CD and deployment](docs/cicd.md)
 - [Architecture](docs/architecture.md)

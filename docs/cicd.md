@@ -4,15 +4,24 @@
 
 - `.github/workflows/ci.yml` runs Python lint/type/tests, mobile lint/type/tests,
   cfn-lint/SAM validation for pull requests and pushes to `main`.
-- `.github/workflows/deploy.yml` runs only when deployable backend sources,
-  optimizer sources, the SAM template, or the deployment workflow change on
-  `main`. Tests, contracts-only, mobile-only, and documentation-only changes do
-  not deploy.
+- The CI workflow considers backend deployment only when deployment-related
+  paths change. It compares `main` with the latest successful CI run whose
+  reusable deployment job succeeded, so backend changes from failed,
+  cancelled, or superseded runs remain eligible for a later deployment.
+- `.github/workflows/deploy.yml` builds and packages the SAM application,
+  creates a run-specific change set, and inspects the exact change-set ID
+  returned by CloudFormation. A manually dispatched run is inspection-only
+  and never executes infrastructure changes.
 - The deployment job uses one `sheltergraph-dev` concurrency group, the
   `production` GitHub environment, read-only contents permission, and OIDC.
+  CI runs are serialized without automatic cancellation, preventing a newer
+  push from cancelling a deployment job while CloudFormation is executing.
 - Deployment verifies the assumed AWS role/account, stack status, stable API ID,
   active optimizer Lambda, public health, 401 auth enforcement, and new
   CloudWatch error events.
+- `AWS_AUTO_DEPLOY` must be exactly `true` for CI to call the deployment
+  workflow. It remains `false`; do not enable it until an OIDC deployment has
+  completed successfully and the repository owner approves enabling it.
 
 ## GitHub to AWS
 
@@ -24,14 +33,22 @@ as the `AWS_DEPLOY_ROLE_ARN` environment secret; the health URL is the
 `WINTERLINK_HEALTH_URL` environment variable. No AWS access key or secret is
 stored.
 
-The deployment role is intentionally limited to the `sheltergraph-dev`
+The deployment role is intended to be limited to the `sheltergraph-dev`
 CloudFormation stack and Sydney region where resource APIs support scoping.
-It can update existing Lambda functions, read the existing Cognito and
-DynamoDB configuration, access the named SAM artifact bucket, push to the
-existing optimizer ECR repository, and perform bounded API Gateway operations.
-It has no permission to delete or replace Lambda, DynamoDB, Cognito, API,
-IAM, ECR, or S3 resources, and cannot create or mutate IAM roles/policies.
-AdministratorAccess is not attached.
+Its policy includes the scoped ECR upload actions needed for the existing
+optimizer repository and `ecr:GetAuthorizationToken` on `*` (which does not
+support resource-level scoping). It can update existing Lambda functions, read
+the existing Cognito and DynamoDB configuration, access the named SAM artifact
+bucket, and perform bounded API Gateway operations. It cannot create or mutate
+IAM roles/policies. AdministratorAccess is not attached.
+
+The current live policy was inspected and does not include
+`cloudformation:DeleteChangeSet`. The guard can safely identify stale,
+run-owned, non-executing change sets for cleanup, but cleanup will be denied
+until that narrowly scoped permission is authorized and deployed. Do not edit
+the live role or add the permission to this template as though it were already
+deployed. The workflow fails visibly if stale-set cleanup is blocked; do not
+mask the error or broaden the CloudFormation resource scope.
 
 The identity stack was deployed in `ap-southeast-2`; its current deployment role
 is `arn:aws:iam::774051615661:role/ShelterGraphGitHubDeploy`. Subsequent changes
@@ -56,45 +73,59 @@ infrastructure deployment.
 
 ## Change-set safety
 
-The deployment workflow runs `sam build`, creates a change set with
-`--no-execute-changeset`, and invokes `scripts/inspect_change_set.py`.
-The guard blocks:
+The deployment workflow runs `sam build` and `sam package`, then calls
+CloudFormation `CreateChangeSet` with a unique run/attempt name and client
+token. It records and uses the returned change-set ID; it never chooses a
+change set by recency. The inspection helper also uses paginated exact-name
+lookup for idempotent recovery. It accepts only `CREATE_COMPLETE` /
+`AVAILABLE` sets, treats the recognized empty-change-set response as a no-op,
+and rejects other failed or non-executable states.
+
+The guard in `scripts/inspect_change_set.py` blocks:
 
 - any `Remove` or `Replace` action;
 - any conditional replacement or unsupported change-set action;
 - additions or modifications to DynamoDB, Cognito, API Gateway API identity,
   IAM roles/policies, or S3 buckets.
 
-Only a non-destructive reviewed change set may reach `execute-change-set`.
-Sensitive infrastructure changes must stop for team/environment approval and
-must not be forced through by a workflow or script. The existing stack data
-and operational resources are never deleted or reseeded.
+The workflow can execute only a non-empty, non-destructive inspected set, and
+only when its reusable-workflow `execute` input is true. That input is not
+available to manual dispatch. The CI caller currently passes true only when
+`AWS_AUTO_DEPLOY` is enabled; it is currently disabled. Environment reviewers
+and branch restrictions are an additional repository setting and must not be
+bypassed. The existing stack data and operational resources are never deleted
+or reseeded.
 
-## Repository protection
+## Repository contribution and protection
 
-`main` requires one pull request approval, stale approval dismissal,
-conversation resolution, strict required CI checks, and admin enforcement.
-Force pushes and branch deletion are disabled. The required checks are
+Direct pushes to `main` currently work, and mandatory pull-request approvals
+are not enforced. Pull requests are optional, but the same required CI jobs
+run on pushes and pull requests. The checks are
 `Python (lint + typecheck + pytest)`,
 `Infrastructure validation`, and `App (lint + format + typecheck + vitest)`.
-The `production` environment accepts only the protected `main` branch, requires
-approval from Sachin or Vishal, prevents self-review and administrator bypass,
-and holds the OIDC role secret.
+Do not treat these checks as protection against a direct push: checks run after
+the push. Verify branch rules and `production` environment reviewers in the
+GitHub repository settings before relying on them as merge/deployment gates.
+The workflow refers to the `production` environment and obtains the AWS role
+through its `AWS_DEPLOY_ROLE_ARN` secret; no permanent AWS access key is used.
 
 ## Team contribution workflow
 
 1. Sachin works on optimizer changes, Vishal on mobile changes, and Shresth on
    backend/infrastructure changes. Shared contract changes should include the
    affected owners in the review.
-2. Each contributor pushes a feature branch and opens a pull request to `main`;
-   direct pushes to `main` are blocked by protection.
-3. Wait for all three required CI checks, request review from a teammate, resolve
-   review conversations, and merge only after one non-author approval.
-4. A merge that changes deployable backend/optimizer sources or the SAM template
-   queues a serialized AWS deployment. Mobile-only, tests-only and documentation-
-   only changes do not deploy.
-5. Before deployment, a different teammate (Sachin or Vishal) must approve the
-   `production` environment. Do not bypass this gate or put AWS keys in GitHub.
+2. Contributors may push directly to `main` or use an optional feature branch
+   and pull request. Coordinate shared work with the affected owners.
+3. Review all three required CI jobs before treating a change as validated.
+   Because direct pushes are currently accepted, CI cannot prevent an
+   unreviewed push from reaching `main`.
+4. Backend/optimizer/template changes are detected relative to the last
+   successful deployment, not just the preceding commit. Mobile-only,
+   tests-only, and documentation-only changes do not trigger deployment.
+5. Automatic deployment is disabled. A manual `workflow_dispatch` builds,
+   packages, and inspects a change set but cannot execute it. Do not enable
+   `AWS_AUTO_DEPLOY` or execute a real change set without owner approval and
+   successful non-executing verification.
 6. If the change set proposes deletion/replacement or modifies a protected
    resource class, stop. The deploy role cannot perform the corresponding
    destructive/IAM operations; discuss and review a separate migration plan.
@@ -117,16 +148,17 @@ Stack deletion or cleanup of retained resources requires separate owner review.
 
 ## Verification status
 
-- GitHub CLI authenticated as the repository owner with admin access.
-- Sachin and Vishal both retain collaborator write access.
-- Branch protection and production environment settings are verified through
-  the GitHub API.
-- Actual local baseline: mobile 48/48 passing; Python 264 passing, 5 skipped.
-- AWS stack `sheltergraph-dev` was verified `UPDATE_COMPLETE`.
-- AWS OIDC provider `token.actions.githubusercontent.com` was verified.
-- AWS stack `sheltergraph-github-oidc` deployed role
-  `arn:aws:iam::774051615661:role/ShelterGraphGitHubDeploy`.
-- AWS budget `WinterLink-Dev-Budget` exists with a USD 5 monthly limit and
-  USD 0 reported actual spend, subject to billing delay.
-- A successful GitHub OIDC deployment and deployment approval are still
-  required before CI/CD can be marked complete.
+- This change updates local workflow/scripts/tests/docs only. It has not been
+  pushed, and no workflow run or live CloudFormation change set was created.
+- `AWS_AUTO_DEPLOY` remains `false`. No change set was executed, no live IAM
+  policy was changed, and no AWS deployment is claimed as verified.
+- The current deployment role policy lacks `cloudformation:DeleteChangeSet`,
+  so automated stale change-set cleanup needs owner-approved, narrowly scoped
+  IAM work before it can be verified.
+- Direct pushes are accepted by the current repository configuration; mandatory
+  PR approvals are not in effect.
+- The AWS monthly budget target remains USD 5. This change does not raise the
+  budget or enable background planning. The budget is an alert, not a hard cap.
+- CI/CD is not complete until the owner-approved workflow performs a successful
+  GitHub OIDC change-set inspection and actual deployment, followed by smoke
+  tests and CloudWatch verification.

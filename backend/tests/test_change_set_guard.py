@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 MODULE_SPEC = importlib.util.spec_from_file_location(
     "inspect_change_set",
     Path(__file__).resolve().parents[2] / "scripts" / "inspect_change_set.py",
@@ -8,18 +10,79 @@ MODULE_SPEC = importlib.util.spec_from_file_location(
 assert MODULE_SPEC is not None and MODULE_SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(MODULE_SPEC)
 MODULE_SPEC.loader.exec_module(MODULE)
+cleanup_change_set = MODULE._cleanup_change_set
+find_change_set = MODULE.find_change_set
 inspect = MODULE.inspect
+prepare_change_set = MODULE.prepare_change_set
+
+
+class FakePaginator:
+    def __init__(self, pages):
+        self.pages = pages
+
+    def paginate(self, **kwargs):
+        yield from self.pages
 
 
 class FakeCloudFormation:
-    def __init__(self, changes):
-        self.changes = changes
+    def __init__(
+        self,
+        changes=None,
+        status="CREATE_COMPLETE",
+        execution_status="AVAILABLE",
+        status_reason="The submitted information didn't contain changes.",
+    ):
+        self.changes = changes or []
+        self.status = status
+        self.execution_status = execution_status
+        self.status_reason = status_reason
+        self.change_set_id = "arn:aws:cloudformation:region:account:changeSet/test/id"
+        self.change_set_name = "winterlink-7-1"
+        self.client_token = "7-1"
+        self.pages = []
+        self.deleted = []
+        self.create_request = None
 
-    def describe_change_set(self, ChangeSetName):
+    def get_paginator(self, operation_name):
+        assert operation_name == "list_change_sets"
+        return FakePaginator(self.pages)
+
+    def describe_stacks(self, StackName):
         return {
-            "Status": "CREATE_COMPLETE",
+            "Stacks": [
+                {
+                    "StackStatus": "UPDATE_COMPLETE",
+                    "Parameters": [{"ParameterKey": "EnableOptimizer"}],
+                }
+            ]
+        }
+
+    def create_change_set(self, **kwargs):
+        self.create_request = kwargs
+        return {"Id": self.change_set_id}
+
+    def describe_change_set(self, ChangeSetName, StackName=None):
+        matching_summary = next(
+            (
+                item
+                for page in self.pages
+                for item in page.get("Summaries", [])
+                if item.get("ChangeSetId") == ChangeSetName
+            ),
+            {},
+        )
+        return {
+            "ChangeSetId": self.change_set_id,
+            "ChangeSetName": self.change_set_name,
+            "ClientToken": self.client_token,
+            "Status": matching_summary.get("Status", self.status),
+            "StatusReason": self.status_reason,
+            "ExecutionStatus": matching_summary.get("ExecutionStatus", self.execution_status),
             "Changes": self.changes,
         }
+
+    def delete_change_set(self, ChangeSetName, StackName):
+        self.deleted.append((ChangeSetName, StackName))
 
 
 def resource_change(action, resource_type, logical_id, replacement="False"):
@@ -33,59 +96,179 @@ def resource_change(action, resource_type, logical_id, replacement="False"):
     }
 
 
-def test_guard_accepts_only_additions():
-    report = inspect(
-        FakeCloudFormation(
-            [
-                resource_change("Add", "AWS::Lambda::Function", "HealthFunction"),
-            ]
-        ),
-        "change-set-id",
+def summary(name, change_set_id, status="CREATE_COMPLETE", execution_status="AVAILABLE"):
+    return {
+        "ChangeSetName": name,
+        "ChangeSetId": change_set_id,
+        "Status": status,
+        "ExecutionStatus": execution_status,
+    }
+
+
+def test_find_change_set_matches_exact_name_across_pages():
+    client = FakeCloudFormation()
+    client.pages = [
+        {"Summaries": [summary("winterlink-old-1", "old-id")]},
+        {"Summaries": [summary("winterlink-7-1", "exact-id")]},
+    ]
+
+    assert find_change_set(client, "sheltergraph-dev", "winterlink-7-1") == "exact-id"
+    assert find_change_set(client, "sheltergraph-dev", "winterlink-7-2") is None
+
+
+def test_find_change_set_rejects_duplicate_exact_names():
+    client = FakeCloudFormation()
+    client.pages = [
+        {"Summaries": [summary("winterlink-7-1", "first-id")]},
+        {"Summaries": [summary("winterlink-7-1", "second-id")]},
+    ]
+
+    with pytest.raises(RuntimeError, match="Multiple change sets"):
+        find_change_set(client, "sheltergraph-dev", "winterlink-7-1")
+
+
+def test_prepare_uses_returned_change_set_id_and_preserves_parameters(tmp_path):
+    client = FakeCloudFormation(
+        [resource_change("Modify", "AWS::Lambda::Function", "HealthFunction")]
     )
+    client.pages = [{"Summaries": []}]
+    template = tmp_path / "packaged.yaml"
+    template.write_text("AWSTemplateFormatVersion: '2010-09-09'\n", encoding="utf-8")
+    output = tmp_path / "github-output"
+
+    change_set_id, report = prepare_change_set(
+        client,
+        "sheltergraph-dev",
+        str(template),
+        "winterlink-7-1",
+        "7-1",
+        str(output),
+    )
+
+    assert change_set_id == client.change_set_id
+    assert report["executable"] is True
+    assert client.create_request["ChangeSetName"] == "winterlink-7-1"
+    assert client.create_request["ClientToken"] == "7-1"
+    assert client.create_request["ChangeSetType"] == "UPDATE"
+    assert client.create_request["Parameters"] == [
+        {"ParameterKey": "EnableOptimizer", "UsePreviousValue": True}
+    ]
+    assert f"change_set_id={client.change_set_id}" in output.read_text(encoding="utf-8")
+
+
+def test_empty_change_set_is_a_safe_noop():
+    client = FakeCloudFormation(
+        changes=[],
+        status="FAILED",
+        execution_status="UNAVAILABLE",
+    )
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
+    assert report["has_changes"] is False
+    assert report["executable"] is False
+
+
+def test_nonempty_failed_change_set_is_not_executable():
+    client = FakeCloudFormation(
+        [resource_change("Modify", "AWS::Lambda::Function", "HealthFunction")],
+        status="FAILED",
+        execution_status="UNAVAILABLE",
+    )
+
+    with pytest.raises(RuntimeError, match="not complete"):
+        inspect(client, client.change_set_id, "sheltergraph-dev")
+
+
+def test_available_change_set_required_for_execution():
+    client = FakeCloudFormation(
+        [resource_change("Modify", "AWS::Lambda::Function", "HealthFunction")],
+        execution_status="UNAVAILABLE",
+    )
+
+    with pytest.raises(RuntimeError, match="not executable"):
+        inspect(client, client.change_set_id, "sheltergraph-dev")
+
+
+def test_guard_accepts_only_safe_lambda_changes():
+    client = FakeCloudFormation([resource_change("Add", "AWS::Lambda::Function", "HealthFunction")])
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
     assert report["destructive"] == []
     assert len(report["additions"]) == 1
 
 
-def test_guard_blocks_dynamodb_replacement():
-    report = inspect(
-        FakeCloudFormation(
-            [
-                resource_change(
-                    "Modify",
-                    "AWS::DynamoDB::Table",
-                    "RequestsTable",
-                    "True",
-                ),
-            ]
-        ),
-        "change-set-id",
-    )
+@pytest.mark.parametrize(
+    ("action", "resource_type", "logical_id", "replacement"),
+    [
+        ("Modify", "AWS::DynamoDB::Table", "RequestsTable", "True"),
+        ("Remove", "AWS::Cognito::UserPool", "UserPool", "False"),
+        ("Modify", "AWS::Cognito::UserPoolResourceServer", "ApiResourceServer", "False"),
+        ("Modify", "AWS::ApiGatewayV2::Api", "ShelterGraphHttpApi", "Conditional"),
+        ("Add", "AWS::IAM::Role", "NewFunctionRole", "False"),
+        ("Modify", "AWS::S3::Bucket", "ArtifactsBucket", "False"),
+        ("Import", "AWS::Lambda::Function", "HealthFunction", "False"),
+    ],
+)
+def test_guard_blocks_destructive_or_protected_changes(
+    action, resource_type, logical_id, replacement
+):
+    client = FakeCloudFormation([resource_change(action, resource_type, logical_id, replacement)])
+
+    report = inspect(client, client.change_set_id, "sheltergraph-dev")
+
     assert report["destructive"]
 
 
-def test_guard_blocks_resource_removal():
-    report = inspect(
-        FakeCloudFormation(
-            [
-                resource_change("Remove", "AWS::Cognito::UserPool", "UserPool"),
+def test_cleanup_deletes_only_unexecuted_exact_change_set():
+    client = FakeCloudFormation()
+
+    deleted = cleanup_change_set(client, "sheltergraph-dev", client.change_set_id)
+
+    assert deleted is True
+    assert client.deleted == [(client.change_set_id, "sheltergraph-dev")]
+
+
+@pytest.mark.parametrize(
+    "execution_status",
+    ["EXECUTE_IN_PROGRESS", "EXECUTE_COMPLETE", "EXECUTE_FAILED"],
+)
+def test_cleanup_never_deletes_executed_or_running_change_sets(execution_status):
+    client = FakeCloudFormation(execution_status=execution_status)
+
+    deleted = cleanup_change_set(client, "sheltergraph-dev", client.change_set_id)
+
+    assert deleted is False
+    assert client.deleted == []
+
+
+def test_stale_cleanup_paginates_and_only_deletes_owned_unexecuted_sets():
+    client = FakeCloudFormation()
+    client.pages = [
+        {
+            "Summaries": [
+                summary("other-stack-work", "not-owned"),
+                summary("winterlink-old-1", "stale-id"),
             ]
-        ),
-        "change-set-id",
-    )
-    assert report["destructive"]
-
-
-def test_guard_blocks_api_replacement_and_iam_addition():
-    report = inspect(
-        FakeCloudFormation(
-            [
-                resource_change(
-                    "Modify", "AWS::ApiGatewayV2::Api", "ShelterGraphHttpApi", "Conditional"
+        },
+        {
+            "Summaries": [
+                summary(
+                    "winterlink-running-2",
+                    "running-id",
+                    execution_status="EXECUTE_IN_PROGRESS",
                 ),
-                resource_change("Add", "AWS::IAM::Role", "NewFunctionRole"),
+                summary("winterlink-7-1", "current-id"),
             ]
-        ),
-        "change-set-id",
+        },
+    ]
+
+    deleted = MODULE.cleanup_stale_change_sets(
+        client,
+        "sheltergraph-dev",
+        current_name="winterlink-7-1",
     )
-    assert len(report["replacements"]) == 1
-    assert len(report["destructive"]) == 2
+
+    assert deleted == ["stale-id"]
+    assert client.deleted == [("stale-id", "sheltergraph-dev")]

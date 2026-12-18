@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   python:
@@ -100,6 +100,9 @@ jobs:
     name: Detect backend changes
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
+    permissions:
+      actions: read
+      contents: read
     outputs:
       backend: ${{ steps.detect.outputs.backend }}
     steps:
@@ -109,20 +112,9 @@ jobs:
 
       - name: Detect deployment-related changes
         id: detect
-        shell: bash
         env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- backend/src/ backend/optimizer_lambda/ optimizer/ infra/template.yaml; then
-            echo "backend=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-          fi
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/detect_backend_changes.py
 
   deploy:
     name: Deploy verified backend
@@ -132,4 +124,6 @@ jobs:
       contents: read
       id-token: write
     uses: ./.github/workflows/deploy.yml
+    with:
+      execute: true
     secrets: inherit
