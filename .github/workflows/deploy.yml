@@ -1,6 +1,7 @@
 name: Deploy backend to Sydney
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -51,14 +52,17 @@ jobs:
           test "$account" = "774051615661"
           [[ "$arn" == arn:aws:sts::774051615661:assumed-role/ShelterGraphGitHubDeploy/* ]]
 
-      - uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17
+      - if: github.event_name == 'push'
+        uses: aws-actions/setup-sam@f84ec7d548307efafe33230528756de3c5841a17
         with:
           use-installer: true
 
-      - name: Validate template
+      - if: github.event_name == 'push'
+        name: Validate template
         run: sam validate --lint --template-file infra/template.yaml --region ap-southeast-2
 
-      - name: Verify target stack
+      - if: github.event_name == 'push'
+        name: Verify target stack
         id: baseline
         shell: bash
         run: |
@@ -77,10 +81,12 @@ jobs:
             --output text)
           echo "api_id=$api_id" >> "$GITHUB_OUTPUT"
 
-      - name: Build
+      - if: github.event_name == 'push'
+        name: Build
         run: sam build --template-file infra/template.yaml
 
-      - name: Create reviewed change set
+      - if: github.event_name == 'push'
+        name: Create reviewed change set
         shell: bash
         run: |
           set -euo pipefail
@@ -97,11 +103,13 @@ jobs:
             --no-execute-changeset \
             --no-confirm-changeset
 
-      - name: Inspect change set
+      - if: github.event_name == 'push'
+        name: Inspect change set
         id: inspect
         run: python scripts/inspect_change_set.py --stack sheltergraph-dev --region ap-southeast-2 --require-review --github-output "$GITHUB_OUTPUT"
 
-      - name: Execute change set
+      - if: github.event_name == 'push'
+        name: Execute change set
         shell: bash
         run: |
           set -euo pipefail
@@ -113,7 +121,8 @@ jobs:
             --stack-name sheltergraph-dev \
             --region ap-southeast-2
 
-      - name: Verify API and optimizer resources
+      - if: github.event_name == 'push'
+        name: Verify API and optimizer resources
         id: resources
         shell: bash
         run: |
@@ -151,7 +160,8 @@ jobs:
           echo "optimizer_function=$optimizer_function" >> "$GITHUB_OUTPUT"
           echo "deployed_at_ms=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
 
-      - name: Health and authentication smoke tests
+      - if: github.event_name == 'push'
+        name: Health and authentication smoke tests
         run: |
           BASE_URL="${{ vars.WINTERLINK_HEALTH_URL }}"
           test -n "$BASE_URL"
@@ -162,7 +172,8 @@ jobs:
           test "$missing_token" = "401"
           test "$invalid_token" = "401"
 
-      - name: Check post-deployment CloudWatch errors
+      - if: github.event_name == 'push'
+        name: Check post-deployment CloudWatch errors
         shell: bash
         run: |
           set -euo pipefail
