@@ -6,3 +6,4 @@ ios/
 src/api/types.ts
 src/theme/tokens.generated.ts
 assets/icons/solar/
+public/maplibre-gl-worker.js

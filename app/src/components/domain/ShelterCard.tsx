@@ -81,11 +81,7 @@ export function ShelterCard({
     >
       <View style={styles.header}>
         <WatercolorWash seedId={shelter.id} size={52}>
-          <Icon
-            name={isClosed ? "lock-keyhole" : "home-2"}
-            size={22}
-            colorToken="surface"
-          />
+          <Icon name={isClosed ? "lock-keyhole" : "home-2"} size={22} colorToken="surface" />
         </WatercolorWash>
         <View style={styles.titleBlock}>
           <View style={styles.titleTopRow}>
