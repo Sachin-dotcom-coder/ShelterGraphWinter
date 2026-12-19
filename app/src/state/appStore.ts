@@ -2,26 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type PlanId = "free" | "supporter" | "organization";
-export type BillingPeriod = "monthly" | "yearly";
-export type SubscriptionStatus =
-  | "none"
-  | "trial"
-  | "active"
-  | "canceled"
-  | "expired"
-  | "payment_failed";
-
-export interface SubscriptionState {
-  planId: PlanId;
-  status: SubscriptionStatus;
-  billing: BillingPeriod;
-  startedAt?: string;
-  renewsAt?: string;
-  endsAt?: string;
-}
-
-export interface AlertAreaSubscription {
+export interface AlertArea {
   id: string;
   name: string;
   radiusKm: number;
@@ -68,9 +49,8 @@ export interface AppState {
   savedShelterIds: string[];
   requestHistoryIds: string[];
   consentHistory: ConsentRecord[];
-  alertAreas: AlertAreaSubscription[];
+  alertAreas: AlertArea[];
   readAlertIds: string[];
-  subscription: SubscriptionState;
 
   setHydrated: (value: boolean) => void;
   setHasSeenIntro: (value: boolean) => void;
@@ -84,10 +64,9 @@ export interface AppState {
   toggleSavedShelter: (shelterId: string) => void;
   addRequestHistoryId: (requestId: string) => void;
   addConsentRecord: (requestId: string) => void;
-  addAlertArea: (area: AlertAreaSubscription) => void;
+  addAlertArea: (area: AlertArea) => void;
   removeAlertArea: (id: string) => void;
   markAlertRead: (id: string) => void;
-  setSubscription: (sub: SubscriptionState) => void;
   reset: (scope: "session" | "all") => void;
 }
 
@@ -103,12 +82,6 @@ export const INITIAL_PREFS: DisplayPrefs = {
     closures: true,
     quietHours: { on: false, from: "22:00", to: "07:00" },
   },
-};
-
-export const INITIAL_SUBSCRIPTION: SubscriptionState = {
-  planId: "free",
-  status: "none",
-  billing: "monthly",
 };
 
 const DEFAULT_STATE = {
@@ -127,9 +100,8 @@ const DEFAULT_STATE = {
       radiusKm: 3,
       severity: "warning" as const,
     },
-  ] as AlertAreaSubscription[],
+  ] as AlertArea[],
   readAlertIds: [] as string[],
-  subscription: INITIAL_SUBSCRIPTION,
 };
 
 export const useAppStore = create<AppState>()(
@@ -192,7 +164,6 @@ export const useAppStore = create<AppState>()(
         set((s) => ({
           readAlertIds: s.readAlertIds.includes(id) ? s.readAlertIds : [...s.readAlertIds, id],
         })),
-      setSubscription: (subscription) => set({ subscription }),
       reset: (scope) =>
         set((s) => {
           if (scope === "session") {
@@ -223,7 +194,6 @@ export const useAppStore = create<AppState>()(
         consentHistory: state.consentHistory,
         alertAreas: state.alertAreas,
         readAlertIds: state.readAlertIds,
-        subscription: state.subscription,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);

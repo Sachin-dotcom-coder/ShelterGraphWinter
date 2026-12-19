@@ -5,26 +5,18 @@ import { useTranslation } from "react-i18next";
 import { PaperBackground } from "@/components/ui/PaperBackground";
 import { TopAppBar } from "@/components/ui/NavigationChrome";
 import { ButtonPrimary, ButtonSecondary } from "@/components/ui/Button";
-import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { requiresEntitlement } from "@/features/subscription/plans";
 import { useAppStore } from "@/state/appStore";
 import { color, radius, space } from "@/theme/tokens";
 
 export default function AlertAreasScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const planId = useAppStore((s) => s.subscription.planId);
   const alertAreas = useAppStore((s) => s.alertAreas);
   const addAlertArea = useAppStore((s) => s.addAlertArea);
   const removeAlertArea = useAppStore((s) => s.removeAlertArea);
 
-  const entitlement = requiresEntitlement("alertAreas", planId);
-  const limit = entitlement.limit ?? 1;
-  const canAdd = alertAreas.length < limit;
-
   const handleAdd = () => {
-    if (!canAdd) return;
     addAlertArea({
       id: `area-${Date.now()}`,
       name: `Zone ${alertAreas.length + 1}`,
@@ -36,15 +28,7 @@ export default function AlertAreasScreen() {
   return (
     <PaperBackground>
       <TopAppBar title={t("title.alertAreas")} onBack={() => router.back()} />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <NoticeBanner variant="info" message={t("hint.inAppAlertsOnly")} />
-        <Text variant="caption" tone="muted">
-          {`${alertAreas.length} / ${limit}`}
-        </Text>
-
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {alertAreas.length === 0 ? (
           <View style={styles.card}>
             <Text variant="cardTitle">{t("title.noAlerts")}</Text>
@@ -62,23 +46,13 @@ export default function AlertAreasScreen() {
                     {`${area.radiusKm} km`}
                   </Text>
                 </View>
-                <ButtonSecondary
-                  label={t("btn.remove")}
-                  onPress={() => removeAlertArea(area.id)}
-                />
+                <ButtonSecondary label={t("btn.remove")} onPress={() => removeAlertArea(area.id)} />
               </View>
             ))}
           </View>
         )}
 
-        {canAdd ? (
-          <ButtonPrimary label={t("btn.addArea")} onPress={handleAdd} />
-        ) : (
-          <ButtonSecondary
-            label={t("btn.changePlan")}
-            onPress={() => router.push("/subscription" as never)}
-          />
-        )}
+        <ButtonPrimary label={t("btn.addArea")} onPress={handleAdd} />
       </ScrollView>
     </PaperBackground>
   );

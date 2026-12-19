@@ -1,9 +1,9 @@
-# TASKS_SCREENS.md — Intro · Welcome · Login · Onboarding · Home · Profile · Settings · Subscription
+# TASKS_SCREENS.md — Intro · Welcome · Login · Onboarding · Home · Profile · Settings
 
 **Project:** WinterLink (`ShelterGraphWinter/app`) · **Owner:** Vishal (Shresth for auth, AWS and contract items)
 **Look and feel:** [`design.md`](./design.md) v3 (Warm Paper Watercolor). Every screen below uses its tokens and components.
 **Builds on:** `TASKS_FIXES.md` (crash fixes, guarded buttons, map), `TASKS_V3.md` (Hindi), `TASKS_APK.md` (builds).
-**Prefixes:** `NAV-` navigation and boot · `INT-` intro · `WEL-` welcome · `LOG-` login · `ONB-` onboarding · `HOME-` home · `PRO-` profile · `SET-` settings · `SUB-` subscription · `QA-` testing.
+**Prefixes:** `NAV-` navigation and boot · `INT-` intro · `WEL-` welcome · `LOG-` login · `ONB-` onboarding · `HOME-` home · `PRO-` profile · `SET-` settings · `QA-` testing.
 
 > **Do this first:** finish `SAFE-1` (route error boundaries) and `SAFE-2` (guarded buttons) from `TASKS_FIXES.md`. These screens add many new buttons; building them on a base that closes the app on errors would add more crashes.
 
@@ -19,8 +19,8 @@ Launch ─► Intro (first time only) ─► Welcome ─► Login ─► Onboard
                                         └──► Explore as guest ─────────────────────────┤
                                                                                        ▼
                                            Profile ◄── avatar button ── Home ──► Settings
-                                              │                                      │
-                                              └──────────► Subscription ◄───────────┘
+                                              │
+                                              └──────────► Alert areas
 ```
 
 ### 0.2 Screen inventory
@@ -34,7 +34,7 @@ Launch ─► Intro (first time only) ─► Welcome ─► Login ─► Onboard
 | 5 | Home | Community, Coordinator, Responder home upgrades, Alerts | per role | existing endpoints | P0 |
 | 6 | Profile | Overview, Edit, My requests, Saved shelters, Privacy and consent | per role | `GET /me` (more in contract gaps) | P1 |
 | 7 | Settings | Settings home, Language, Notifications, Location, Accessibility, Data, About, Legal, Help, Developer | all | none | P0/P1 |
-| 8 | Subscription | Plans, Plan detail, Checkout (demo), Result, Manage, Alert subscriptions | all (Organization for coordinators) | none (mock) | P2 |
+| 8 | Alert areas | Add/remove alert areas and set severity | all | none (local) | P1 |
 
 ### 0.3 Order of work
 
@@ -47,23 +47,22 @@ Launch ─► Intro (first time only) ─► Welcome ─► Login ─► Onboard
 | 5 | **SET** | Settings, language, location, about | 7 h |
 | 6 | **PRO** | Profile screens | 6 h |
 | 7 | **INT** | Cosmetic, safe to do late | 4 h |
-| 8 | **SUB** | Demo-only, last | 8 h |
-| 9 | **QA** | Tests, Hindi, device | 5 h |
+| 8 | **QA** | Tests, Hindi, device | 5 h |
 
 ---
 
-## 1. Decisions to confirm (write them in `docs/adr/ADR-010-account-screens.md`)
+## 1. Recorded decisions (see `docs/adr/ADR-010-account-screens.md`)
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | What "Subscription" means in a humanitarian app | **Never charge for help.** Subscription screens cover (a) **Alert subscriptions** (free: areas, shelters, severity) and (b) optional **Supporter** and **Organization** plans for extras. Both are **demo only**: no real payment is taken. All shelter discovery, requests, status, directions and the coordinator/responder core loop stay free forever |
+| D1 | Payments in a humanitarian app | Paid plans, checkout, and payment flows are removed. All features are available without payment; alert areas are free preferences. |
 | D2 | Accounts | Your Cognito pool is **admin-created only** (`AllowAdminCreateUserOnly`), so there is **no sign-up**. The Welcome screen has **Sign in**, **Explore as guest** and **Need an account?** (an info screen) |
 | D3 | Guest mode | Guests can browse shelters (the public `GET /shelters`) and read tips. Asking for help or reporting requires sign-in (the API needs a token). In demo mode (mocks) the role chooser lets you try everything |
 | D4 | Login method | Cognito **hosted UI** with Authorization Code + PKCE (the app client doesn't allow in-app password flows). Changing that is a Cognito change that your deploy pipeline blocks on purpose |
-| D5 | Where Profile and Settings live | Not in the tab bars (tabs stay as they are). A **profile button in the top app bar** opens Profile; Profile has links to Settings and Subscription |
+| D5 | Where Profile and Settings live | Not in the tab bars (tabs stay as they are). A **profile button in the top app bar** opens Profile; Profile links to Settings and Alert areas |
 | D6 | Push notifications | Baseline = **in-app alerts and polling**. Remote push needs a dev build, Firebase credentials and a rebuild: P2 |
-| D7 | Where personal data lives | Tokens in **SecureStore**; preferences, favorites, onboarding state, demo subscription in **AsyncStorage**; precise location **never persisted**; sensitive needs (e.g. accessibility, medical) **local only** |
-| D8 | Plans and prices | Placeholders: Free, Supporter (₹49/month), Organization (₹499/month). Change freely; clearly labeled "demo" |
+| D7 | Where personal data lives | Tokens in **SecureStore**; preferences, favorites, alert areas, onboarding state, and local profile in **AsyncStorage**; precise location **never persisted**; sensitive needs (e.g. accessibility, medical) **local only** |
+| D8 | Paid features | No plans, billing state, checkout, or payment flows. All current features are free and unrestricted. |
 
 ---
 
@@ -97,10 +96,9 @@ src/app/
   (community)/ ...            # existing
   (coordinator)/ ...          # existing
   (responder)/ ...            # existing
-  account/profile.tsx · edit.tsx · my-requests.tsx · saved.tsx · privacy.tsx
+  account/profile.tsx · alerts.tsx · edit.tsx · my-requests.tsx · saved.tsx · privacy.tsx
   settings/index.tsx · language.tsx · notifications.tsx · location.tsx · accessibility.tsx
           · data.tsx · about.tsx · legal.tsx · help.tsx · developer.tsx
-  subscription/index.tsx · plan/[id].tsx · checkout.tsx · result.tsx · manage.tsx · alerts.tsx
 ```
 - [ ] Each group has its own `_layout.tsx` exporting the shared `ErrorBoundary`.
 - [ ] The existing role/sign-in screen becomes `(auth)/welcome.tsx` (its demo role chips move into the **Demo role sheet**, WEL-3).
@@ -119,7 +117,7 @@ type AppState = {
   };
   profile: { displayName?: string; phone?: string; washId?: string; needs: string[]; emergencyContact?: { name: string; phone: string } };
   savedShelterIds: string[];
-  subscription: SubscriptionState;   // demo only (SUB track)
+  alertAreas: AlertArea[];
   reset(scope: 'session' | 'all'): void;
 };
 ```
@@ -146,9 +144,9 @@ export function decideInitialRoute(s: {
 - [ ] A role mismatch (e.g. a community user opening a coordinator URL) redirects to their home with a notice.
 - [ ] Unit tests: every branch of `decideInitialRoute`.
 
-### NAV-4 · Entry points to Profile, Settings, Subscription · P0 · 45 min
+### NAV-4 · Entry points to Profile, Settings, and Alert areas · P0 · 45 min
 - [ ] `TopAppBar` gets a **profile avatar button** (watercolor wash, 44 px) on role homes; it opens `/account/profile`.
-- [ ] Profile has rows: Edit profile, My requests, Saved shelters, Privacy, **Settings**, **Plans**, Sign out.
+- [ ] Profile has rows: Edit profile, My requests, Saved shelters, Privacy, **Settings**, **Alert areas**, Sign out.
 - [ ] Android back from a pushed account/settings screen returns to the previous screen; back on a role home exits (with the normal OS behavior).
 
 **NAV done when:** a fresh install lands on Intro, a returning signed-in user lands directly on their home, and a signed-out user lands on Welcome.
@@ -343,7 +341,7 @@ On top of the existing Queue tab add an **Overview card** (not a new tab): count
 ### HOME-5 · Alerts feed (in-app) · P1 · 2.5 h
 - [ ] Data: mock alerts (cold-wave warning, shelter closed, shelter capacity update) with severity (Info, Warning, Critical) shown as **icon + word + tint**. In live mode derive "shelter closed/low beds" alerts from shelter data; official weather alerts are out of scope.
 - [ ] Alerts screen: grouped Today and Earlier, mark as read, empty state ("No alerts right now").
-- [ ] Respects alert preferences (ONB-5/SET-3) and subscribed areas (SUB-7).
+- [ ] Respects alert preferences (ONB-5/SET-3) and saved alert areas (Profile → Alert areas).
 - [ ] Unread badge on the strip (count + text, not color alone).
 
 ### HOME-6 · Home QA · P0 · 1 h
@@ -358,7 +356,7 @@ Entry: avatar button → `/account/profile`.
 ### PRO-1 · Profile overview · P1 · 2 h
 - [ ] Hero: large watercolor wash avatar (choose from 6 washes, chosen by hash or the user), display name (`display-md`), email (from the token), role pill, workspace name, "Member since" (if provided).
 - [ ] Role-specific card: **Responder** shows team and seats (read-only), **Coordinator** shows workspace and shelters managed (read-only), **Community** shows language and saved shelters count.
-- [ ] Rows (list rows with chevrons): Edit profile, My requests (community), Saved shelters, Privacy and consent, Settings, Plans, **Sign out**.
+- [ ] Rows (list rows with chevrons): Edit profile, My requests (community), Saved shelters, Privacy and consent, Settings, Alert areas, **Sign out**.
 - [ ] Demo and guest variants: Guest shows a **Sign in** card instead of the details.
 
 ### PRO-2 · Edit profile · P1 · 2 h
@@ -400,7 +398,7 @@ Groups and rows (each opens its own screen unless noted):
 | General | Language · Notifications · Location · Accessibility |
 | Data | Data and storage |
 | Support | Help · About · Legal |
-| Account | Plans (→ Subscription) · Sign out |
+| Account | Alert areas · Sign out |
 | (hidden) | Developer (appears after tapping the version 7 times) |
 
 ### SET-2 · Language · P0 · 1 h
@@ -455,8 +453,7 @@ The API doesn't offer these today. Each has a fallback so nothing blocks you.
 | `PATCH /me` (display name, phone, language) | PRO-2 | Local-only profile (AsyncStorage) |
 | `GET /requests/mine` (list my requests) | PRO-3, HOME-2 | Local list of request IDs + `GET /requests/{id}` |
 | Delete-my-data / account deletion request | PRO-5 | Informational screen only |
-| `GET/POST /alerts` and alert-subscription endpoints | HOME-5, SUB-7 | Mock alerts + local preferences |
-| `GET /subscriptions/me`, `POST /subscriptions`, `DELETE /subscriptions/{id}` | SUB track | Demo-only local subscription |
+| `GET/POST /alerts` and alert-area endpoints | HOME-5, Profile | Mock alerts + local preferences |
 | Push token registration endpoint | SET-3 (P2) | In-app alerts only |
 | Cognito: self-sign-up or password flow | WEL/LOG | Admin-created accounts + hosted UI |
 
@@ -464,74 +461,10 @@ Any new DynamoDB tables or Cognito changes are blocked by your deploy pipeline b
 
 ---
 
-## 12. SUB — Subscription screens (demo only)
-
-> **Principles:** (1) No safety feature is ever paywalled. (2) No real payment, no card numbers, no billing code in this prototype: the screens use a **"Pay (demo)"** button. (3) Every screen says "Demo" clearly. (4) Behind a flag: `EXPO_PUBLIC_ENABLE_SUBSCRIPTIONS`.
-
-### SUB-0 · Plans and entitlements · P2 · 1.5 h
-| Plan | Price (demo) | Who | Includes |
-|---|---|---|---|
-| **Free** | ₹0 | Everyone | **All help features**: shelters, requests, reports, status, directions, responder tasks, coordinator core loop. 1 alert area, in-app alerts |
-| **Supporter** | ₹49 / month | Community | Up to 5 alert areas, quiet hours, supporter badge on profile, early access to new features |
-| **Organization** | ₹499 / month | Coordinators | Extra team seats, CSV report export, multi-shelter overview, priority support |
-- [ ] `src/features/subscription/plans.ts` holds plans, features (icon + word), prices, and **`FREE_FOREVER` list**. A unit test fails if any `FREE_FOREVER` feature is ever referenced by `requiresEntitlement(...)`.
-- [ ] `useEntitlement('alertAreas')` returns `{ allowed, limit }` from the current plan. Only extras use it.
-
-### SUB-1 · Local subscription model · P2 · 2 h
-```ts
-type SubscriptionState = {
-  planId: 'free' | 'supporter' | 'organization';
-  status: 'none' | 'trial' | 'active' | 'canceled' | 'expired' | 'payment_failed';
-  billing: 'monthly' | 'yearly';
-  startedAt?: string; renewsAt?: string; endsAt?: string;
-};
-```
-- [ ] Persisted in `appStore`. Transitions are pure functions (`subscribe`, `cancel`, `reactivate`, `changePlan`), unit-tested.
-- [ ] Cancel keeps benefits until `endsAt` (shown plainly).
-- [ ] Dev panel can force `payment_failed` or `expired`.
-
-### SUB-2 · Plans screen · P2 · 2.5 h
-- [ ] Entry from Profile and Settings. Top **banner**: **All help features are always free.**
-- [ ] `Monthly | Yearly` segmented control (yearly shows a "2 months free" pill).
-- [ ] Plan cards (Free, Supporter, Organization; Organization visible to coordinators, collapsed for others): name, price, 3–4 feature rows with icons, **Choose plan** (`button-primary` on the highlighted plan only, `button-secondary` on others), current plan labeled **Current plan** (pill + word).
-- [ ] Hindi plan names: मुफ़्त, सहयोगी, संगठन.
-
-### SUB-3 · Plan detail and compare · P2 · 1.5 h
-- [ ] Tap a card → details: full feature list, "Good for", FAQ (cancel anytime, no real charge in the demo).
-- [ ] **Compare** card: a table with rows (alert areas, quiet hours, extra seats, export) and ✓ icon + word per plan (never color-only).
-
-### SUB-4 · Checkout (demo) · P2 · 2 h
-- [ ] Summary card (plan, billing period, price, renewal date).
-- [ ] A clear `notice-banner`: **Demo payment. No real charge.**
-- [ ] Terms checkbox, then **Pay (demo)** (disabled until checked, double-tap guarded, idempotency key kept for retries).
-- [ ] **No card fields.** Pay (demo) simulates 1.2 s processing ("Working…").
-- [ ] The dev panel can force failure or a pending result.
-
-### SUB-5 · Result screens · P2 · 1 h
-| Result | Content |
-|---|---|
-| Success | Wash + "You're on {{plan}}" + next renewal date + **Done** |
-| Failed | "Payment didn't go through" + **Try again** + **Back** (the plan doesn't change) |
-| Pending | "We're confirming" + **Refresh** (never claim success before it is confirmed) |
-
-### SUB-6 · Manage subscription · P2 · 2 h
-- [ ] Current plan card (status pill, next renewal or end date, billing period).
-- [ ] Actions: **Change plan**, **Cancel plan** (confirmation sheet with plain consequences and the end date; `button-text` cancel), **Restore** (demo: re-reads the local state), **Billing history** (list of demo receipts).
-- [ ] Past-due/expired states show a banner with **Update** or **Choose plan**.
-
-### SUB-7 · Alert subscriptions (free) · P2 · 2.5 h
-- [ ] Screen: **Alert areas** list with add/remove (area name + radius from a few preset synthetic zones or the map pin), per-area severity (Info/Warning/Critical), delivery (in-app now; push later).
-- [ ] The Free plan allows 1 area; adding more shows the Supporter benefit with a calm upgrade prompt, never blocking viewing of alerts.
-- [ ] Feeds `HOME-5` (alerts strip and feed filter).
-
-### SUB-8 · Gating and safety tests · P2 · 1 h
-- [ ] Unit tests: free plan can request help, view shelters, use directions, coordinator can verify/plan/approve/close shelters.
-- [ ] A Maestro flow proves a free account completes the full request loop.
-
-### SUB-9 · Real billing (out of scope unless you decide to do it) · P3
-Google Play Billing via `react-native-iap` or RevenueCat needs: a Play Console account, products, license testers, backend receipt validation, a rebuild, and store policy review. **Not recommended for the hackathon.**
-
-**SUB done when:** a user can browse plans, "subscribe" in demo mode, see the plan reflected on Profile, change/cancel it, add alert areas within limits, and a free user can still complete every help flow.
+## 12. Alert areas (free)
+- [ ] Profile links to the Alert areas screen; anyone can add and remove alert areas without plan limits or upgrade prompts.
+- [ ] Each area shows its name, radius, and severity. Alerts remain available in-app; push delivery is a separate future feature.
+- [ ] Alert areas feed `HOME-5` (alerts strip and feed filter).
 
 ---
 
@@ -589,26 +522,18 @@ Keep keys in the locale files with the prefixes `btn.`, `label.`, `title.`, `msg
 | Settings | Data saver | डेटा सेवर |
 | Settings | Clear saved data | सहेजा डेटा हटाएँ |
 | Help | In a real emergency call your local emergency services. | असली आपात स्थिति में अपनी स्थानीय आपातकालीन सेवाओं को कॉल करें। |
-| Subscription | Plans / Free / Supporter / Organization | प्लान / मुफ़्त / सहयोगी / संगठन |
-| Subscription | Monthly / Yearly | मासिक / वार्षिक |
-| Subscription | All help features are always free. | मदद की सभी सुविधाएँ हमेशा मुफ़्त हैं। |
-| Subscription | Choose plan | प्लान चुनें |
-| Subscription | Demo payment. No real charge. | डेमो भुगतान। कोई असली शुल्क नहीं। |
-| Subscription | Pay (demo) | भुगतान करें (डेमो) |
-| Subscription | Manage plan / Cancel plan | प्लान प्रबंधित करें / प्लान रद्द करें |
-| Subscription | Renews on {{date}} | {{date}} को नवीनीकरण |
-| Subscription | Alert areas | चेतावनी क्षेत्र |
+| Profile | Alert areas / Add area / Remove | चेतावनी क्षेत्र / क्षेत्र जोड़ें / हटाएँ |
 
 - [ ] Run `make i18n-check` (from `TASKS_V3.md` HI-5): keys equal in both languages, no untranslated Hindi values.
-- [ ] Safety-critical lines (disclaimer, location consent, "Demo payment. No real charge.", emergency advice) must be reviewed by a fluent speaker.
+- [ ] Safety-critical lines (disclaimer, location consent, emergency advice) must be reviewed by a fluent speaker.
 
 ---
 
 ## 14. QA — Tests and acceptance
 
 ### QA-1 · Unit and component tests · P0 · 2 h
-- [ ] `decideInitialRoute` (all branches), subscription transitions, entitlement rules (FREE_FOREVER), `reset` scopes, profile `zod` schemas.
-- [ ] Component tests: Welcome buttons route correctly, Login states, Onboarding resume, Settings toggles persist, Plans screen renders for each role.
+- [ ] `decideInitialRoute` (all branches), alert area behavior, `reset` scopes, profile `zod` schemas.
+- [ ] Component tests: Welcome buttons route correctly, Login states, Onboarding resume, Settings toggles persist, alert areas are accessible for every role.
 
 ### QA-2 · Maestro flows · P1 · 2 h
 | Flow | Covers |
@@ -618,8 +543,8 @@ Keep keys in the locale files with the prefixes `btn.`, `label.`, `title.`, `msg
 | `22-login-live.yaml` | Real Cognito sign-in with a demo account (APK, live build) |
 | `23-settings.yaml` | Language switch, Larger text, Clear saved data |
 | `24-profile.yaml` | Edit name, persists after restart |
-| `25-subscription.yaml` | Plans → Supporter → Pay (demo) → Manage → Cancel |
-| `26-free-loop.yaml` | A free user completes request → status (proves no paywall on help) |
+| `25-alert-areas.yaml` | Profile → Alert areas → Add and remove an area |
+| `26-free-loop.yaml` | A user completes request → status |
 
 ### QA-3 · Manual matrix on the APK (English and Hindi) · P0 · 1 h
 - [ ] Fresh install: Intro shown once; second launch skips it.
@@ -647,14 +572,14 @@ Keep keys in the locale files with the prefixes `btn.`, `label.`, `title.`, `msg
 | Hindi copy quality | Review before the demo |
 | Time | Cut order below |
 
-**Cut order if behind:** SUB-9, SUB-6/7 details → SUB-3 compare → PRO-4 saved shelters → SET-9 FAQ depth → INT-2 animations → HOME-3 overview.
-**Never cut:** NAV-3 boot logic, WEL-1/2/3, LOG-2/3, ONB-4 and ONB-7 (location and privacy), HOME-2, SET-2/4/7, the "help is always free" rule, QA-3.
+**Cut order if behind:** PRO-4 saved shelters → SET-9 FAQ depth → INT-2 animations → HOME-3 overview.
+**Never cut:** NAV-3 boot logic, WEL-1/2/3, LOG-2/3, ONB-4 and ONB-7 (location and privacy), HOME-2, SET-2/4/7, free access to all features, QA-3.
 
 ## 16. Final checklist
 - [ ] Boot routing works for new, returning, guest and signed-out users.
-- [ ] Welcome, Login (live and demo), Onboarding, Home (3 roles), Profile, Settings and Subscription screens all exist and open from the right entry points.
+- [ ] Welcome, Login (live and demo), Onboarding, Home (3 roles), Profile, Settings and Alert areas all exist and open from the right entry points.
 - [ ] Every string exists in English and Hindi; `make i18n-check` passes.
 - [ ] design.md v3 followed (one terracotta primary button per screen, icon + word for statuses).
-- [ ] No help feature is gated; subscription screens clearly say "Demo".
+- [ ] No feature is paywalled and no payment or subscription flow exists.
 - [ ] All buttons guarded; route error boundaries in place; Maestro flows and manual matrix pass.
 - [ ] New APK built (if native modules were added), release notes updated.

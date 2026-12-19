@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { decideInitialRoute } from "@/auth/bootRouting";
-import {
-  FREE_FOREVER_FEATURES,
-  cancelSubscription,
-  changePlan,
-  reactivateSubscription,
-  requiresEntitlement,
-  subscribe,
-  type GatedExtraFeature,
-} from "@/features/subscription/plans";
 import { profileEditSchema } from "@/app/account/edit";
 
 describe("decideInitialRoute", () => {
@@ -91,53 +82,6 @@ describe("decideInitialRoute", () => {
         onboardingComplete: true,
       }),
     ).toBe("/responder");
-  });
-});
-
-describe("subscription plans", () => {
-  it("never overlaps FREE_FOREVER_FEATURES with gated extras", () => {
-    const gated: GatedExtraFeature[] = [
-      "alertAreas",
-      "quietHours",
-      "supporterBadge",
-      "csvExport",
-      "extraSeats",
-    ];
-    for (const f of FREE_FOREVER_FEATURES) {
-      expect(gated as string[]).not.toContain(f);
-    }
-  });
-
-  it("handles subscribe, cancel, reactivate, and changePlan", () => {
-    const now = "2026-12-19T00:00:00.000Z";
-    const sub = subscribe("supporter", "monthly", now);
-    expect(sub.planId).toBe("supporter");
-    expect(sub.status).toBe("active");
-    expect(sub.renewsAt).toBeDefined();
-
-    const canceled = cancelSubscription(sub);
-    expect(canceled.status).toBe("canceled");
-    expect(canceled.endsAt).toBe(sub.renewsAt);
-
-    const reactivated = reactivateSubscription(canceled);
-    expect(reactivated.status).toBe("active");
-    expect(reactivated.endsAt).toBeUndefined();
-
-    const upgraded = changePlan(reactivated, "organization", "yearly", now);
-    expect(upgraded.planId).toBe("organization");
-    expect(upgraded.billing).toBe("yearly");
-
-    const free = changePlan(upgraded, "free", "monthly", now);
-    expect(free.planId).toBe("free");
-    expect(free.status).toBe("none");
-  });
-
-  it("gates alertAreas limits and extras by plan", () => {
-    expect(requiresEntitlement("alertAreas", "free").limit).toBe(1);
-    expect(requiresEntitlement("alertAreas", "supporter").limit).toBe(5);
-    expect(requiresEntitlement("alertAreas", "organization").limit).toBe(20);
-    expect(requiresEntitlement("csvExport", "free").allowed).toBe(false);
-    expect(requiresEntitlement("csvExport", "organization").allowed).toBe(true);
   });
 });
 

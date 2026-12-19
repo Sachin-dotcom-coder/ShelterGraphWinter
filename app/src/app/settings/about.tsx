@@ -38,6 +38,7 @@ export default function SettingsAboutScreen(): ReactElement {
         />
         <Card style={styles.card}>
           <Text variant="labelMd">{t("label.credits")}</Text>
+          {/* eslint-disable-next-line i18next/no-literal-string -- Third-party names are proper nouns. */}
           <Text variant="captionItalic" tone="muted">
             OpenStreetMap · OpenFreeMap · MapLibre · Phosphor Icons · Fraunces · Inter · Noto
           </Text>

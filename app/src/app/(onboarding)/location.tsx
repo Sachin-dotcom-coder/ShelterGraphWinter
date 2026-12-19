@@ -22,9 +22,8 @@ export default function OnboardingLocationScreen(): ReactElement {
   const [status, setStatus] = useState<string | null>(null);
 
   const goNext = () => {
-    const next = guestMode ? "/(onboarding)/privacy" : "/(onboarding)/notifications";
     setOnboardingStep(guestMode ? "privacy" : "notifications");
-    router.push(next);
+    router.push(guestMode ? "/(onboarding)/privacy" : "/(onboarding)/notifications");
   };
 
   const handleAllow = async () => {

@@ -11,7 +11,6 @@ import { TopAppBar } from "@/components/ui/NavigationChrome";
 import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { WatercolorWash } from "@/components/ui/WatercolorWash";
-import { getPlanById } from "@/features/subscription/plans";
 import { useAppStore } from "@/state/appStore";
 import { useDevScenarioStore } from "@/state/stores";
 import { space } from "@/theme/tokens";
@@ -22,11 +21,9 @@ export default function ProfileScreen(): ReactElement {
   const auth = useAuth();
   const profile = useAppStore((s) => s.profile);
   const guestMode = useAppStore((s) => s.guestMode);
-  const subscription = useAppStore((s) => s.subscription);
   const savedCount = useAppStore((s) => s.savedShelterIds.length);
   const reset = useAppStore((s) => s.reset);
   const activeRole = useDevScenarioStore((s) => s.activeRole);
-  const plan = getPlanById(subscription.planId);
 
   const handleSignOut = () => {
     reset("session");
@@ -56,7 +53,6 @@ export default function ProfileScreen(): ReactElement {
             </Text>
             <View style={styles.badges}>
               <Badge label={activeRole} pillTone="atmospheric" />
-              <Badge label={t(plan.nameKey)} pillTone="positive" />
             </View>
             <Text variant="dataSm" tone="muted">
               {`${t("title.savedShelters")}: ${savedCount}`}
@@ -91,10 +87,9 @@ export default function ProfileScreen(): ReactElement {
           onPress={() => router.push("/settings")}
         />
         <ListRow
-          leadingIcon="hand-heart"
-          title={t("title.plans")}
-          meta={t(plan.nameKey)}
-          onPress={() => router.push("/subscription")}
+          leadingIcon="warning-circle"
+          title={t("title.alertAreas")}
+          onPress={() => router.push("/account/alerts" as never)}
         />
 
         <ButtonSecondary label={t("btn.signOut")} onPress={handleSignOut} />

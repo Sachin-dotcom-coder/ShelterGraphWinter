@@ -1,3 +1,4 @@
+/* eslint-disable i18next/no-literal-string -- Route identifiers are not translated UI copy. */
 import { roleHome, type Role } from "./roleRouting";
 
 export interface BootDecisionInput {

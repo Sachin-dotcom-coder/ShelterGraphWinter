@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import AlertAreasScreen from "../../src/app/account/alerts";
 import { AuthProvider } from "../../src/auth/AuthProvider";
 import {
   loadPublicSheltersCache,
@@ -31,8 +32,10 @@ import {
   shelterToPublic,
 } from "../../src/mocks/fixtures/data";
 import { queryKeys } from "../../src/state/queryClient";
+import { useAppStore } from "../../src/state/appStore";
 import { useCurrentRequestStore, useDevScenarioStore } from "../../src/state/stores";
 import { auditHitTargets } from "../../src/testing/hitTargetAudit";
+import i18n from "../../src/i18n";
 
 function renderWithProviders(node: React.ReactElement, seedData = true): string {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -67,6 +70,27 @@ function renderWithProviders(node: React.ReactElement, seedData = true): string 
 }
 
 describe("Track J/K audits, offline cache, and screen rendering", () => {
+  it("keeps alert-area additions available when many areas already exist", async () => {
+    await i18n.changeLanguage("en");
+    const previousAreas = useAppStore.getState().alertAreas;
+    useAppStore.setState({
+      alertAreas: Array.from({ length: 21 }, (_, index) => ({
+        id: `test-area-${index}`,
+        name: `Zone ${index + 1}`,
+        radiusKm: 3,
+        severity: "info" as const,
+      })),
+    });
+
+    try {
+      const markup = renderToStaticMarkup(React.createElement(AlertAreasScreen));
+      expect(markup).toContain("Add area");
+      expect(markup).not.toContain("Change plan");
+    } finally {
+      useAppStore.setState({ alertAreas: previousAreas });
+    }
+  });
+
   it("enforces privacy projection separation in community modules (J7)", () => {
     const communityDir = path.resolve(import.meta.dirname, "../../src/features/community");
     const files = fs
