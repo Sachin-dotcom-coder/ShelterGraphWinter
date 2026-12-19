@@ -15,6 +15,14 @@ import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 export type ShelterLike = PublicShelter | Shelter;
 
+const SHELTER_NAMES_HI: Record<string, string> = {
+  "sh-kashmere-gate": "कश्मीरी गेट रात्रि आश्रय",
+  "sh-sarai-kale-khan": "सराय काले खां महिला व चिकित्सा",
+  "sh-lodhi-road": "लोधी रोड सुगम हॉल",
+  "sh-yamuna-pushta": "यमुना पुश्ता रैपिड कैंप",
+  "sh-anand-vihar": "आनंद विहार वृद्ध आश्रय",
+};
+
 export interface ShelterCardProps {
   shelter: ShelterLike;
   variant?: "community" | "coordinator" | "compact" | "closed";
@@ -55,6 +63,7 @@ export function ShelterCard({
 }: ShelterCardProps): ReactElement {
   const { t, i18n: activeI18n } = useTranslation();
   const lang: FormatLang = activeI18n.language === "hi" ? "hi" : "en";
+  const displayName = lang === "hi" ? (SHELTER_NAMES_HI[shelter.id] ?? shelter.name) : shelter.name;
   const { capacity, occupied, reserved, available, status } = extractShelterMetrics(shelter);
   const isClosed = status === "CLOSED" || variant === "closed";
   const isCoordinator = variant === "coordinator";
@@ -66,7 +75,7 @@ export function ShelterCard({
   const coordRatioLabel = capacity !== undefined ? formatBeds(available, capacity, lang) : bedsText;
   const progressMax = capacity !== undefined && capacity > 0 ? capacity : Math.max(available, 1);
 
-  const a11ySummary = `${shelter.name}, ${bedsText}${distText ? `, ${distText}` : ""}`;
+  const a11ySummary = `${displayName}, ${bedsText}${distText ? `, ${distText}` : ""}`;
 
   const cardBody = (
     <View
@@ -86,7 +95,7 @@ export function ShelterCard({
         <View style={styles.titleBlock}>
           <View style={styles.titleTopRow}>
             <Text variant="headlineMd" numberOfLines={2} style={styles.titleText}>
-              {shelter.name}
+              {displayName}
             </Text>
             <StatusBadge status={status} />
           </View>

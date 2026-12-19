@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { BlurView } from "expo-blur";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { environment } from "@/config/environment";
 import { TEST_IDS } from "@/testing/ids";
@@ -37,6 +38,7 @@ export function TopAppBar({
   rightAction,
 }: TopAppBarProps): ReactElement {
   const { t } = useTranslation();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const showRoleTag = Boolean(role && role !== "COMMUNITY");
 
@@ -53,9 +55,16 @@ export function TopAppBar({
                 accessibilityLabel={t("btn.back")}
               />
             ) : (
-              <WatercolorWash variant="terracotta" size={40}>
-                <Icon name="home-2" size={20} colorToken="surface" />
-              </WatercolorWash>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("title.app")}
+                onPress={() => router.replace("/")}
+                hitSlop={8}
+              >
+                <WatercolorWash variant="terracotta" size={40}>
+                  <Icon name="home-2" size={20} colorToken="surface" />
+                </WatercolorWash>
+              </Pressable>
             ))}
         </View>
         <View style={styles.appBarTitleCell}>
