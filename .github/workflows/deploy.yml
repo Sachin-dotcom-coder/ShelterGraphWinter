@@ -125,6 +125,7 @@ jobs:
             --template-file .aws-sam/packaged.yaml \
             --change-set-name "winterlink-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --client-token "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --parameter-override PublicWorkspaceId=demo-video \
             --github-output "$GITHUB_OUTPUT"
 
       - name: Inspect exact change set

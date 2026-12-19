@@ -247,6 +247,29 @@ def test_prepare_uses_returned_change_set_id_and_preserves_parameters(tmp_path):
     assert f"change_set_id={client.change_set_id}" in output.read_text(encoding="utf-8")
 
 
+def test_parameter_override_replaces_previous_value(tmp_path):
+    client = FakeCloudFormation(
+        [resource_change("Modify", "AWS::Lambda::Function", "PublicSheltersFunction")]
+    )
+    client.pages = [{"Summaries": []}]
+    template = tmp_path / "packaged.yaml"
+    template.write_text("AWSTemplateFormatVersion: '2010-09-09'\n", encoding="utf-8")
+
+    prepare_change_set(
+        client,
+        "sheltergraph-dev",
+        str(template),
+        "winterlink-8-1",
+        "8-1",
+        None,
+        {"EnableOptimizer": "true"},
+    )
+
+    assert client.create_request["Parameters"] == [
+        {"ParameterKey": "EnableOptimizer", "ParameterValue": "true"}
+    ]
+
+
 def test_empty_change_set_is_a_safe_noop():
     client = FakeCloudFormation(
         changes=[],

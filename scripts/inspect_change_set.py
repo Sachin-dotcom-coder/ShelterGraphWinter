@@ -466,7 +466,9 @@ def prepare_change_set(
     change_set_name: str,
     client_token: str,
     output_file: str | None = None,
+    parameter_overrides: dict[str, str] | None = None,
 ) -> tuple[str, dict[str, Any]]:
+    overrides = parameter_overrides or {}
     stack_detail = client.describe_stacks(StackName=stack)["Stacks"][0]
     if stack_detail.get("StackStatus") not in {"CREATE_COMPLETE", "UPDATE_COMPLETE"}:
         raise RuntimeError(
@@ -489,7 +491,11 @@ def prepare_change_set(
                 "Packaged CloudFormation template exceeds the 51,200-byte TemplateBody limit"
             )
         parameters = [
-            {"ParameterKey": parameter["ParameterKey"], "UsePreviousValue": True}
+            (
+                {"ParameterKey": parameter["ParameterKey"], "ParameterValue": overrides[key]}
+                if (key := parameter["ParameterKey"]) in overrides
+                else {"ParameterKey": key, "UsePreviousValue": True}
+            )
             for parameter in stack_detail.get("Parameters", [])
         ]
         try:
@@ -538,12 +544,20 @@ def main() -> int:
     parser.add_argument("--change-set-name")
     parser.add_argument("--client-token")
     parser.add_argument("--github-output")
+    parser.add_argument(
+        "--parameter-override",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Set a stack parameter explicitly instead of reusing its previous value",
+    )
     args = parser.parse_args()
     client = boto3.client("cloudformation", region_name=args.region)
 
     if args.command == "prepare":
         if not args.template_file or not args.change_set_name or not args.client_token:
             parser.error("prepare requires --template-file, --change-set-name, and --client-token")
+        overrides = dict(item.split("=", 1) for item in args.parameter_override)
         change_set_id, report = prepare_change_set(
             client,
             args.stack,
@@ -551,6 +565,7 @@ def main() -> int:
             args.change_set_name,
             args.client_token,
             args.github_output,
+            overrides,
         )
         _print_report(report)
         if not report["executable"] and report["has_changes"]:
