@@ -8,6 +8,8 @@ import {
   linesToGeoJson,
 } from "../../src/features/map/geo";
 import type { MapMarkerItem } from "../../src/features/map/WinterMap.types";
+import { patchLayer } from "../../src/features/map/mapStyle";
+import { color } from "../../src/theme/tokens";
 
 describe("map pure geo helpers (MAP-2)", () => {
   it("computes boundsOf and centerOf for 0, 1, and multiple points", () => {
@@ -57,6 +59,18 @@ describe("map pure geo helpers (MAP-2)", () => {
     const belowThreshold = clusterMarkers(markers.slice(0, 5), 10, undefined, 10);
     expect(belowThreshold).toHaveLength(5);
     expect(belowThreshold.every((item) => item.kind === "marker")).toBe(true);
+  });
+
+  it("patches MapLibre style layers with Warm Paper palette and hides POI/transit clutter (MAP-8)", () => {
+    expect(patchLayer({ id: "background", type: "background" }).paint?.["background-color"]).toBe(
+      color.mapLand,
+    );
+    expect(patchLayer({ id: "water", type: "fill" }).paint?.["fill-color"]).toBe(color.mapWater);
+    expect(patchLayer({ id: "park-fill", type: "fill" }).paint?.["fill-color"]).toBe(color.mapPark);
+    expect(patchLayer({ id: "road-casing", type: "line" }).paint?.["line-color"]).toBe(
+      color.mapRoadCasing,
+    );
+    expect(patchLayer({ id: "poi-label", type: "symbol" }).layout?.visibility).toBe("none");
   });
 
   it("serializes lines, demand cells, and circle polygons in [lng, lat] GeoJSON order", () => {

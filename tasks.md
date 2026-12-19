@@ -1,473 +1,537 @@
-# TASKS_V3.md — Role screen cleanup · 100% Hindi · Map on web AND app
+# TASKS_APK.md — Turn WinterLink into an installable Android APK
 
-**Project:** WinterLink (`ShelterGraphWinter/app`) · **Owner:** Vishal
-**Builds on:** `TASKS_V2.md` (LANG-1…10, THEME, LITE), `FIX_react-native-maps-web.md`, `TASK.md` (D1–D9 map tasks)
-**Task prefixes:** `ROLE-` role screen · `HI-` Hindi coverage · `MAP-` map on web + app
-
----
-
-## 0. Where you are now (from your screenshot)
-
-**Working:** the `EN | हिं` toggle, the header title (`विंटरलिंक`), the translated prototype banner, and the rounded theme.
-
-**Not working:**
-1. The paragraph "Three role-based consoles share one contract…" is still there.
-2. Most text is still English (`CHOOSE ROLE OR SIGN IN`, `MODE`, `ACTIVE ROLE`, `SYNTHETIC MOCKS`, role chips, buttons, Cognito texts, Dev panel button). Those strings are **hard-coded** in the screen instead of going through `t('...')`. Only the strings that were extracted into the locale files switch language, which is why only 2 things changed.
-3. The map doesn't show on web. Right now web shows only the "map unavailable" notice (the fallback from `FIX_react-native-maps-web.md`).
-
-### Order of work
-
-| Step | Track | Time |
-|---|---|---|
-| 1 | ROLE-1 remove paragraph | 10 min |
-| 2 | HI-1…HI-5 find and translate everything | 4–6 h |
-| 3 | MAP-1…MAP-11 map on web and app | 8–10 h |
-| 4 | QA both languages, web + phone (§4) | 1.5 h |
-
-Do ROLE and HI before MAP: the map adds new text (legend, buttons, errors), and it's cheaper to translate it as you build.
+**Project:** WinterLink (`ShelterGraphWinter/app`) · **Owner:** Vishal (with Shresth for AWS/Cognito items)
+**Result you want:** a file `WinterLink-v1.0.0-*.apk` that anyone can install on an Android phone, plus a GitHub Release, install instructions, and (optionally) a web link.
+**Builds on:** `TASK.md` (A1 dev build), `TASKS_V3.md` (map renderers, Hindi), your backend docs (`docs/cicd.md`, `docs/deployment-sydney.md`).
 
 ---
 
-## 1. ROLE — role / sign-in screen
+## 0. The big picture
 
-### ROLE-1 · Remove the "three role-based consoles" paragraph · P0 · 10 min
-- [x] Find the screen file (likely `src/app/index.tsx` or a `src/features/auth/RoleSelectScreen.tsx`). Search for it:
-  `findstr /s /n /i "Three role-based" src\*.tsx src\*.ts`
-- [x] Delete the `<Text>` that renders that paragraph, plus its unused style.
-- [x] Remove its key from **both** `src/i18n/locales/en.ts` and `hi.ts` (otherwise the key checker will flag an unused key).
-- [x] Re-check spacing: the title should sit directly above the Mode / Active role cells.
-
-**Done when:** the screen shows title → mode/role cells → role chips → one red button → Cognito section, with no paragraph, in both languages.
-
-### ROLE-2 · Optional cleanups on the same screen (recommended) · P1 · 30 min
-These follow the "less text" rule from `TASKS_V2.md` (LITE):
-- [x] The small kicker `SHELTERGRAPH MOBILE` uses the old name while the header says WinterLink. **Remove it** (or rename).
-- [x] Remove forced uppercase on this screen (no `textTransform: 'uppercase'`, no ALL-CAPS strings in the locale file).
-- [x] Group the Cognito block and the Dev panel button under a collapsed `Developer options` row (dev-only; hide in production builds).
-- [ ] The bottom of the screen is empty; let the primary button sit lower or center the content (nice-to-have).
-
----
-
-## 2. HI — everything in Hindi
-
-### Why it's partial
-`t('key')` only translates strings that are in the locale files. Anything typed directly in JSX, such as `<Text>MODE</Text>`, stays English. The fix is to **find every hard-coded string, move it to the locale files, and block new ones from being added**.
-
-### HI-1 · Turn on the "no hard-coded text" lint rule · P0 · 45 min
-- [x] `npm i -D eslint-plugin-i18next`
-- [x] In `eslint.config.js` add (flat config):
-```js
-import i18next from 'eslint-plugin-i18next';
-
-{
-  files: ['src/**/*.{ts,tsx}'],
-  ignores: ['src/i18n/**', 'src/mocks/**', '**/*.test.{ts,tsx}', 'src/testing/**'],
-  plugins: { i18next },
-  rules: {
-    'i18next/no-literal-string': ['error', { mode: 'jsx-text-only' }],
-  },
-}
 ```
-- [x] Run `npx eslint src --rule` (or `npm run lint`). **Every error is a hard-coded string.** Save the list to `docs/hardcoded-strings.txt`.
-- [x] After fixing JSX text, switch to `mode: 'all'` (this also catches props like `title="..."`, `placeholder`, `accessibilityLabel`) and fix those too.
-- [x] Add a search for props the rule might miss:
-  `findstr /s /n /i /r "title=\" label=\" placeholder=\" accessibilityLabel=\" accessibilityHint=\" Alert.alert" src\*.tsx`
-
-**Done when:** `npm run lint` reports zero `no-literal-string` errors.
-
-### HI-2 · Fix the role screen first (strings visible in your screenshot) · P0 · 1 h
-Add these keys to `en.ts` and `hi.ts`, then replace the literals with `t(...)`. Hindi is a **draft, have a fluent speaker review it**. Keep brand and technical names (Cognito, `.env`, EN) as they are.
-
-| Current English | Key | Hindi |
-|---|---|---|
-| SHELTERGRAPH MOBILE | *(remove, see ROLE-2)* | — |
-| CHOOSE ROLE OR SIGN IN | `title.chooseRole` | भूमिका चुनें या साइन इन करें |
-| MODE | `label.mode` | मोड |
-| SYNTHETIC MOCKS | `label.demoData` | डेमो डेटा |
-| ACTIVE ROLE | `label.activeRole` | सक्रिय भूमिका |
-| COMMUNITY | `role.community` | समुदाय |
-| COORDINATOR | `role.coordinator` | समन्वयक |
-| RESPONDER | `role.responder` | बचावकर्मी |
-| SYNTHETIC DEMO CONSOLE (NO LOGIN REQUIRED) | `label.demoConsole` | डेमो कंसोल (लॉगिन ज़रूरी नहीं) |
-| OPEN COMMUNITY WORKSPACE | `btn.openRole` (`"{{role}} खोलें"`) | `{{role}} खोलें`, e.g. समुदाय खोलें |
-| AUTHENTICATED STACK (COGNITO) | `label.signInSection` | साइन-इन (Cognito) |
-| CONNECT A COGNITO STACK IN .ENV TO ENABLE LIVE SIGN-IN | `hint.connectCognito` | लाइव साइन-इन के लिए `.env` में Cognito जोड़ें |
-| SIGN IN WITH COGNITO | `btn.signInCognito` | Cognito से साइन इन करें |
-| DEV PANEL & DESIGN GALLERY | `btn.devPanel` | डेव पैनल और डिज़ाइन गैलरी |
-
-For the role button use interpolation so one key serves all three roles:
-```tsx
-<Button label={t('btn.openRole', { role: t(`role.${activeRole}`) })} />
+Your code (app/)  ──►  EAS Build (Expo cloud)  ──►  APK file  ──►  phone / GitHub Release
+        ▲                      ▲
+ app.config.ts           eas.json + env vars
+ (name, package,         (build profiles, API URL,
+  icon, plugins)          Cognito IDs, map key)
 ```
 
-### HI-3 · Sweep every other screen · P0 · 3–4 h
-Go screen by screen using the lint list from HI-1. Tick each when **every** visible string, placeholder, a11y label and error message goes through `t()`:
+### 0.1 What you will produce
 
-| Area | Strings to check |
-|---|---|
-| Community Home | hero caption, buttons, filter sheet, empty/error states, card pills (Open/Closed), "updated X min ago" |
-| Shelter map + sheet | sheet buttons, legend, map errors, "beds free" |
-| Shelter detail | all facts, "beds aren't held" note, directions text |
-| Location confirm | permission messages, consent text, buttons, accuracy warnings |
-| Request wizard | step titles, tiles (Me / Someone else), needs (family, wheelchair, medical, pet), validation errors |
-| My Status | status titles, sentences, stepper labels, refresh, stale/offline notices |
-| Coordinator | tab labels, queue rows, urgency, verify sheet, plan, approve/stale, closure, needs-review |
-| Responder | next-job card, confirm sheet, statuses, location sharing |
-| Lab | controls, event names, metric names |
-| Shared | tab bar labels, top bar, back button label, banners, toasts, `Alert` texts, loading text |
-| Dev panel / gallery | switch labels, scenario names (see HI-6) |
-
-### HI-4 · Data-driven text (the part people forget) · P0 · 1.5 h
-- [x] **Enums** (status, urgency, requirements, assignment status, plan status) → `statusMeta` / `reasonCopy` maps that return **translation keys**, never display strings.
-- [x] **Mock fixtures** (`src/mocks`): descriptive text (suitability labels, notices, messages) must become keys. Shelter **names and addresses** stay as provided (not translated).
-- [x] **Error codes** from the API envelope → translated messages; unknown code → a generic Hindi phrase + the raw code in mono.
-- [x] **Plurals**: use `_one` / `_other` suffixes in both files (`bedsFree_one`, `bedsFree_other`), and always pass `count`.
-- [x] **Units and time**: `3.2 km` → `3.2 किमी`, `14 min` → `14 मिनट`, `updated 2 min ago` → `2 मिनट पहले अपडेट हुआ`. Use Latin digits (`hi-IN-u-nu-latn`).
-- [x] **Browser tab**: set `<title>` and `<html lang>` per language (web).
-
-### HI-5 · Catch untranslated text automatically · P0 · 1.5 h
-- [x] `scripts/i18n-check.ts` (add `make i18n-check` and run in CI) that fails when:
-  1. a key exists in `en.ts` but not `hi.ts` (or the reverse),
-  2. source code calls `t('some.key')` for a key that doesn't exist,
-  3. a Hindi value is **identical** to the English value (likely untranslated), except an allowlist: `Cognito`, `.env`, `EN`, `GPS`, `API`, brand names.
-- [x] Dev-only visibility: in `src/i18n/index.ts` set `saveMissing: true` and `missingKeyHandler` to `console.warn`, and `parseMissingKeyHandler: (k) => '⚠ ' + k` in development, so a missing translation is obvious on screen.
-- [x] Add a test that renders each main screen in `hi` and asserts no `⚠` text.
-
-### HI-6 · Dev-only screens · P1 · 45 min
-Dev panel and design gallery are not user-facing, but you asked for everything, so translate them too. If time is short, translate at least the buttons and labels that appear in demos, and keep scenario names in English with `lang="en"` noted in the README.
-
-### HI-7 · Hindi layout and font check · P0 · 1 h
-- [ ] Every screen in Hindi at 360 dp and 320 dp width, font scale 1.3: no clipped matras (vowel marks), no overlapping chips, no cut-off buttons.
-- [ ] Hindi has **no uppercase** and **no letter-spacing** (already set in LANG-2). Verify long titles wrap instead of truncating.
-- [ ] The toggle pill label stays `EN | हिं` in both languages.
-
-**HI done when:** with Hindi selected, walking every route (web + phone) shows no English words except the allowlist; `make i18n-check` and lint pass.
-
----
-
-## 3. MAP — visible on web AND on the phone app
-
-### 3.0 The plan in one picture
-`react-native-maps` is phone-only; the browser can't run it. So we keep **one component, two renderers**:
-
-| Platform | Renderer | File | Needs |
+| Artifact | Purpose | Backend | Login |
 |---|---|---|---|
-| Android / iOS | `react-native-maps` (Google provider) | `WinterMap.native.tsx` | Google Maps Android API key (dev build) |
-| Web | **MapLibre GL JS** (`maplibre-gl`) | `WinterMap.web.tsx` | Map style/tile source (Amazon Location, or OSM for dev) |
-| Fallback (no WebGL, no key, tiles fail) | notice + list view | `WinterMap.tsx` | nothing |
+| `WinterLink-v1.0.0-demo.apk` | Safe demo: works anywhere, no accounts | Mock data | None |
+| `WinterLink-v1.0.0-live.apk` | Real demo against your AWS stack | Live (Sydney API) | Cognito (demo users) |
+| GitHub Release page | Download link + checksum + install steps | | |
+| (optional) Web build | Link judges can open in a browser | Mock | None |
 
-Both renderers receive the **same data props** (markers, lines, grid cells, user location). This replaces the earlier "markers as children" approach, because MapLibre can't render React children as markers.
+### 0.2 Order of work and time
 
-> If you later want one library everywhere, use MapLibre Native (`@maplibre/maplibre-react-native`), but it only works in a dev build, not Expo Go. The split above works today in Expo Go (Android) and the browser.
+| Step | Track | Time (your effort) | Waiting |
+|---|---|---|---|
+| 1 | APK-A accounts + tools | 30 min | |
+| 2 | APK-B pre-flight audit | 1–1.5 h | |
+| 3 | APK-C app config | 45 min | |
+| 4 | APK-D EAS config + env vars | 45 min | |
+| 5 | APK-E Google Maps key + SHA-1 | 45 min | |
+| 6 | APK-F Cognito sign-in check | 45 min | |
+| 7 | APK-G first build + install + smoke test | 1 h | 15–40 min (build queue) |
+| 8 | APK-H release package | 45 min | |
+| 9 | APK-I CI automation (optional) | 1 h | |
+| – | APK-J local build fallback, APK-K troubleshooting | as needed | |
 
-### MAP-0 · Decision and ADR · P0 · 30 min
-- [x] Write/update `docs/adr/ADR-001-map-library.md` with the table above, why two renderers, and the fallback.
-- [x] Decide the tile source: **Amazon Location Service** (recommended: same AWS account as routing, has a Monochrome style that matches the theme) or OSM raster for development (see MAP-6).
+**Tip:** do a **demo-profile build first** (mocks, no login, no maps key needed to boot). It proves the pipeline works. Add live login and the Google Maps key after that.
 
-### MAP-1 · Shared types (data-driven API) · P0 · 1 h
-`src/features/map/WinterMap.types.ts`:
-```ts
-export type LatLng = { lat: number; lng: number };
-export type MapMarkerKind = 'shelter' | 'team' | 'request' | 'pickup' | 'destination';
+---
 
-export type MapMarkerItem = LatLng & {
-  id: string;
-  kind: MapMarkerKind;
-  closed?: boolean;
-  label?: string;        // already translated, used for accessibility
-  count?: number;        // for cluster markers
-};
+## 1. Decisions to make first (write them in `docs/adr/ADR-007-apk-distribution.md`)
 
-export type MapLineItem = {
-  id: string;
-  kind: 'route' | 'estimate';   // solid vs dashed
-  points: LatLng[];
-};
-
-export type MapCellItem = {
-  id: string;
-  sw: LatLng;
-  ne: LatLng;
-  level: 0 | 1 | 2 | 3;         // 4 opacity steps for the coarse demand grid
-};
-
-export type WinterMapProps = {
-  center: LatLng;
-  zoom?: number;
-  markers?: MapMarkerItem[];
-  lines?: MapLineItem[];
-  cells?: MapCellItem[];
-  userLocation?: (LatLng & { accuracyMeters?: number }) | null;
-  selectedId?: string | null;
-  draggablePin?: LatLng | null;
-  fitToContent?: boolean;
-  onSelectMarker?: (id: string) => void;
-  onMapPress?: (p: LatLng) => void;
-  onPinMoved?: (p: LatLng) => void;
-  onStatus?: (s: 'loading' | 'ready' | 'error') => void;
-  testID?: string;
-};
-```
-- [x] Remove the old children-based pieces: `MapMarkers.native.tsx` becomes an internal helper of `WinterMap.native.tsx`, and screens no longer pass `<MapMarkers/>` as children.
-
-### MAP-2 · Shared pure helpers (tested) · P0 · 2 h
-`src/features/map/geo.ts` (no React, no map library, used by both renderers):
-- [x] `clusterMarkers(markers, zoom, bounds)` using `supercluster` (`npm i supercluster`), returns single markers + cluster markers (square/rounded with a count).
-- [x] `linesToGeoJson(lines)`, `cellsToGeoJson(cells)`.
-- [x] `circlePolygon(center, meters, steps = 48)` for the accuracy circle (web).
-- [x] `boundsOf(points)` and `centerOf(points)`.
-- [x] Unit tests: clustering result counts, GeoJSON shape (`[lng, lat]` order!), bounds for 1 point, 0 points, antimeridian not needed.
-
-### MAP-3 · Web renderer with MapLibre · P0 · 3 h
-- [x] `npm i maplibre-gl` (pin an exact version, not `^`).
-- [x] CSS: first try `import 'maplibre-gl/dist/maplibre-gl.css';` at the top of `WinterMap.web.tsx`. If Metro complains, **Plan B**: add a pinned `<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@<EXACT_VERSION>/dist/maplibre-gl.css" />` in `src/app/+html.tsx` (create it if missing).
-- [x] Load the library **lazily inside `useEffect`** (`await import('maplibre-gl')`), not at the top, so static export/SSR (which has no `window`) never crashes.
-- [ ] Skeleton:
-```tsx
-// src/features/map/WinterMap.web.tsx
-import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef } from 'react';
-import { View } from 'react-native';
-import type { Map as MLMap } from 'maplibre-gl';
-import type { WinterMapProps } from './WinterMap.types';
-import { MAP_STYLE } from './mapConfig';
-
-export function WinterMap(props: WinterMapProps) {
-  const { center, zoom = 12, onMapPress, onStatus, testID } = props;
-  const el = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<MLMap | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let ro: ResizeObserver | undefined;
-    onStatus?.('loading');
-
-    (async () => {
-      try {
-        const maplibregl = (await import('maplibre-gl')).default;
-        if (cancelled || !el.current) return;
-
-        const map = new maplibregl.Map({
-          container: el.current,
-          style: MAP_STYLE,                      // URL string or style object
-          center: [center.lng, center.lat],      // MapLibre order is [lng, lat]
-          zoom,
-          attributionControl: { compact: true },
-        });
-        mapRef.current = map;
-
-        map.on('load', () => { if (!cancelled) onStatus?.('ready'); });
-        map.on('error', () => onStatus?.('error'));
-        map.on('click', (e) => onMapPress?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
-
-        // keep the canvas correct when the layout changes (tabs, sheets, window resize)
-        ro = new ResizeObserver(() => map.resize());
-        ro.observe(el.current);
-      } catch {
-        onStatus?.('error');                     // no WebGL, blocked, etc.
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      ro?.disconnect();
-      mapRef.current?.remove();
-      mapRef.current = null;
-    };
-  }, []); // create ONCE; data updates happen in separate effects (MAP-4)
-
-  return (
-    <View style={{ flex: 1, minHeight: 240 }} testID={testID}>
-      <div ref={el} style={{ position: 'absolute', inset: 0 }} />
-    </View>
-  );
-}
-```
-- [x] React 18 StrictMode runs effects twice in dev: the `cancelled` flag and `map.remove()` cleanup above prevent two maps.
-- [x] Make sure the parent has a real height (a `flex: 1` chain from the screen). A map in a `ScrollView` with no height renders as 0 px.
-- [x] If `onStatus('error')`, the screen shows the fallback (MAP-9) instead of a blank box.
-
-### MAP-4 · Web layers: markers, lines, grid, user, pin · P0 · 3 h
-Run these in `useEffect`s that depend on the data and only after the map is `ready`:
-- [x] **Markers** (≤ ~200): `new maplibregl.Marker({ element })` with a DOM element styled from theme tokens (rounded square, navy for shelter, blue for team, gray + lock for closed). Diff by `id` (add / move / remove); never recreate all markers on each render.
-  - Icons inside DOM markers need **raw SVG strings**: extend `scripts/gen-icons.ts` (task A4) to also emit `assets/icons/solar/svgBodies.ts` (`name → svg markup`).
-  - Selected marker: larger + red ring (the "location" use of red), `aria-label` from `label`, `role="button"`, keyboard focusable (`tabindex=0`, Enter selects).
-  - Click → `onSelectMarker(id)`; stop propagation so it doesn't fire `onMapPress`.
-- [x] **Clustering** via `clusterMarkers` on `zoomend` / `moveend`; click on a cluster → `map.easeTo` zoom in.
-- [x] **Lines**: one GeoJSON source `lines` with two layers: `route` (solid, 2–3 px navy) and `estimate` (`'line-dasharray': [2, 2]`). Update with `source.setData(...)`.
-- [x] **Demand grid**: GeoJSON `fill` layer; `fill-opacity` by `level` (e.g. 0.12 / 0.25 / 0.45 / 0.65), navy fill, no outlines.
-- [x] **User location**: a point + the `circlePolygon` accuracy fill (blue, 15% opacity).
-- [x] **Draggable pin**: `new Marker({ draggable: true })`; on `dragend` call `onPinMoved({lat, lng})`. Map click also moves it (location-confirm screen).
-- [x] **Fit to content**: `map.fitBounds(boundsOf(points), { padding: 48, maxZoom: 15 })`.
-- [x] **Move/zoom limits**: `minZoom` ~ 4, `maxZoom` ~ 18 to avoid empty tiles.
-
-### MAP-5 · Native renderer (react-native-maps) · P0 · 3 h
-- [ ] **Expo Go on Android**: `react-native-maps` normally works without a key. Test first on your phone with `npx expo start` and scan the QR. If it's blank, you need a dev build + key (next items).
-- [ ] **Dev build / production**: create a Google Maps API key (Maps SDK for Android), restrict it to your package name + SHA-1, enable billing. Never commit the key.
-  - `.env`: `GOOGLE_MAPS_ANDROID_API_KEY=...` (add a placeholder line to `.env.example`)
-  - `app.config.ts`:
-```ts
-android: {
-  package: 'com.crunchhack.winterlink',          // use your real package name
-  config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY } },
-},
-```
-  - Rebuild the dev build after changing this (`npx expo run:android`); a JS reload isn't enough.
-- [ ] `WinterMap.native.tsx`:
-```tsx
-import MapView, { Circle, Marker, Polygon, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import type { WinterMapProps } from './WinterMap.types';
-import { winterMapStyle } from './winterMapStyle';
-import { clusterMarkers, boundsOf } from './geo';
-
-export function WinterMap(p: WinterMapProps) {
-  return (
-    <MapView
-      style={{ flex: 1 }}
-      provider={PROVIDER_GOOGLE}
-      customMapStyle={winterMapStyle}
-      initialRegion={{ latitude: p.center.lat, longitude: p.center.lng,
-                       latitudeDelta: 0.1, longitudeDelta: 0.1 }}
-      toolbarEnabled={false}
-      onPress={(e) => p.onMapPress?.({ lat: e.nativeEvent.coordinate.latitude,
-                                       lng: e.nativeEvent.coordinate.longitude })}
-      onMapReady={() => p.onStatus?.('ready')}
-      testID={p.testID}
-    >
-      {/* markers (clustered), lines, cells, user dot + accuracy circle, draggable pin */}
-    </MapView>
-  );
-}
-```
-- [ ] Markers: custom rounded views; use `tracksViewChanges` **true until the first layout, then false** (false too early can make the custom marker invisible). `anchor={{ x: 0.5, y: 0.5 }}`.
-- [ ] Lines: `Polyline` with `strokeWidth={3}`; estimates use `lineDashPattern={[6, 4]}`. Verify dashes render on your Android version (this was in the D1 spike).
-- [ ] Grid cells: `Polygon` per cell, `fillColor` navy with alpha by `level`, `strokeWidth={0}`. If more than ~300 cells lag, reduce the cell count or switch to MapLibre Native.
-- [ ] User location: `Marker` dot + `Circle radius={accuracyMeters}`.
-- [ ] Draggable pin: `Marker draggable` + `onDragEnd`.
-- [ ] Fit: `mapRef.current?.fitToCoordinates(points, { edgePadding: {top:48,right:48,bottom:48,left:48} })`.
-- [x] `winterMapStyle.ts`: Google JSON style matching the theme (soft gray land, **pale icy-blue water**, muted roads, no POI clutter), e.g.:
-```ts
-export const winterMapStyle = [
-  { elementType: 'geometry', stylers: [{ color: '#eef2f6' }] },
-  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#4a5b70' }] },
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#c9ddf2' }] },
-];
-```
-
-### MAP-6 · Tile source and keys for web · P0 · 1.5 h
-Create `src/features/map/mapConfig.ts`:
-```ts
-import type { StyleSpecification } from 'maplibre-gl';
-
-// Dev fallback: OpenStreetMap raster tiles in grayscale. Light dev use only.
-const osmGray = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: '© OpenStreetMap contributors',
-    },
-  },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm',
-             paint: { 'raster-saturation': -1, 'raster-contrast': -0.1 } }],
-} as unknown as StyleSpecification;
-
-export const MAP_STYLE: string | StyleSpecification =
-  process.env.EXPO_PUBLIC_MAP_STYLE_URL || osmGray;
-
-export const DEFAULT_CENTER = { lat: 28.6139, lng: 77.209 }; // example only: set to your demo area
-```
-Use `import type` so `maplibre-gl` isn't pulled in by native code (this file is imported by the web file only; keep it that way).
-
-- [ ] **Recommended for the real demo, Amazon Location Service maps** (same account as routing). In the AWS console create an **API key** for Maps, restrict it to the read actions it needs (tiles, style, glyphs, sprites) and to your web origins (referrers), and set an expiry. Then in `.env`:
-  `EXPO_PUBLIC_MAP_STYLE_URL=https://maps.geo.<region>.amazonaws.com/v2/styles/Monochrome/descriptor?key=<YOUR_API_KEY>`
-  **Verify** in the AWS docs that the region you picked (Mumbai in the master plan) supports the v2 maps API and the exact URL format. This is the "verify service availability" item from D1.
-- [ ] A restricted, referrer-limited map API key is meant to be in client code. A real AWS **secret key** never is (master plan rule).
-- [ ] `EXPO_PUBLIC_*` values are baked in at build time: after editing `.env`, restart with `npx expo start --web -c`.
-- [ ] Shresth (AWS owner) creates the key; add the variable name to `.env.example` and `README.md`.
-- [ ] Attribution: keep MapLibre's attribution control visible on web, and the provider's attribution for Amazon/OSM. On native, Google shows its own.
-
-### MAP-7 · Wire the map into every screen · P0 · 3 h
-Replace placeholders with `<WinterMap ... />` using data props:
-
-| Screen | Props to pass | Notes |
+| # | Decision | Recommendation |
 |---|---|---|
-| Community Home (map/list toggle) | shelter markers, user location, `selectedId`, `onSelectMarker` opens the shelter sheet | List stays the default on small screens; toggle with the icon pair |
-| Shelter map + sheet | same + `fitToContent` | Sheet overlays the map; check z-index on web |
-| Location confirm | `draggablePin`, `userLocation` (+ accuracy circle), `onPinMoved`, `onMapPress` | Report mode: snap pin to a coarse cell |
-| Coordinator map | shelters, teams, coarse request markers, plan `lines`, layer toggles | Linked selection with the queue |
-| Responder map | pickup + destination markers, `lines` (solid if geometry, dashed if estimate) | Own route only |
-| Lab | scenario markers, flows, optional `cells` | Updates only changed items on STEP |
-
-- [x] Keep markers/lines **derived data memoized** (`useMemo`) so the map doesn't re-render all items on every state change.
-- [x] Add `testID`s: `map-container`, and per marker where possible (web DOM markers get `data-testid`).
-- [x] All map text (legend, buttons like "My location", errors, `aria-label`s) through `t()` with keys in both languages.
-
-### MAP-8 · Styling to match Theme v2 · P1 · 1.5 h
-- [x] Marker look on both platforms: rounded square 32 px, shelter = navy with white icon, closed = gray with lock, team = blue, selected = bigger with red ring, user = red dot + blue accuracy circle.
-- [x] Lines: route = solid navy 3 px, estimate = dashed navy; legend component (`MapLegend`) translated.
-- [x] Controls (zoom, locate me, layers) as the rounded `IconButton` cluster, not the library defaults. On web hide MapLibre's default nav control and use ours, or style it.
-
-### MAP-9 · Errors and fallbacks · P0 · 1.5 h
-Handled in one place so every screen behaves the same:
-- [x] `onStatus('error')`, missing style URL, WebGL unsupported, tile 4xx/5xx, or load > 10 s → show a rounded `NoticeBanner` (translated, 1 line: `Map couldn't load` / `मानचित्र लोड नहीं हुआ`) with `Retry` and automatically switch the screen to the list view.
-- [x] The old text "MAP UNAVAILABLE ON WEB" goes away; web should only see this for real failures.
-- [x] No key/placeholder style: dev console message that says exactly which env variable is missing.
-
-### MAP-10 · Testing · P0 · 2 h
-- [x] Unit tests for `geo.ts` (MAP-2).
-- [ ] Web manual: open Community Home in the browser → map visible with tiles, markers, selection opens the sheet, drag pin works, browser resize keeps map correct, language toggle changes legend text.
-- [ ] Android manual (Expo Go, then dev build): same checklist + GPS dot, dashed estimate line, marker taps.
-- [ ] Performance quick check with 100 and 500 synthetic markers on web and phone (D9): selection latency and pan smoothness; record numbers in `docs/perf/map-performance.md` (real numbers only).
-- [x] Add a Maestro assertion that `map-container` exists on Community Home (Maestro can't inspect map internals).
-
-### MAP-11 · Docs · P1 · 45 min
-- [x] README: env variables (`EXPO_PUBLIC_MAP_STYLE_URL`, `GOOGLE_MAPS_ANDROID_API_KEY`), how to run web and Android, what each renderer is, attribution.
-- [x] `.env.example` updated; ADR-001 updated; note "web map ≠ phone map, verify visuals on both".
-
-**MAP done when:** Community Home shows a real map with shelter markers in the **browser** and on the **Android phone**, tapping a marker opens the shelter sheet on both, and nothing crashes if the tile server is unreachable.
+| D1 | Android package name | `com.crunchhack.winterlink` (lowercase, no spaces). **Pick once.** Changing it later changes the app identity and breaks the Google Maps key restriction |
+| D2 | Expo account that owns the build | One shared Expo **organization** (free) so Shresth can also build; otherwise Vishal's personal account |
+| D3 | Build types | Two preview profiles: `preview-demo` (mocks) and `preview-live` (AWS) |
+| D4 | Dev panel in final APK | Visible in demo APK (useful for scenarios), **hidden** in live APK |
+| D5 | Signing | Let EAS generate and store the keystore, then **download a backup** (APK-E4) |
+| D6 | Store release | Not needed for the hackathon. APK + GitHub Release is enough |
+| D7 | Version | `1.0.0` for the submission; bump for every shared build |
 
 ---
 
-## 4. QA checklist (run after all three tracks)
+## 2. Tracks and tasks
 
-**Role screen**
-- [ ] No "three role-based consoles" paragraph, English or Hindi.
+### APK-A · Accounts and tools
 
-**Hindi**
-- [ ] Toggle to Hindi, walk every route on web and phone: no English except the allowlist (`Cognito`, `.env`, `EN`, `GPS`, `API`).
-- [ ] `make i18n-check` passes and lint has zero `no-literal-string` errors.
-- [ ] Browser tab title and `<html lang="hi">` change with the toggle.
-- [ ] No clipped Devanagari at font scale 1.3 and 320 dp width.
+#### A1 · Expo account and EAS CLI · P0 · 20 min
+- [ ] Create a free account at **expo.dev**. (Optional) create an **organization** and invite teammates.
+- [ ] Install and log in:
+```bash
+npm i -g eas-cli
+eas login
+eas whoami
+```
+- [ ] Node must be 22.13+ (you have v26: fine). Check `node -v`.
 
-**Map**
-- [ ] Web: map renders, markers, selection sheet, draggable pin, resize-safe.
-- [ ] Android: map renders in Expo Go (or dev build), same interactions, dashed estimate lines visible.
-- [ ] Offline/blocked tiles → translated notice + list fallback, no red error screen.
-- [ ] Legend, controls and errors translated; attribution visible.
+#### A2 · Link the project to EAS · P0 · 10 min
+```bash
+cd C:\Users\visha\OneDrive\Desktop\WinterHack_Amazon\ShelterGraphWinter\app
+eas init
+```
+- [ ] Because you use `app.config.ts` (dynamic config), EAS may **not** write the project ID automatically. If it prints a block with `extra.eas.projectId`, copy it into `app.config.ts` (see APK-C).
+- [ ] Commit `eas.json` and the config change.
 
-**Always**
-- [ ] `npx tsc --noEmit`, lint, tests, `make tokens`, `make i18n-check` all pass.
-- [ ] Both `WinterMap` renderers import only their own library: `react-native-maps` only in `*.native.tsx`, `maplibre-gl` only in `*.web.tsx`.
+#### A3 · Phone preparation · P0 · 10 min
+- [ ] Android 8 or newer recommended.
+- [ ] Settings → About phone → tap **Build number** 7 times → enable **Developer options** → turn on **USB debugging** (needed only for `adb` logs).
+- [ ] Keep Wi-Fi on for downloading the APK.
+
+#### A4 · (Optional) Android platform-tools · P2 · 15 min
+For `adb install` and logs. Install with `winget install Google.PlatformTools`, then `adb devices`.
 
 ---
 
-## 5. Risks and fallbacks
+### APK-B · Pre-flight audit (catch problems before the 20-minute cloud build)
+
+Cloud builds fail late and slowly. These checks find the same problems in minutes.
+
+#### B1 · Run the same checks as your CI · P0 · 20 min
+Your `ci.yml` app job runs these. Run them locally in `app/`:
+```bash
+npm ci
+npm run tokens:check
+npx eslint .
+npx prettier --check .
+npx tsc --noEmit
+npx vitest run
+```
+- [ ] All pass. (If a script name differs, check `package.json`.)
+- [ ] Fix any `no-literal-string` or type errors now; the build bundles all code.
+
+#### B2 · Dependency and config health · P0 · 15 min
+```bash
+npx expo-doctor
+npx expo install --check
+```
+- [ ] `expo-doctor` shows no failing checks.
+- [ ] `expo install --check` lists nothing to fix (or accept its suggested versions).
+- [ ] Config loads: `npx expo config --type public` prints JSON with no error.
+- [ ] `expo-screen-capture` is **not** in `plugins` (earlier fix). Only packages that ship a config plugin belong there.
+
+#### B3 · Reproduce the native build steps locally · P0 · 15 min
+```bash
+npx expo export --platform android
+```
+- [ ] Succeeds. This is the exact "Bundle JavaScript" step of the cloud build; any `Unable to resolve module` error appears here in 1 minute instead of 20.
+```bash
+npx expo prebuild --platform android --clean --no-install
+```
+- [ ] Succeeds. It runs all config plugins (the step that previously crashed on `expo-screen-capture`). It creates an `android/` folder.
+- [ ] Make sure `android/` and `ios/` are in `.gitignore` (EAS regenerates them from your config). Then delete the folders or leave them ignored.
+
+#### B4 · Remove dev-only things from the release path · P0 · 30 min
+- [ ] Search for hard-coded URLs/IPs: `findstr /s /n /i "localhost 127.0.0.1 192.168. 10.0.2.2" src\*.ts src\*.tsx`. Replace with env variables.
+- [ ] Add `EXPO_PUBLIC_ENABLE_DEV_PANEL` (`true`/`false`) and make the dev panel, design gallery and the role "demo console" respect it. In the live build the role comes from Cognito, not a chooser.
+- [ ] Remove `console.log` of requests/assignments/locations (privacy rule J7 in `TASK.md`).
+- [ ] Make sure no test passwords or tokens are in code, fixtures or `.env.example`.
+
+#### B5 · Assets complete · P0 · 20 min
+- [ ] `icon` 1024×1024 PNG (no transparency for iOS; fine for Android).
+- [ ] `adaptive-icon` foreground 1024×1024 PNG with the logo inside the **center ~66%** (Android crops the edges). Background color = navy `#0B2A4A`.
+- [ ] Splash image/colors from the theme.
+- [ ] Fonts (Instrument Sans, JetBrains Mono, Noto Sans Devanagari) load through `expo-font`/`@expo-google-fonts`, so they are bundled in the APK.
+- [ ] All asset files are **committed to git** (EAS builds only what's in the repo).
+
+#### B6 · Secrets scan of the bundle · P0 · 15 min
+```bash
+npx expo export --platform android
+findstr /s /i /m "AKIA aws_secret_access_key BEGIN PRIVATE secret" dist\*
+```
+- [ ] No matches for secret-looking text. (`EXPO_PUBLIC_*` values are visible to anyone by design: only public IDs, URLs and **restricted** keys belong there.)
+
+---
+
+### APK-C · App configuration (`app/app.config.ts`)
+
+#### C1 · Final config · P0 · 45 min
+Keep your existing `slug` and `scheme` values (changing the slug breaks the EAS link; Cognito callbacks use `sheltergraph://`). Use this as the shape:
+
+```ts
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'WinterLink',
+  slug: 'winterlink',                    // KEEP the slug you already have
+  scheme: 'sheltergraph',                // must match the Cognito callback URLs
+  version: '1.0.0',
+  orientation: 'portrait',
+  userInterfaceStyle: 'light',
+  icon: './assets/images/icon.png',
+
+  android: {
+    package: 'com.crunchhack.winterlink',          // decision D1
+    adaptiveIcon: {
+      foregroundImage: './assets/images/adaptive-icon.png',
+      backgroundColor: '#0B2A4A',
+    },
+    config: {
+      googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY },
+    },
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    // Optional: drop permissions you don't use (test the app after adding)
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+    ],
+  },
+
+  web: { bundler: 'metro', output: 'single', favicon: './assets/images/favicon.png' },
+
+  plugins: [
+    'expo-router',
+    'expo-web-browser',
+    'expo-secure-store',
+    'expo-font',
+    ['expo-splash-screen', { backgroundColor: '#F3F7FB', image: './assets/images/splash-icon.png' }],
+    ['expo-location', {
+      locationWhenInUsePermission:
+        'WinterLink uses your location only while the app is open, to find nearby shelters.',
+      isAndroidBackgroundLocationEnabled: false,   // foreground only (product rule)
+    }],
+    // NOT here: expo-screen-capture (no config plugin; import it in code instead)
+  ],
+
+  experiments: { typedRoutes: true },
+  extra: { eas: { projectId: '<paste from eas init>' } },
+});
+```
+- [ ] Match asset file names to what's actually in `assets/`.
+- [ ] **Location rule:** the app asks only for foreground location (plan rule). Confirm no `ACCESS_BACKGROUND_LOCATION` appears after prebuild: `findstr /i "BACKGROUND_LOCATION" android\app\src\main\AndroidManifest.xml` returns nothing.
+- [ ] `npx expo config --type public` works, and `npx expo prebuild --platform android --clean --no-install` still works.
+- [ ] (Optional, P2) Hindi app name on the launcher: look up "Localizing your app" in the Expo docs (`locales` key); verify it supports Android before relying on it.
+
+**Done when:** prebuild succeeds and the manifest shows package `com.crunchhack.winterlink`, foreground location only.
+
+---
+
+### APK-D · EAS build profiles and environment variables
+
+#### D1 · `eas.json` · P0 · 30 min
+Run `eas build:configure` (choose Android) and then shape the file like this (keep the `cli` block the command generated, and adjust profile names if you prefer):
+
+```json
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "environment": "development"
+    },
+    "preview-demo": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_USE_MOCKS": "true",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "true"
+      }
+    },
+    "preview-live": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_USE_MOCKS": "false",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "false"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "environment": "production"
+    }
+  },
+  "submit": { "production": {} }
+}
+```
+- `buildType: "apk"` is what makes an installable APK. The default is `.aab` (Play Store only).
+- `appVersionSource: "remote"` + `autoIncrement` lets EAS raise the Android `versionCode` each build, so a new APK installs over an older one.
+- `development` is the build with the dev client (hot reload on a real device with native modules). Create it once; reuse it.
+
+#### D2 · Environment variables · P0 · 30 min
+Check the exact names in your `.env.example` and mirror them. Typical set:
+
+| Variable | Value | Visibility in EAS | Used by |
+|---|---|---|---|
+| `EXPO_PUBLIC_API_BASE_URL` | `https://ou5j5z4cul.execute-api.ap-southeast-2.amazonaws.com/dev` | plaintext | live |
+| `EXPO_PUBLIC_COGNITO_REGION` | `ap-southeast-2` | plaintext | live |
+| `EXPO_PUBLIC_COGNITO_USER_POOL_ID` | `ap-southeast-2_xZ8y4kPdi` | plaintext | live |
+| `EXPO_PUBLIC_COGNITO_CLIENT_ID` | from Cognito console / stack outputs | plaintext | live |
+| `EXPO_PUBLIC_COGNITO_DOMAIN` | `winterlink-<accountId>-dev.auth.ap-southeast-2.amazoncognito.com` | plaintext | live |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | your restricted key | sensitive/secret | map in APK |
+
+- [ ] Create them in the **preview** environment:
+```bash
+eas env:create --environment preview --name EXPO_PUBLIC_API_BASE_URL --value "https://ou5j5z4cul.execute-api.ap-southeast-2.amazonaws.com/dev" --visibility plaintext
+eas env:create --environment preview --name GOOGLE_MAPS_ANDROID_API_KEY --value "<key>" --visibility secret
+```
+(or add them in the Expo dashboard: Project → Environment variables).
+- [ ] **Where to get the Cognito client ID:** `aws cloudformation describe-stacks --stack-name sheltergraph-dev --region ap-southeast-2 --query "Stacks[0].Outputs"` or Cognito console → User pool → App clients → `winterlink-mobile-dev`.
+- [ ] `EXPO_PUBLIC_*` values are compiled into the app. **Never** put AWS secret keys, passwords or tokens there. `eas env:pull` lets you check the values later.
+- [ ] After changing any variable you must **rebuild**; the APK cannot read new values later.
+
+---
+
+### APK-E · Google Maps key, SHA-1 and signing
+
+#### E1 · Create the Google Maps key · P0 · 20 min
+- [ ] Google Cloud Console → project → enable **Maps SDK for Android** → create an **API key**. Billing must be enabled (there's a free monthly credit).
+- [ ] Initially leave it unrestricted for the first test only; restrict it in E3 right after.
+
+#### E2 · Get the build's SHA-1 · P0 · 10 min (after the first EAS build)
+```bash
+eas credentials --platform android
+```
+Choose the profile (preview) → Keystore → it displays the **SHA1 Fingerprint**. Copy it.
+
+#### E3 · Restrict the key · P0 · 10 min
+- [ ] Application restriction: **Android apps** → package `com.crunchhack.winterlink` + the SHA-1 from E2.
+- [ ] API restriction: **Maps SDK for Android** only.
+- [ ] If the map is blank/gray in the APK, 90% of the time the package name or SHA-1 doesn't match, or billing/API isn't enabled.
+
+#### E4 · Back up the keystore · P1 · 5 min
+```bash
+eas credentials --platform android
+```
+→ Download the keystore and save it in a private place (**not in git**). If it's lost you can't ship an update that installs over the old app. (For the hackathon you could just uninstall and reinstall, so P1, not P0.)
+
+> **Web map key (separate):** the browser build uses the MapLibre tile key from `TASKS_V3.md` (MAP-6). Your backend is in **ap-southeast-2 (Sydney)**, so create that Amazon Location key in the same region and use `https://maps.geo.ap-southeast-2.amazonaws.com/...` (verify the exact URL in the AWS docs). Earlier plans said Mumbai; the deployed stack is Sydney.
+
+---
+
+### APK-F · Login (Cognito) in the APK
+
+Expo Go can't test this (it doesn't own your `sheltergraph://` link). The APK can.
+
+#### F1 · Check the app side · P0 · 20 min
+- [ ] Sign-in uses Authorization Code + PKCE with the hosted UI domain and scopes `openid` and `winterlink/api`.
+- [ ] Redirect URI in code resolves to **exactly** `sheltergraph://auth/callback` (the logout one is `sheltergraph://auth/logout`). Print `makeRedirectUri` once in a dev build to verify.
+- [ ] `WebBrowser.maybeCompleteAuthSession()` is called at app start.
+- [ ] After login the app calls `GET /me` and routes by role (community/coordinator/responder).
+- [ ] Tokens stored with `expo-secure-store`; sign-out clears them.
+- [ ] A 401 from the API sends the user back to sign-in.
+
+#### F2 · Check the Cognito side (Shresth) · P0 · 10 min
+- [ ] The app client `winterlink-mobile-dev` allows callback `sheltergraph://auth/callback` and logout `sheltergraph://auth/logout` (it already does per `infra/template.yaml`).
+- [ ] Demo users exist (`scripts/provision-demo-users.py`): the three roles' accounts. Passwords are shared **privately**, never in the repo or README.
+- [ ] Any change to Cognito in `template.yaml` is blocked by your deploy pipeline on purpose. If a change is ever needed, Shresth runs the change set manually.
+
+#### F3 · Test each role on the phone · P0 · 20 min
+- [ ] Community account → sees community tabs only.
+- [ ] Coordinator account → sees the console.
+- [ ] Responder account → sees only their own assignments.
+- [ ] A wrong password and an expired session show clear messages (in English and Hindi).
+
+---
+
+### APK-G · Build, install and smoke test
+
+#### G1 · First build: demo profile · P0 · 40 min (mostly waiting)
+```bash
+cd app
+eas build --platform android --profile preview-demo
+```
+- [ ] First run: **Generate a new Android Keystore? → Yes.**
+- [ ] Wait for "Build finished"; open the link (or QR) on the phone, download the APK, install (allow "Install unknown apps" for your browser).
+- [ ] If the queue is long on the free plan, keep working on other tasks. Check status with `eas build:list`.
+
+#### G2 · Smoke test (demo APK) · P0 · 20 min
+- [ ] App opens (no white screen), fonts correct, role screen shows.
+- [ ] Language toggle switches EN ↔ हिं, and survives closing and reopening the app.
+- [ ] Community: shelter list shows, request wizard works, status screen shows "waiting to be checked".
+- [ ] Location permission prompt appears once, foreground only. Deny it: the manual pin path works.
+- [ ] Airplane mode: the stale/offline banner shows and nothing crashes.
+- [ ] Rotate / font scale 1.3: no broken layout.
+
+#### G3 · Add maps and build the live profile · P0 · 50 min
+- [ ] Add the SHA-1 (E2/E3), then:
+```bash
+eas build --platform android --profile preview-live
+```
+- [ ] Install over/next to the demo app (different builds of the same package replace each other; uninstall first if Android says "App not installed").
+- [ ] Map shows tiles and shelter markers; tapping a marker opens the shelter sheet.
+- [ ] Sign in with each demo role (APK-F3).
+- [ ] Submit a request as community → coordinator sees it → verify → plan → approve → responder updates status. Everything uses the Sydney API, so latency is higher: loading states must look right.
+
+#### G4 · Read logs if something breaks · P1
+```bash
+adb logcat *:S ReactNativeJS:V
+```
+Reproduce the problem and read the JS errors. For native crashes use `adb logcat *:E`.
+
+---
+
+### APK-H · Package the release
+
+#### H1 · Name, checksum, upload · P0 · 20 min
+- [ ] Download the APKs from the EAS build page and rename: `WinterLink-v1.0.0-demo.apk`, `WinterLink-v1.0.0-live.apk`.
+- [ ] Checksums: `certutil -hashfile WinterLink-v1.0.0-live.apk SHA256`
+- [ ] GitHub → Releases → new tag `app-v1.0.0` → upload both APKs → paste checksums and short notes. **Don't commit APKs into the repo.**
+
+#### H2 · README install section · P0 · 20 min
+Add to `README.md` (short, both languages if you like):
+```
+## Install (Android)
+1. Open the Releases page on your phone and download WinterLink-v1.0.0-demo.apk.
+2. Tap the file. If Android asks, allow "Install unknown apps" for your browser.
+3. Open WinterLink. The demo build needs no login and uses sample data.
+4. Live build (WinterLink-v1.0.0-live.apk): sign in with the demo accounts supplied privately.
+Note: Prototype with synthetic data. In a real emergency call local emergency services.
+```
+- [ ] Add device tested (model, Android version), build date, and the checksum.
+- [ ] Screenshots from the installed APK (English and Hindi) go in `docs/screens/`.
+
+#### H3 · Evidence for the submission · P1 · 20 min
+- [ ] 30–60 s screen recording on the real phone: install → open → request → status.
+- [ ] Record the build profile, `versionCode`, build date in `docs/release-notes.md`.
+
+---
+
+### APK-I · (Optional) Automate builds with GitHub Actions
+
+Your existing `deploy.yml` is for the backend (AWS OIDC). Keep it separate and add a mobile workflow.
+
+#### I1 · Expo token · P1 · 10 min
+- [ ] expo.dev → Account settings → **Access tokens** → create one → GitHub repo → Settings → Secrets → `EXPO_TOKEN`.
+
+#### I2 · `.github/workflows/mobile-build.yml` · P1 · 40 min
+```yaml
+name: Mobile build
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        description: EAS profile
+        default: preview-live
+        options: [preview-demo, preview-live]
+  push:
+    tags: ['app-v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: eas build --platform android --profile ${{ inputs.profile || 'preview-live' }} --non-interactive --no-wait
+```
+- [ ] It starts the cloud build and exits; the APK link appears on expo.dev.
+- [ ] Doesn't touch the AWS deploy workflow. Backend deploys still follow your change-set rules.
+
+---
+
+### APK-J · Local build fallback (no Expo cloud)
+
+Use when the EAS queue is too slow or you hit the free build limit. Windows can't run `eas build --local`, so use Gradle directly.
+
+#### J1 · Setup · P2 · 1 h
+- [ ] Install JDK 17: `winget install EclipseAdoptium.Temurin.17.JDK`
+- [ ] Install **Android Studio**, open SDK Manager, install Android SDK Platform (latest) and Build-Tools; set `ANDROID_HOME` to the SDK folder.
+- [ ] **Move the repo out of OneDrive**, e.g. `C:\dev\ShelterGraphWinter` (OneDrive sync and long paths break Gradle).
+- [ ] Enable long paths (admin PowerShell): `reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f`
+- [ ] Put these in the environment: `GOOGLE_MAPS_ANDROID_API_KEY`, and the `EXPO_PUBLIC_*` values (or a local `.env`).
+
+#### J2 · Build · P2 · 30 min
+```bash
+cd app
+npx expo prebuild --platform android --clean
+cd android
+gradlew assembleRelease
+```
+- [ ] Output: `android\app\build\outputs\apk\release\app-release.apk`
+- [ ] This APK is signed with a default/debug key: fine for demos, **not** for Google Play.
+- [ ] If Gradle runs out of memory, add `org.gradle.jvmargs=-Xmx4g` to `android/gradle.properties`.
+
+---
+
+### APK-W · (Optional) Web link for judges
+
+Only if you want a no-install option. Uses the mock/demo mode (no login) unless Cognito gets a web callback.
+
+#### W1 · Export and host · P2 · 1 h
+```bash
+cd app
+npx expo export --platform web      # creates dist/
+```
+- [ ] Host `dist/` on Netlify, Vercel, Amplify Hosting or `eas deploy`. Add a "send everything to `index.html`" rewrite so refresh works (Netlify: `public/_redirects` with `/* /index.html 200`).
+- [ ] Set env vars on the host (mock mode on, map style URL for the web map).
+- [ ] Add the hosted domain to the Amazon Location key's allowed referrers, or the map is blank.
+- [ ] Live Cognito login on web needs an `https://<domain>/auth/callback` callback added to the app client in `infra/template.yaml`. That's a Cognito change: Shresth must run it as a manual change set. Skip it and use demo mode for web.
+
+---
+
+### APK-K · Troubleshooting table
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Build fails in **"Bundle JavaScript"** with `Unable to resolve module` | A missing/renamed file or a package not installed | Reproduce with `npx expo export --platform android`; fix imports; commit all files |
+| Build fails in **prebuild / config plugin** step | A bad `plugins` entry (like `expo-screen-capture` earlier) | Run `npx expo prebuild --platform android --clean --no-install` locally; remove or fix the plugin |
+| Build fails in **Gradle** (`Run gradlew`) | Native dependency version mismatch | `npx expo install --check`; read the first red error in the EAS log |
+| APK installs but **white/blank screen** | JS crashed at startup: missing env var, font load, bad import | `adb logcat *:S ReactNativeJS:V`; check env variable names match `.env.example` |
+| **"App not installed"** | A previous install has a different signature, or lower versionCode | Uninstall the old app, install again; keep `autoIncrement` on |
+| **"There was a problem parsing the package"** | Incomplete download or a `.aab` instead of APK | Re-download; confirm `buildType: "apk"` |
+| **Map gray/blank** | Google key missing, restricted to the wrong package/SHA-1, billing/API disabled | Redo APK-E; check `GOOGLE_MAPS_ANDROID_API_KEY` is set in the **preview** environment |
+| **Login: redirect_mismatch** | Redirect URI in code ≠ Cognito callback | Make the app produce exactly `sheltergraph://auth/callback` |
+| **Login returns to a blank page** | `scheme` missing/different in `app.config.ts` | Set `scheme: 'sheltergraph'`, rebuild |
+| **"Network request failed"** | API base URL missing the `/dev` stage, wrong region, or phone offline | Open the URL + `/health` in the phone's browser; should return 200 |
+| Hindi shows boxes | Devanagari font not bundled or not loaded | Check font loading in `_layout.tsx`; rebuild |
+| Location never works | Permission denied / services off | Settings → Apps → WinterLink → Permissions; test with a real GPS fix |
+| Free plan says build limit reached | Monthly EAS limit | Wait for reset, use a teammate's org account, or APK-J local build |
+
+---
+
+## 3. Final checklist
+
+**Before the build**
+- [ ] CI-style checks pass (APK-B1), `expo-doctor` clean, `expo export` and `prebuild` succeed.
+- [ ] `app.config.ts`, icons, `eas.json`, env vars all set; no secrets in the bundle.
+- [ ] Package name final (D1), keystore generated by EAS.
+
+**After the build**
+- [ ] Demo APK works with no login on a real phone.
+- [ ] Live APK: login for all 3 roles, map visible, request → admission loop works against the Sydney API.
+- [ ] Language toggle works everywhere; Hindi shows correctly.
+- [ ] GPS denial and airplane mode handled; no crashes.
+- [ ] APKs renamed, checksummed and uploaded to a GitHub Release; README install steps added.
+- [ ] Screenshots and a short screen recording saved.
+
+**Done when:** a teammate who has never seen the project can install the APK from the Release page and complete a request on their own phone in under 5 minutes.
+
+## 4. Risks and cut order
 
 | Risk | Fallback |
 |---|---|
-| `maplibre-gl` has bundling trouble in Metro (CSS, worker) | Plan B: load MapLibre from a pinned CDN `<script>`/`<link>` in `+html.tsx` and read `window.maplibregl`; or use Leaflet (`leaflet` + grayscale CSS filter) just for web |
-| Google Maps blank on a dev build | Check API key, package name + SHA-1 restriction, billing, and rebuild; Expo Go on Android works without a key |
-| Amazon Location not available in the chosen region/account yet | Use OSM raster for dev; MapTiler or similar keyed provider for the demo; revisit region (D1) |
-| Hindi translation quality | Fluent reviewer for safety copy: disclaimer, consent, "not a rescue yet", "beds aren't held" |
-| Time | Order: ROLE-1 → HI-2 → MAP-3/MAP-5 (basic markers) → rest of HI-3/4 → MAP-4/7 layers → MAP-8…11 polish |
+| EAS queue/limit | Local Gradle build (APK-J) or teammate's Expo org |
+| Google key/billing delays | Ship `preview-demo` first; map works in Expo Go as a stopgap; switch to MapLibre native later |
+| Cognito changes needed | Use demo mode; schedule Shresth's change set |
+| Time | Do APK-A → B → C → D → G1 (demo build) first. Everything after is improvement |
 
-**Cut order if behind:** MAP-8 styling polish → MAP-4 grid layer → HI-6 dev screens → ROLE-2 cleanups.
-**Never cut:** ROLE-1, HI-2 and HI-3 for community/responder screens, MAP-3 + MAP-5 basic markers and selection, MAP-9 fallbacks, safety-critical Hindi review.
+**Cut order if short on time:** APK-W (web) → APK-I (CI) → APK-J (local build) → E4 keystore backup → H3 evidence.
+**Never cut:** B3 (export + prebuild check), B6 (secrets scan), G2 smoke test, H2 install instructions.

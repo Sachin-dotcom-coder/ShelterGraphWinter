@@ -9,7 +9,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { getTypographyStyle } from "@/theme/typography";
 import { ChipStrip } from "./ChipStrip";
 import { Icon } from "./Icon";
@@ -37,12 +37,12 @@ export function TextField({
 
   return (
     <View style={[styles.fieldWrap, containerStyle]}>
-      <Text variant="label">{label}</Text>
+      <Text variant="labelMd">{label}</Text>
       <TextInput
         testID={testID}
         accessibilityLabel={label}
         placeholder={placeholder}
-        placeholderTextColor={color.onSurfaceVariant}
+        placeholderTextColor={color.onSurfaceMuted}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -91,8 +91,8 @@ export function Stepper({
 
   return (
     <View style={styles.fieldWrap} testID={testID}>
-      {label ? <Text variant="label">{label}</Text> : null}
-      <View style={styles.stepperStrip}>
+      {label ? <Text variant="labelMd">{label}</Text> : null}
+      <View style={[styles.stepperStrip, getElevationStyle("cardSoft")]}>
         <Pressable
           testID={minusTestID}
           accessibilityRole="button"
@@ -111,7 +111,7 @@ export function Stepper({
                 : styles.stepperActive,
           ]}
         >
-          <Icon name="minus" size={20} colorToken={!canDec ? "onSurfaceVariant" : "navy"} />
+          <Icon name="minus" size={20} colorToken={!canDec ? "onSurfaceMuted" : "primaryStrong"} />
         </Pressable>
 
         <View
@@ -119,7 +119,7 @@ export function Stepper({
           accessible
           accessibilityLabel={`${label ?? t("label.groupSize")}: ${value}`}
         >
-          <Text variant="headlineLg" tone="navy" style={styles.stepperValueText}>
+          <Text variant="displayMd" tone="primary" style={styles.stepperValueText}>
             {String(value).padStart(2, "0")}
           </Text>
         </View>
@@ -142,7 +142,7 @@ export function Stepper({
                 : styles.stepperActive,
           ]}
         >
-          <Icon name="add" size={20} colorToken={!canInc ? "onSurfaceVariant" : "navy"} />
+          <Icon name="add" size={20} colorToken={!canInc ? "onSurfaceMuted" : "primaryStrong"} />
         </Pressable>
       </View>
     </View>
@@ -176,6 +176,7 @@ export function Checkbox({
       onPress={() => onChange(!checked)}
       style={({ pressed }) => [
         styles.checkboxRow,
+        getElevationStyle("cardSoft"),
         pressed && !disabled ? styles.checkboxRowPressed : undefined,
         style,
       ]}
@@ -186,9 +187,9 @@ export function Checkbox({
           checked ? styles.checkboxBoxChecked : styles.checkboxBoxUnchecked,
         ]}
       >
-        {checked ? <Icon name="check" variant="bold" size={16} colorToken="onNavy" /> : null}
+        {checked ? <Icon name="check" size={16} colorToken="onPrimary" /> : null}
       </View>
-      <Text variant="label" style={styles.checkboxLabel}>
+      <Text variant="labelMd" style={styles.checkboxLabel}>
         {label}
       </Text>
     </Pressable>
@@ -220,7 +221,7 @@ export function ToggleStrip({
 
   return (
     <View style={styles.fieldWrap}>
-      {label ? <Text variant="label">{label}</Text> : null}
+      {label ? <Text variant="labelMd">{label}</Text> : null}
       <ChipStrip
         mode="single"
         testID={testID}
@@ -241,55 +242,52 @@ const styles = StyleSheet.create({
   },
   input: {
     minHeight: 52,
-    backgroundColor: color.surfaceAlt,
+    backgroundColor: color.inputFill,
     color: color.onSurface,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.inputFill,
     borderRadius: radius.md,
     paddingHorizontal: space.lg,
   },
   inputFocused: {
-    borderColor: color.borderStrong,
+    borderColor: color.atmospheric,
     borderWidth: 2,
   },
   inputError: {
-    borderColor: color.danger,
+    borderColor: color.alert,
     borderWidth: 2,
   },
   stepperStrip: {
     flexDirection: "row",
-    borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: radius.md,
+    alignItems: "center",
+    borderRadius: radius.full,
     backgroundColor: color.surfaceAlt,
-    overflow: "hidden",
-    minHeight: 52,
+    padding: space.xs,
+    minHeight: 56,
   },
   stepperBtn: {
-    width: 60,
-    minHeight: 52,
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
   stepperActive: {
-    backgroundColor: color.ice,
+    backgroundColor: color.tintPrimary,
   },
   stepperPressed: {
-    backgroundColor: color.iceStrong,
+    backgroundColor: color.accentSoft,
+    transform: [{ scale: 0.96 }],
   },
   stepperDisabled: {
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
   },
   stepperValueCell: {
     flex: 1,
-    minHeight: 52,
-    backgroundColor: color.surfaceAlt,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.lg,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: color.borderSubtle,
   },
   stepperValueText: {
     textAlign: "center",
@@ -302,19 +300,17 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     paddingHorizontal: space.md,
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
   },
   checkboxRowPressed: {
-    backgroundColor: color.ice,
+    backgroundColor: color.tintPrimary,
   },
   checkboxBox: {
     width: 24,
     height: 24,
     borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: color.border,
+    borderWidth: 1.5,
+    borderColor: color.inkFaint,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -322,8 +318,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
   },
   checkboxBoxChecked: {
-    backgroundColor: color.navy,
-    borderColor: color.navy,
+    backgroundColor: color.primaryStrong,
+    borderColor: color.primaryStrong,
   },
   checkboxLabel: {
     flex: 1,

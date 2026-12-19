@@ -1,33 +1,94 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import MapView, {
-  Circle,
+import { Pressable, StyleSheet, View } from "react-native";
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map,
   Marker,
-  Polygon,
-  Polyline,
-  PROVIDER_GOOGLE,
-  type Region,
-} from "react-native-maps";
+  ViewAnnotation,
+  type CameraRef,
+} from "@maplibre/maplibre-react-native";
+import type { StyleSpecification } from "./mapStyle";
 import { IconButton } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { color, radius, space } from "@/theme/tokens";
-import { boundsOf, clusterMarkers } from "./geo";
+import { environment } from "@/config/environment";
+import {
+  color,
+  getElevationStyle,
+  radius,
+  space,
+  type ColorToken,
+  type ShadowToken,
+} from "@/theme/tokens";
+import { useMotion } from "@/theme/useMotion";
+import { boundsOf, cellsToGeoJson, circlePolygon, clusterMarkers, linesToGeoJson } from "./geo";
 import type { LatLng, MapMarkerItem, WinterMapProps } from "./WinterMap.types";
-import { CELL_FILL_BY_LEVEL, iconForKind } from "./mapConfig";
-import { winterMapStyle } from "./winterMapStyle";
+import { iconForKind, MAP_STYLE } from "./mapConfig";
+import { loadWinterStyle } from "./mapStyle";
 
 export type { WinterMapProps };
 
-function zoomToDelta(zoom: number): number {
-  return Math.max(0.005, Math.min(20, 360 / Math.pow(2, zoom)));
-}
+const MARKER_SHADOW: Record<"selected" | "unselected", ShadowToken> = {
+  selected: "ring",
+  unselected: "pin",
+};
 
-function deltaToZoom(lngDelta: number): number {
-  return Math.max(1, Math.min(18, Math.round(Math.log2(360 / Math.max(0.001, lngDelta)))));
-}
+const KIND_ICON_TOKEN: Record<MapMarkerItem["kind"], ColorToken> = {
+  shelter: "primaryStrong",
+  destination: "primaryStrong",
+  request: "primaryStrong",
+  team: "heavyInk",
+  pickup: "warmInk",
+};
+
+const SELECTED_ICON_TOKEN: ColorToken = "onPrimary";
+const CLOSED_ICON_TOKEN: ColorToken = "onSurfaceMuted";
+const EMPTY_COLLECTION = { type: "FeatureCollection" as const, features: [] };
+
+const LAYER_TYPES = {
+  fill: "fill",
+  line: "line",
+} as const;
+
+const SOURCE_IDS = {
+  cells: "wg-cells",
+  lines: "wg-lines",
+  userAcc: "wg-user-acc",
+} as const;
+
+const CELLS_PAINT = {
+  "fill-color": color.primary,
+  "fill-opacity": ["get", "opacity"] as unknown as number,
+};
+
+const USER_ACC_PAINT = {
+  "fill-color": color.atmospheric,
+  "fill-opacity": 0.2,
+};
+
+const ROUTE_LINE_PAINT = {
+  "line-color": color.primaryStrong,
+  "line-width": 3.5,
+  "line-cap": "round" as const,
+  "line-join": "round" as const,
+};
+
+const ESTIMATE_LINE_PAINT = {
+  "line-color": color.onSurfaceVariant,
+  "line-width": 2.5,
+  "line-dasharray": [2, 2],
+};
+
+const ROUTE_FILTER = ["==", ["get", "kind"], "route"] as unknown as ["==", ["get", string], string];
+const ESTIMATE_FILTER = ["==", ["get", "kind"], "estimate"] as unknown as [
+  "==",
+  ["get", string],
+  string,
+];
 
 function NativeMarkerPin({
   marker,
@@ -38,40 +99,28 @@ function NativeMarkerPin({
   selected: boolean;
   onPress?: () => void;
 }): ReactElement {
-  const [tracksViewChanges, setTracksViewChanges] = useState(true);
-  const bg = marker.closed
-    ? color.borderStrong
-    : marker.kind === "team"
-      ? color.blue
-      : marker.kind === "pickup"
-        ? color.primary
-        : color.navy;
+  const iconToken = selected
+    ? SELECTED_ICON_TOKEN
+    : marker.closed
+      ? CLOSED_ICON_TOKEN
+      : KIND_ICON_TOKEN[marker.kind];
+  const shadowToken = selected ? MARKER_SHADOW.selected : MARKER_SHADOW.unselected;
 
   return (
-    <Marker
-      coordinate={{ latitude: marker.lat, longitude: marker.lng }}
-      anchor={{ x: 0.5, y: 0.5 }}
-      tracksViewChanges={tracksViewChanges}
-      accessibilityLabel={marker.label ?? marker.id}
-      onPress={onPress}
-    >
-      <View
-        onLayout={() => {
-          if (tracksViewChanges) setTracksViewChanges(false);
-        }}
+    <Marker id={marker.id} lngLat={[marker.lng, marker.lat]} onPress={onPress}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={marker.label ?? marker.id}
+        onPress={onPress}
         style={[
           styles.markerBox,
+          getElevationStyle(shadowToken),
           selected ? styles.markerBoxSelected : undefined,
-          { backgroundColor: bg },
+          marker.closed && !selected ? styles.markerBoxClosed : undefined,
         ]}
       >
-        <Icon
-          name={iconForKind(marker)}
-          variant="linear"
-          size={selected ? 20 : 16}
-          colorToken="onNavy"
-        />
-      </View>
+        <Icon name={iconForKind(marker)} size={selected ? 22 : 20} colorToken={iconToken} />
+      </Pressable>
     </Marker>
   );
 }
@@ -100,10 +149,8 @@ export function WinterMap({
   style,
 }: WinterMapProps): ReactElement {
   const { t } = useTranslation();
-  const mapRef = useRef<MapView | null>(null);
-  const [mapFailed, setMapFailed] = useState(false);
-  const [regionZoom, setRegionZoom] = useState(zoom);
-  const [pinTracksChanges, setPinTracksChanges] = useState(true);
+  const motionCfg = useMotion();
+  const cameraRef = useRef<CameraRef | null>(null);
   const mapReadyRef = useRef(false);
   const onStatusRef = useRef(onStatus);
   const onFallbackToListRef = useRef(onFallbackToList);
@@ -111,18 +158,26 @@ export function WinterMap({
     onStatusRef.current = onStatus;
     onFallbackToListRef.current = onFallbackToList;
   });
-  const delta = zoomToDelta(zoom);
 
-  const initialRegion: Region = {
-    latitude: center.lat,
-    longitude: center.lng,
-    latitudeDelta: delta,
-    longitudeDelta: delta,
-  };
+  const [mapFailed, setMapFailed] = useState(!environment.enableMap);
+  const [regionZoom, setRegionZoom] = useState(zoom);
+  const [resolvedStyle, setResolvedStyle] = useState<string | StyleSpecification>(
+    () => MAP_STYLE as unknown as StyleSpecification,
+  );
 
   useEffect(() => {
+    if (!environment.enableMap) {
+      onStatusRef.current?.("error");
+      return;
+    }
+    let active = true;
     mapReadyRef.current = false;
     onStatusRef.current?.("loading");
+
+    void loadWinterStyle().then((st) => {
+      if (active) setResolvedStyle(st as unknown as string | StyleSpecification);
+    });
+
     const timer = setTimeout(() => {
       if (!mapReadyRef.current) {
         setMapFailed(true);
@@ -130,13 +185,27 @@ export function WinterMap({
         onFallbackToListRef.current?.();
       }
     }, 10_000);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   const clustered = useMemo(
     () => clusterMarkers(markers, regionZoom, undefined, 24),
     [markers, regionZoom],
   );
+
+  const cellsGeoJson = useMemo(() => cellsToGeoJson(cells), [cells]);
+  const linesGeoJson = useMemo(() => linesToGeoJson(lines), [lines]);
+  const accGeoJson = useMemo(() => {
+    const acc = userLocation?.accuracyMeters ?? 0;
+    if (!userLocation || acc <= 0) return EMPTY_COLLECTION;
+    return {
+      ...EMPTY_COLLECTION,
+      features: [circlePolygon(userLocation, acc)],
+    };
+  }, [userLocation]);
 
   const fitPoints = useMemo<LatLng[]>(() => {
     const pts: LatLng[] = markers.map((m) => ({ lat: m.lat, lng: m.lng }));
@@ -147,13 +216,14 @@ export function WinterMap({
   }, [markers, lines, userLocation, draggablePin]);
 
   useEffect(() => {
-    if (!fitToContent || fitPoints.length < 2) return;
-    const coords = fitPoints.map((pt) => ({ latitude: pt.lat, longitude: pt.lng }));
-    mapRef.current?.fitToCoordinates(coords, {
-      edgePadding: { top: 48, right: 48, bottom: 48, left: 48 },
-      animated: false,
+    if (!fitToContent || fitPoints.length < 2 || !mapReadyRef.current) return;
+    const b = boundsOf(fitPoints);
+    if (!b) return;
+    cameraRef.current?.fitBounds([b.sw.lng, b.sw.lat, b.ne.lng, b.ne.lat], {
+      padding: { top: 48, right: 48, bottom: 48, left: 48 },
+      duration: motionCfg.ringMs,
     });
-  }, [fitToContent, fitPoints]);
+  }, [fitToContent, fitPoints, motionCfg.ringMs]);
 
   if (mapFailed) {
     return (
@@ -173,71 +243,79 @@ export function WinterMap({
 
   return (
     <View testID={testID ?? "map-container"} style={[styles.container, style]}>
-      <MapView
-        ref={mapRef}
+      <Map
         style={styles.map}
-        provider={PROVIDER_GOOGLE}
-        customMapStyle={winterMapStyle}
-        initialRegion={initialRegion}
-        toolbarEnabled={false}
-        showsUserLocation={false}
-        showsMyLocationButton={false}
-        showsCompass={false}
-        onRegionChangeComplete={(r) => setRegionZoom(deltaToZoom(r.longitudeDelta))}
-        onPress={(e) => {
-          const coord = e.nativeEvent?.coordinate;
-          if (coord) onMapPress?.({ lat: coord.latitude, lng: coord.longitude });
+        mapStyle={resolvedStyle as Parameters<typeof Map>[0]["mapStyle"]}
+        logo={false}
+        attribution
+        compass={false}
+        onRegionDidChange={(e) => {
+          const z = e.nativeEvent?.zoom;
+          if (typeof z === "number" && Number.isFinite(z)) {
+            setRegionZoom(Math.round(z));
+          }
         }}
-        onMapReady={() => {
+        onPress={(e) => {
+          const coords = e.nativeEvent?.lngLat;
+          if (coords) onMapPress?.({ lat: coords[1], lng: coords[0] });
+        }}
+        onDidFinishLoadingMap={() => {
           mapReadyRef.current = true;
           setMapFailed(false);
           onStatusRef.current?.("ready");
         }}
+        onDidFailLoadingMap={() => {
+          setMapFailed(true);
+          onStatusRef.current?.("error");
+          onFallbackToListRef.current?.();
+        }}
       >
-        {cells.map((cell) => (
-          <Polygon
-            key={cell.id}
-            coordinates={[
-              { latitude: cell.sw.lat, longitude: cell.sw.lng },
-              { latitude: cell.sw.lat, longitude: cell.ne.lng },
-              { latitude: cell.ne.lat, longitude: cell.ne.lng },
-              { latitude: cell.ne.lat, longitude: cell.sw.lng },
-            ]}
-            strokeWidth={0}
-            fillColor={CELL_FILL_BY_LEVEL[cell.level]}
-          />
-        ))}
+        <Camera
+          ref={cameraRef}
+          initialViewState={{ center: [center.lng, center.lat], zoom }}
+          minZoom={4}
+          maxZoom={18}
+        />
 
-        {lines
-          .filter((l) => l.points.length >= 2)
-          .map((line) => (
-            <Polyline
-              key={line.id}
-              coordinates={line.points.map((pt) => ({ latitude: pt.lat, longitude: pt.lng }))}
-              strokeColor={color.navy}
-              strokeWidth={3}
-              lineDashPattern={line.kind === "estimate" ? [6, 4] : undefined}
-            />
-          ))}
+        <GeoJSONSource id={SOURCE_IDS.cells} data={cellsGeoJson}>
+          <Layer
+            id="wg-cells-fill"
+            type={LAYER_TYPES.fill}
+            source={SOURCE_IDS.cells}
+            paint={CELLS_PAINT}
+          />
+        </GeoJSONSource>
+
+        <GeoJSONSource id={SOURCE_IDS.userAcc} data={accGeoJson}>
+          <Layer
+            id="wg-user-acc-fill"
+            type={LAYER_TYPES.fill}
+            source={SOURCE_IDS.userAcc}
+            paint={USER_ACC_PAINT}
+          />
+        </GeoJSONSource>
+
+        <GeoJSONSource id={SOURCE_IDS.lines} data={linesGeoJson}>
+          <Layer
+            id="wg-lines-route"
+            type={LAYER_TYPES.line}
+            source={SOURCE_IDS.lines}
+            filter={ROUTE_FILTER}
+            paint={ROUTE_LINE_PAINT}
+          />
+          <Layer
+            id="wg-lines-estimate"
+            type={LAYER_TYPES.line}
+            source={SOURCE_IDS.lines}
+            filter={ESTIMATE_FILTER}
+            paint={ESTIMATE_LINE_PAINT}
+          />
+        </GeoJSONSource>
 
         {userLocation ? (
-          <>
-            {userLocation.accuracyMeters && userLocation.accuracyMeters > 0 ? (
-              <Circle
-                center={{ latitude: userLocation.lat, longitude: userLocation.lng }}
-                radius={userLocation.accuracyMeters}
-                strokeColor={color.blue}
-                strokeWidth={1}
-                fillColor="rgba(31, 111, 235, 0.15)"
-              />
-            ) : null}
-            <Marker
-              coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }}
-              anchor={{ x: 0.5, y: 0.5 }}
-            >
-              <View style={styles.userDot} />
-            </Marker>
-          </>
+          <Marker id="wg-user-dot" lngLat={[userLocation.lng, userLocation.lat]}>
+            <View style={[styles.userDot, getElevationStyle("ring")]} />
+          </Marker>
         ) : null}
 
         {clustered.map((item) => {
@@ -245,23 +323,18 @@ export function WinterMap({
             return (
               <Marker
                 key={item.id}
-                coordinate={{ latitude: item.lat, longitude: item.lng }}
-                anchor={{ x: 0.5, y: 0.5 }}
+                id={item.id}
+                lngLat={[item.lng, item.lat]}
                 onPress={() => {
-                  const nextDelta = zoomToDelta(item.expansionZoom);
-                  mapRef.current?.animateToRegion(
-                    {
-                      latitude: item.lat,
-                      longitude: item.lng,
-                      latitudeDelta: nextDelta,
-                      longitudeDelta: nextDelta,
-                    },
-                    0,
-                  );
+                  cameraRef.current?.easeTo({
+                    center: [item.lng, item.lat],
+                    zoom: item.expansionZoom,
+                    duration: motionCfg.ringMs,
+                  });
                 }}
               >
-                <View style={styles.clusterBox}>
-                  <Text variant="monoData" tone="inverse">
+                <View style={[styles.clusterBox, getElevationStyle("pin")]}>
+                  <Text variant="dataSm" tone="primary">
                     {item.count}
                   </Text>
                 </View>
@@ -280,30 +353,42 @@ export function WinterMap({
         })}
 
         {draggablePin ? (
-          <Marker
+          <ViewAnnotation
+            id="wg-draggable-pin"
             draggable
-            coordinate={{ latitude: draggablePin.lat, longitude: draggablePin.lng }}
-            anchor={{ x: 0.5, y: 0.5 }}
-            tracksViewChanges={pinTracksChanges}
+            lngLat={[draggablePin.lng, draggablePin.lat]}
             onDragEnd={(e) => {
-              const coord = e.nativeEvent?.coordinate;
-              if (coord) onPinMoved?.({ lat: coord.latitude, lng: coord.longitude });
+              const coords = e.nativeEvent?.lngLat;
+              if (coords) onPinMoved?.({ lat: coords[1], lng: coords[0] });
             }}
           >
-            <View
-              onLayout={() => {
-                if (pinTracksChanges) setPinTracksChanges(false);
-              }}
-              style={styles.dragPinBox}
-            >
-              <Icon name="map-point" variant="bold" size={20} colorToken="onNavy" />
+            <View style={[styles.dragPinBox, getElevationStyle("ring")]}>
+              <Icon name="map-point" size={22} colorToken="onPrimary" />
             </View>
-          </Marker>
+          </ViewAnnotation>
         ) : null}
-      </MapView>
+      </Map>
 
       {showControls ? (
         <View style={styles.controlsColumn}>
+          <IconButton
+            icon="add"
+            onPress={() =>
+              cameraRef.current?.zoomTo(Math.min(18, regionZoom + 1), {
+                duration: motionCfg.sheetMs,
+              })
+            }
+            accessibilityLabel={t("label.recenterMap")}
+          />
+          <IconButton
+            icon="minus"
+            onPress={() =>
+              cameraRef.current?.zoomTo(Math.max(4, regionZoom - 1), {
+                duration: motionCfg.sheetMs,
+              })
+            }
+            accessibilityLabel={t("label.recenterMap")}
+          />
           {onLocateMe ? (
             <IconButton icon="gps" onPress={onLocateMe} accessibilityLabel={t("label.locateMe")} />
           ) : null}
@@ -313,12 +398,16 @@ export function WinterMap({
               onPress={() => {
                 const b = boundsOf(fitPoints);
                 if (b && fitPoints.length > 1) {
-                  mapRef.current?.fitToCoordinates(
-                    fitPoints.map((pt) => ({ latitude: pt.lat, longitude: pt.lng })),
-                    { edgePadding: { top: 48, right: 48, bottom: 48, left: 48 }, animated: false },
-                  );
+                  cameraRef.current?.fitBounds([b.sw.lng, b.sw.lat, b.ne.lng, b.ne.lat], {
+                    padding: { top: 48, right: 48, bottom: 48, left: 48 },
+                    duration: motionCfg.ringMs,
+                  });
                 } else {
-                  mapRef.current?.animateToRegion(initialRegion, 0);
+                  cameraRef.current?.easeTo({
+                    center: [center.lng, center.lat],
+                    zoom,
+                    duration: motionCfg.ringMs,
+                  });
                 }
                 onRecenter();
               }}
@@ -337,7 +426,7 @@ export function WinterMap({
 
       {attribution ? (
         <View style={styles.attributionBar}>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="captionItalic" tone="muted" numberOfLines={1}>
             {attribution}
           </Text>
         </View>
@@ -350,18 +439,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     minHeight: 240,
-    backgroundColor: color.ice,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.surfaceAlt2,
     borderRadius: radius.lg,
     overflow: "hidden",
   },
   fallbackContainer: {
     flex: 1,
     minHeight: 220,
-    backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.surfaceAlt2,
     borderRadius: radius.lg,
     padding: space.md,
     gap: space.sm,
@@ -377,53 +462,57 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   markerBox: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: color.surface,
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: color.surfaceAlt,
+    borderWidth: 1.5,
+    borderColor: color.border,
     alignItems: "center",
     justifyContent: "center",
   },
   markerBoxSelected: {
-    width: 38,
-    height: 38,
-    borderWidth: 3,
-    borderColor: color.primary,
+    width: 52,
+    height: 52,
+    backgroundColor: color.primary,
+    borderWidth: 2.5,
+    borderColor: color.surfaceAlt,
+  },
+  markerBoxClosed: {
+    borderStyle: "dashed",
+    borderColor: color.inkFaint,
   },
   clusterBox: {
-    minWidth: 34,
-    height: 34,
-    paddingHorizontal: space.xs,
-    borderRadius: radius.md,
-    backgroundColor: color.navy,
+    minWidth: 44,
+    height: 44,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.full,
+    backgroundColor: color.surfaceAlt,
     borderWidth: 2,
-    borderColor: color.surface,
+    borderColor: color.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   dragPinBox: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
     backgroundColor: color.primary,
-    borderWidth: 2,
-    borderColor: color.surface,
+    borderWidth: 2.5,
+    borderColor: color.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
   userDot: {
-    width: 14,
-    height: 14,
+    width: 16,
+    height: 16,
     borderRadius: radius.full,
-    backgroundColor: color.primary,
+    backgroundColor: color.atmospheric,
     borderWidth: 3,
-    borderColor: color.surface,
+    borderColor: color.surfaceAlt,
   },
   attributionBar: {
     backgroundColor: color.surfaceAlt,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
   },

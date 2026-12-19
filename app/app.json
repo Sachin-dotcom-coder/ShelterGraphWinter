@@ -3,7 +3,7 @@
     "name": "ShelterGraph",
     "slug": "sheltergraph",
     "scheme": "sheltergraph",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -34,6 +34,21 @@
       "expo-secure-store",
       "expo-font",
       "expo-splash-screen"
-    ]
+    ],
+    "extra": {
+      "nativeMapsConfigured": false,
+      "useMocks": "true",
+      "enableDevPanel": "true",
+      "mapProvider": "google",
+      "defaultRegion": "28.6448,77.2167,0.08,0.08",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4d7e0311-9197-4829-9873-ba83dc0735d1"
+      }
+    }
   }
 }

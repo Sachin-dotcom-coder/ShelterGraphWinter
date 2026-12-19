@@ -1,0 +1,38 @@
+name: Mobile build
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        description: EAS profile
+        default: preview-live
+        options: [preview-demo, preview-live]
+  push:
+    tags:
+      - "app-v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: npm run tokens:check
+      - run: npm run contrast-check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: eas build --platform android --profile ${{ inputs.profile || 'preview-live' }} --non-interactive --no-wait

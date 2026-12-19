@@ -13,7 +13,9 @@ import {
   ButtonText,
   ScreenRedGuardProvider,
 } from "@/components/ui/Button";
+import { DashedDivider } from "@/components/ui/HairlineGrid";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { WinterMap } from "@/features/map/WinterMap";
 import type { MapLineItem, MapMarkerItem } from "@/features/map/WinterMap.types";
@@ -22,7 +24,7 @@ import { estimateTravelMinutes, haversineKm, type LatLng } from "@/lib/geo";
 import { getForegroundFix } from "@/location/foreground";
 import { queryKeys } from "@/state/queryClient";
 import { useDevScenarioStore, useRequestDraftStore } from "@/state/stores";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 export function ShelterDetailScreen(): ReactElement {
   const { t, i18n: activeI18n } = useTranslation();
@@ -109,86 +111,91 @@ export function ShelterDetailScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        <View style={styles.heroCard}>
-          <View style={styles.heroTop}>
-            <Text variant="headlineLg" style={styles.titleText}>
-              {shelter.name}
-            </Text>
-            <StatusBadge status={shelter.status} />
-          </View>
-          <View style={styles.factsRow}>
-            <Text variant="headlineMd" tone="navy">
-              {bedsLabel}
-            </Text>
-            {distanceKm !== null ? (
-              <Text variant="monoData" tone="muted">
-                {formatDistance(distanceKm, lang)}
+      <PaperBackground>
+        <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+          <View style={[styles.heroCard, getElevationStyle("card")]}>
+            <View style={styles.heroTop}>
+              <Text variant="displayMd" style={styles.titleText}>
+                {shelter.name}
               </Text>
-            ) : null}
+              <StatusBadge status={shelter.status} />
+            </View>
+            <View style={styles.factsRow}>
+              <Text variant="headlineMd" tone="primary">
+                {bedsLabel}
+              </Text>
+              {distanceKm !== null ? (
+                <Text variant="dataSm" tone="muted">
+                  {formatDistance(distanceKm, lang)}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
 
-        <View style={styles.mapBox}>
-          <WinterMap
-            testID="map-container"
-            center={shelter.coordinates}
-            markers={mapMarkers}
-            lines={mapLines}
-            userLocation={userLocation}
-            selectedId={isClosed ? null : shelter.id}
-            fitToContent
-            showControls={false}
-          />
-        </View>
+          <View style={[styles.mapBox, getElevationStyle("cardSoft")]}>
+            <WinterMap
+              testID="map-container"
+              center={shelter.coordinates}
+              markers={mapMarkers}
+              lines={mapLines}
+              userLocation={userLocation}
+              selectedId={isClosed ? null : shelter.id}
+              fitToContent
+              showControls={false}
+            />
+          </View>
 
-        {!isClosed ? (
-          <ButtonPrimary
-            label={t("btn.getHelpHere")}
-            icon="hand-heart"
+          {!isClosed ? (
+            <ButtonPrimary
+              label={t("btn.getHelpHere")}
+              icon="hand-heart"
+              onPress={() => {
+                setDraftSource("SELF");
+                router.push("/community/request");
+              }}
+            />
+          ) : null}
+
+          <ButtonSecondary
+            label={t("btn.directions")}
+            icon="routing-2"
             onPress={() => {
-              setDraftSource("SELF");
-              router.push("/community/request");
+              const url = `https://www.google.com/maps/dir/?api=1&destination=${shelter.coordinates.lat},${shelter.coordinates.lng}`;
+              void Linking.openURL(url);
             }}
           />
-        ) : null}
 
-        <ButtonSecondary
-          label={t("btn.directions")}
-          icon="routing-2"
-          onPress={() => {
-            const url = `https://www.google.com/maps/dir/?api=1&destination=${shelter.coordinates.lat},${shelter.coordinates.lng}`;
-            void Linking.openURL(url);
-          }}
-        />
-
-        <View style={styles.detailsCard}>
-          <View style={styles.detailsHeader}>
-            <ButtonText
-              label={t("btn.details")}
-              icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
-              onPress={() => setDetailsOpen((v) => !v)}
-            />
-            <FreshnessCaption updatedAt={shelter.updatedAt} />
-          </View>
-          {detailsOpen ? (
-            <View style={styles.detailsBody}>
-              <Text variant="caption" tone="muted">
-                {t("label.suitableFor")}:{" "}
-                {shelter.suitability.length > 0
-                  ? shelter.suitability.join(" · ")
-                  : t("label.general")}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {etaMin !== null
-                  ? `${t("label.routeEstimate")}: ${formatEta(etaMin, lang)} · ${t("msg.estimateWarning")}`
-                  : t("msg.routeUnavailable")}
-              </Text>
-              <NoticeBanner variant="info" message={t("msg.bedsNotHeld")} />
+          <View style={[styles.detailsCard, getElevationStyle("card")]}>
+            <View style={styles.detailsHeader}>
+              <ButtonText
+                label={t("btn.details")}
+                icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
+                onPress={() => setDetailsOpen((v) => !v)}
+              />
+              <FreshnessCaption updatedAt={shelter.updatedAt} />
             </View>
-          ) : null}
-        </View>
-      </ScrollView>
+            {detailsOpen ? (
+              <>
+                <DashedDivider />
+                <View style={styles.detailsBody}>
+                  <Text variant="captionItalic" tone="muted">
+                    {t("label.suitableFor")}:{" "}
+                    {shelter.suitability.length > 0
+                      ? shelter.suitability.join(" · ")
+                      : t("label.general")}
+                  </Text>
+                  <Text variant="captionItalic" tone="muted">
+                    {etaMin !== null
+                      ? `${t("label.routeEstimate")}: ${formatEta(etaMin, lang)} · ${t("msg.estimateWarning")}`
+                      : t("msg.routeUnavailable")}
+                  </Text>
+                  <NoticeBanner variant="info" message={t("msg.bedsNotHeld")} />
+                </View>
+              </>
+            ) : null}
+          </View>
+        </ScrollView>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
@@ -196,27 +203,25 @@ export function ShelterDetailScreen(): ReactElement {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
   },
   content: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
     paddingBottom: space.xxl,
   },
   pad: {
     flex: 1,
-    padding: space.lg,
+    padding: space.gutter,
     backgroundColor: color.surface,
   },
   skeleton: {
     height: 220,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
   heroCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
     gap: space.sm,
@@ -242,8 +247,6 @@ const styles = StyleSheet.create({
   },
   detailsCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.md,
     gap: space.sm,
@@ -256,7 +259,5 @@ const styles = StyleSheet.create({
   detailsBody: {
     gap: space.sm,
     paddingTop: space.xs,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
   },
 });

@@ -1,55 +1,48 @@
 import type { ReactElement } from "react";
-import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { color, radius, space, type ColorToken } from "@/theme/tokens";
 import { ButtonText } from "./Button";
-import { Icon } from "./Icon";
+import { Icon, type WinterIconName } from "./Icon";
 import { Text, type TextTone } from "./Text";
-import type { SolarIconName } from "../../../assets/icons/solar";
 
 export type NoticeVariant = "info" | "stale" | "offline" | "error" | "disclaimer";
 
-const VARIANT_ICON: Record<NoticeVariant, SolarIconName> = {
-  info: "info-circle",
-  stale: "refresh",
-  offline: "wi-fi-router-minimalistic",
-  error: "danger-circle",
-  disclaimer: "shield-warning",
+const VARIANT_ICON: Record<NoticeVariant, WinterIconName> = {
+  info: "info",
+  stale: "arrows-clockwise",
+  offline: "wifi-slash",
+  error: "warning-circle",
+  disclaimer: "info",
 };
 
 const VARIANT_STYLE: Record<
   NoticeVariant,
-  { bg: string; border: string; iconColor: ColorToken; textTone: TextTone }
+  { bg: string; iconColor: ColorToken; textTone: TextTone }
 > = {
   info: {
-    bg: color.ice,
-    border: color.borderSubtle,
-    iconColor: "navy",
-    textTone: "default",
+    bg: color.tintAtmospheric,
+    iconColor: "atmosphericInk",
+    textTone: "muted",
   },
   disclaimer: {
-    bg: color.ice,
-    border: color.borderSubtle,
-    iconColor: "navy",
-    textTone: "navy",
+    bg: color.tintAtmospheric,
+    iconColor: "atmosphericInk",
+    textTone: "muted",
   },
   stale: {
-    bg: color.amberSoft,
-    border: color.amber,
-    iconColor: "onSurface",
-    textTone: "default",
+    bg: color.tintWarm,
+    iconColor: "warmInk",
+    textTone: "warm",
   },
   offline: {
-    bg: color.surfaceMuted,
-    border: color.border,
+    bg: color.tintNeutral,
     iconColor: "onSurfaceVariant",
-    textTone: "default",
+    textTone: "muted",
   },
   error: {
-    bg: color.dangerSoft,
-    border: color.danger,
-    iconColor: "danger",
-    textTone: "danger",
+    bg: color.tintAlert,
+    iconColor: "alert",
+    textTone: "muted",
   },
 };
 
@@ -74,7 +67,6 @@ export function NoticeBanner({
   testID,
   style,
 }: NoticeBannerProps): ReactElement {
-  const { t } = useTranslation();
   const palette = VARIANT_STYLE[variant];
 
   return (
@@ -82,37 +74,28 @@ export function NoticeBanner({
       testID={testID}
       accessibilityRole={variant === "error" ? "alert" : "summary"}
       accessibilityLiveRegion={variant === "error" ? "assertive" : "polite"}
-      style={[
-        styles.container,
-        { backgroundColor: palette.bg, borderColor: palette.border },
-        style,
-      ]}
+      style={[styles.container, { backgroundColor: palette.bg }, style]}
     >
       <View style={styles.leftRow}>
         <Icon
           name={VARIANT_ICON[variant]}
-          variant="linear"
-          size={16}
+          variant="duotone"
+          size={20}
           colorToken={palette.iconColor}
         />
         <View style={styles.textWrap}>
-          <Text variant="caption" tone={palette.textTone} style={styles.messageText}>
+          <Text variant="bodyMd" tone={palette.textTone} style={styles.messageText}>
             {message}
           </Text>
           {refId ? (
-            <Text variant="monoData" tone="muted">
-              {t("label.refId", { id: refId })}
+            <Text variant="dataSm" tone="captionMuted">
+              {`Ref ${refId}`}
             </Text>
           ) : null}
         </View>
       </View>
       {actionLabel && onAction ? (
-        <ButtonText
-          label={actionLabel}
-          onPress={onAction}
-          disabled={actionDisabled}
-          testID={testID ? `${testID}-action` : undefined}
-        />
+        <ButtonText label={actionLabel} disabled={actionDisabled} onPress={onAction} />
       ) : null}
     </View>
   );
@@ -120,26 +103,24 @@ export function NoticeBanner({
 
 const styles = StyleSheet.create({
   container: {
-    minHeight: 44,
-    borderWidth: 1,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
-    paddingVertical: space.xs,
+    paddingVertical: space.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: space.sm,
+    minHeight: 48,
   },
   leftRow: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
-    paddingVertical: space.xs,
   },
   textWrap: {
     flex: 1,
-    gap: 2,
+    gap: space.xs,
   },
   messageText: {
     flexShrink: 1,

@@ -1,15 +1,16 @@
 import type { StyleSpecification } from "maplibre-gl";
-import type { SolarIconName } from "../../../assets/icons/solar";
+import type { WinterIconName } from "@/components/ui/Icon";
+import { color } from "@/theme/tokens";
 import type { MapMarkerItem } from "./WinterMap.types";
 
 export const CELL_FILL_BY_LEVEL: Record<0 | 1 | 2 | 3, string> = {
-  0: "rgba(11, 42, 74, 0.12)",
-  1: "rgba(11, 42, 74, 0.25)",
-  2: "rgba(11, 42, 74, 0.45)",
-  3: "rgba(11, 42, 74, 0.65)",
+  0: "rgba(199, 111, 74, 0.14)",
+  1: "rgba(199, 111, 74, 0.28)",
+  2: "rgba(199, 111, 74, 0.45)",
+  3: "rgba(199, 111, 74, 0.62)",
 };
 
-export function iconForKind(marker: MapMarkerItem): SolarIconName {
+export function iconForKind(marker: MapMarkerItem): WinterIconName {
   if (marker.closed) return "lock-keyhole";
   switch (marker.kind) {
     case "shelter":
@@ -25,7 +26,7 @@ export function iconForKind(marker: MapMarkerItem): SolarIconName {
   }
 }
 
-const OSM_GRAY_STYLE: StyleSpecification = {
+const OSM_WARM_PAPER_STYLE: StyleSpecification = {
   version: 8,
   sources: {
     osm: {
@@ -38,12 +39,21 @@ const OSM_GRAY_STYLE: StyleSpecification = {
   },
   layers: [
     {
+      id: "warm-paper-base",
+      type: "background",
+      paint: {
+        "background-color": color.mapLand,
+      },
+    },
+    {
       id: "osm",
       type: "raster",
       source: "osm",
       paint: {
-        "raster-saturation": -1,
-        "raster-contrast": -0.1,
+        "raster-saturation": -0.65,
+        "raster-brightness-min": 0.08,
+        "raster-contrast": -0.14,
+        "raster-opacity": 0.88,
       },
     },
   ],
@@ -57,11 +67,11 @@ if (
   (!envStyleUrl || envStyleUrl.includes("REPLACE_ME"))
 ) {
   console.info(
-    "[WinterMap] EXPO_PUBLIC_MAP_STYLE_URL is not configured; using OSM grayscale dev tiles.",
+    "[WinterMap] EXPO_PUBLIC_MAP_STYLE_URL is not configured; using warm-paper OSM dev tiles.",
   );
 }
 
 export const MAP_STYLE: string | StyleSpecification =
-  envStyleUrl && !envStyleUrl.includes("REPLACE_ME") ? envStyleUrl : OSM_GRAY_STYLE;
+  envStyleUrl && !envStyleUrl.includes("REPLACE_ME") ? envStyleUrl : OSM_WARM_PAPER_STYLE;
 
 export const DEFAULT_CENTER = { lat: 28.6139, lng: 77.209 } as const;

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "../../src/api/client";
 import { describeAppError, mapErrorToAppError } from "../../src/api/errorMap";
+import { guardPressHandler } from "../../src/components/ui/Button";
 import { resolveGridColumns } from "../../src/components/ui/HairlineGrid";
 import { computeHeroFontSize } from "../../src/components/ui/HeroNumeral";
+import { clearErrorLog, getRecentErrors, redactLogText } from "../../src/lib/logger";
 import { filterAndSortShelters } from "../../src/features/community/shelterFilters";
 import { requestFormSchema } from "../../src/features/community/validation";
 import { translateUnassignedReason } from "../../src/features/coordinator/reasonCopy";
@@ -270,5 +272,27 @@ describe("Track C/K1 pure utilities and state", () => {
     );
     expect(closure.status).toBe("CLOSED");
     expect(closure.affectedAssignmentIds.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("guards sync/async handler errors and redacts logger ring buffer (SAFE-2, SAFE-3)", async () => {
+    clearErrorLog();
+    const guardedSync = guardPressHandler(() => {
+      throw new Error("boom at 28.64481, 77.21671 Bearer secretToken123");
+    }, "test.sync");
+    expect(() => guardedSync()).not.toThrow();
+
+    const guardedAsync = guardPressHandler(async () => {
+      throw new Error("async failure for user@example.com");
+    }, "test.async");
+    expect(() => guardedAsync()).not.toThrow();
+    await new Promise((r) => setTimeout(r, 10));
+
+    const events = getRecentErrors();
+    expect(events.length).toBeGreaterThanOrEqual(2);
+    const joined = events.map((e) => e.message).join(" | ");
+    expect(joined).not.toContain("28.64481");
+    expect(joined).not.toContain("secretToken123");
+    expect(joined).not.toContain("user@example.com");
+    expect(redactLogText("Bearer abc.def at 28.61391")).toBe("Bearer [REDACTED] at [COORD]");
   });
 });

@@ -23,6 +23,7 @@ import {
 import { ChipStrip } from "@/components/ui/ChipStrip";
 import { HeroNumeral } from "@/components/ui/HeroNumeral";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { environment } from "@/config/environment";
 import { WinterMap } from "@/features/map/WinterMap";
@@ -38,7 +39,7 @@ import {
 } from "@/state/stores";
 import { useOnlineFocusWiring } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { filterAndSortShelters, type FilterKey, type SortKey } from "./shelterFilters";
 
 type ViewMode = "LIST" | "MAP";
@@ -159,7 +160,7 @@ export function SheltersHomeScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <View style={styles.root}>
+      <PaperBackground>
         {sheltersQuery.isLoading && !sheltersQuery.data ? (
           <View style={styles.skeletonWrap}>
             <View style={styles.skeletonHero} />
@@ -220,10 +221,10 @@ export function SheltersHomeScreen(): ReactElement {
                 {currentRequestId && currentReqQuery.data ? (
                   <View
                     testID={TEST_IDS.communityCurrentRequestCard}
-                    style={styles.currentRequestCard}
+                    style={[styles.currentRequestCard, getElevationStyle("card")]}
                   >
                     <View style={styles.currentReqLeft}>
-                      <Text variant="caption" tone="muted">
+                      <Text variant="captionItalic" tone="muted">
                         {t("label.activeRequest")}
                       </Text>
                       <StatusBadge status={currentReqQuery.data.status} />
@@ -344,7 +345,7 @@ export function SheltersHomeScreen(): ReactElement {
           onClose={() => setFilterSheetOpen(false)}
         >
           <View style={styles.sheetBody}>
-            <Text variant="label" tone="muted">
+            <Text variant="labelMd" tone="muted">
               {t("label.suitableFor")}
             </Text>
             <ChipStrip
@@ -416,7 +417,7 @@ export function SheltersHomeScreen(): ReactElement {
                   {t("label.bedsFree", { count: selectedEntry.shelter.availableBeds })}
                 </Text>
                 {selectedEntry.distanceKm !== null ? (
-                  <Text variant="monoData" tone="muted">
+                  <Text variant="dataSm" tone="muted">
                     {formatDistance(selectedEntry.distanceKm, lang)}
                   </Text>
                 ) : null}
@@ -448,33 +449,27 @@ export function SheltersHomeScreen(): ReactElement {
             </View>
           ) : null}
         </BottomSheet>
-      </View>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: color.surface,
-  },
   headerStack: {
     gap: space.md,
     paddingBottom: space.sm,
   },
   actionRow: {
     flexDirection: "row",
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
     gap: space.md,
   },
   actionBtnWrap: {
     flex: 1,
   },
   currentRequestCard: {
-    marginHorizontal: space.lg,
+    marginHorizontal: space.gutter,
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
     flexDirection: "row",
@@ -486,10 +481,10 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   bannerWrap: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
   },
   sectionHeader: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -511,12 +506,12 @@ const styles = StyleSheet.create({
   },
   mapBlock: {
     height: 320,
-    marginHorizontal: space.lg,
+    marginHorizontal: space.gutter,
     borderRadius: radius.lg,
     overflow: "hidden",
   },
   listCardWrap: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
     paddingBottom: space.md,
   },
   seeAllWrap: {
@@ -524,23 +519,23 @@ const styles = StyleSheet.create({
     paddingBottom: space.xl,
   },
   emptyWrap: {
-    padding: space.lg,
+    padding: space.gutter,
   },
   errorWrap: {
-    padding: space.lg,
+    padding: space.gutter,
   },
   skeletonWrap: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
   },
   skeletonHero: {
     height: 120,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
   skeletonCard: {
     height: 88,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
   sheetBody: {

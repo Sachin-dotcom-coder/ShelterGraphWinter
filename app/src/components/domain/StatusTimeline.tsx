@@ -1,15 +1,14 @@
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type WinterIconName } from "@/components/ui/Icon";
 import { Text } from "@/components/ui/Text";
 import { REQUEST_STEPS, type RequestLifecycleStatus } from "@/lib/stateMachines";
-import { color, radius, space } from "@/theme/tokens";
-import type { SolarIconName } from "../../../assets/icons/solar";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 const STEP_COPY: Record<
   Exclude<RequestLifecycleStatus, "CANCELLED">,
-  { labelKey: string; icon: SolarIconName }
+  { labelKey: string; icon: WinterIconName }
 > = {
   PENDING_VERIFICATION: { labelKey: "label.statusWaiting", icon: "hourglass" },
   VERIFIED: { labelKey: "label.statusVerified", icon: "check-circle" },
@@ -39,7 +38,11 @@ export function StatusTimeline({
     : t(STEP_COPY[currentStatus]?.labelKey ?? "label.statusWaiting");
 
   return (
-    <View testID={testID} accessibilityRole="list" style={styles.container}>
+    <View
+      testID={testID}
+      accessibilityRole="list"
+      style={[styles.container, getElevationStyle("card")]}
+    >
       <View style={styles.dotsRow}>
         {REQUEST_STEPS.map((step, index) => {
           const isSkipped = selfTravel && step === "PICKED_UP";
@@ -63,7 +66,7 @@ export function StatusTimeline({
                 style={[
                   styles.dot,
                   isCurrent
-                    ? styles.dotCurrent
+                    ? [styles.dotCurrent, getElevationStyle("ring")]
                     : isCompleted
                       ? styles.dotCompleted
                       : isSkipped
@@ -73,9 +76,10 @@ export function StatusTimeline({
               >
                 <Icon
                   name={isSkipped ? "minus" : isCompleted ? "check" : meta.icon}
-                  variant={isCurrent ? "bold" : "linear"}
-                  size={16}
-                  colorToken={isCurrent ? "onNavy" : isCompleted ? "navy" : "onSurfaceVariant"}
+                  size={isCurrent ? 18 : 15}
+                  colorToken={
+                    isCurrent ? "onPrimary" : isCompleted ? "positiveInk" : "onSurfaceMuted"
+                  }
                 />
               </View>
             </View>
@@ -84,11 +88,11 @@ export function StatusTimeline({
       </View>
 
       <View style={styles.currentLabelRow}>
-        <Text variant="label" tone="navy">
+        <Text variant="labelMd" tone="primary">
           {visibleCurrentLabel}
         </Text>
         {selfTravel ? (
-          <Text variant="caption" tone="muted">
+          <Text variant="captionItalic" tone="muted">
             {t("label.selfTravel")}
           </Text>
         ) : null}
@@ -100,8 +104,6 @@ export function StatusTimeline({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.lg,
     gap: space.md,
@@ -122,40 +124,38 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: "-50%",
     right: "50%",
-    height: 2,
-    backgroundColor: color.surfaceMuted,
+    height: 0,
+    borderTopWidth: 2,
+    borderColor: color.inkFaint,
+    borderStyle: "dashed",
     zIndex: 0,
   },
   connectorDone: {
-    backgroundColor: color.navy,
+    borderColor: color.primary,
   },
   dot: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: color.border,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
   },
   dotCurrent: {
-    backgroundColor: color.navy,
-    borderColor: color.navy,
+    backgroundColor: color.primary,
     width: 36,
     height: 36,
   },
   dotCompleted: {
-    backgroundColor: color.iceStrong,
-    borderColor: color.navy,
+    backgroundColor: color.tintPositive,
   },
   dotSkipped: {
-    backgroundColor: color.surfaceMuted,
-    borderColor: color.borderSubtle,
+    backgroundColor: color.tintNeutral,
   },
   dotUpcoming: {
     backgroundColor: color.surfaceAlt,
-    borderColor: color.border,
+    borderWidth: 1.5,
+    borderColor: color.inkFaint,
   },
   currentLabelRow: {
     flexDirection: "row",

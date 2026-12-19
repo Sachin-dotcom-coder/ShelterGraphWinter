@@ -78,7 +78,12 @@ export function formatBeds(
 
 export function formatCount(value?: number | null, lang: FormatLang = "en"): string {
   if (value === undefined || value === null || !Number.isFinite(value)) return "0";
-  return Math.round(value).toLocaleString(getIntlLocale(lang));
+  const rounded = Math.round(value);
+  try {
+    return rounded.toLocaleString(getIntlLocale(lang));
+  } catch {
+    return rounded.toLocaleString("en-GB");
+  }
 }
 
 export function formatDurationSeconds(totalSeconds: number): string {

@@ -9,9 +9,12 @@ import { FreshnessCaption } from "@/components/domain/FreshnessCaption";
 import { EmptyState } from "@/components/domain/StateEmptyError";
 import { StatusTimeline } from "@/components/domain/StatusTimeline";
 import { ButtonSecondary, ButtonText } from "@/components/ui/Button";
+import { DashedDivider } from "@/components/ui/HairlineGrid";
 import { Icon } from "@/components/ui/Icon";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
+import { WatercolorWash } from "@/components/ui/WatercolorWash";
 import { STATUS_META } from "@/components/ui/statusMeta";
 import { formatLocalTime } from "@/lib/format";
 import { isTerminalRequestStatus, type RequestLifecycleStatus } from "@/lib/stateMachines";
@@ -19,7 +22,7 @@ import { queryKeys } from "@/state/queryClient";
 import { useCurrentRequestStore } from "@/state/stores";
 import { useOnlineFocusWiring, usePollWhileFocused } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 const STATUS_MSG_KEY: Record<RequestLifecycleStatus, string> = {
   PENDING_VERIFICATION: "msg.statusWaiting",
@@ -84,14 +87,16 @@ export function MyStatusScreen(): ReactElement {
 
   if (!requestId) {
     return (
-      <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        <EmptyState
-          title={t("title.noActiveRequest")}
-          body={t("msg.noActiveRequest")}
-          actionLabel={t("btn.getHelp")}
-          onAction={() => router.push("/community/request")}
-        />
-      </ScrollView>
+      <PaperBackground>
+        <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+          <EmptyState
+            title={t("title.noActiveRequest")}
+            body={t("msg.noActiveRequest")}
+            actionLabel={t("btn.getHelp")}
+            onAction={() => router.push("/community/request")}
+          />
+        </ScrollView>
+      </PaperBackground>
     );
   }
 
@@ -118,98 +123,110 @@ export function MyStatusScreen(): ReactElement {
   ) : null;
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      {singleBanner}
+    <PaperBackground>
+      <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+        {singleBanner}
 
-      <View style={styles.heroCard} testID={TEST_IDS.myStatusHeroStep}>
-        <View style={styles.statusIconCircle}>
-          <Icon name={statusMeta.icon} variant="bold" size={32} tone="navy" />
+        <View
+          style={[styles.heroCard, getElevationStyle("card")]}
+          testID={TEST_IDS.myStatusHeroStep}
+        >
+          <View style={[styles.statusWashWrap, getElevationStyle("ring")]}>
+            <WatercolorWash
+              variant={
+                currentStatus === "ADMITTED"
+                  ? "sage"
+                  : currentStatus === "CANCELLED"
+                    ? "clay"
+                    : "terracotta"
+              }
+              size={88}
+            >
+              <Icon name={statusMeta.icon} size={36} colorToken="surface" />
+            </WatercolorWash>
+          </View>
+          <Text testID={TEST_IDS.myStatusLabel} variant="displayMd" align="center">
+            {t(statusMeta.labelKey)}
+          </Text>
+          <Text variant="bodyMd" tone="muted" align="center">
+            {t(STATUS_MSG_KEY[currentStatus])}
+          </Text>
         </View>
-        <Text testID={TEST_IDS.myStatusLabel} variant="headlineLg" align="center">
-          {t(statusMeta.labelKey)}
-        </Text>
-        <Text variant="bodyMd" tone="muted" align="center">
-          {t(STATUS_MSG_KEY[currentStatus])}
-        </Text>
-      </View>
 
-      <StatusTimeline
-        testID={TEST_IDS.myStatusTimeline}
-        currentStatus={currentStatus}
-        selfTravel={selfTravel}
-      />
-
-      {req ? (
-        <View style={styles.detailsCard}>
-          <ButtonText
-            label={t("btn.details")}
-            icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
-            onPress={() => setDetailsOpen((v) => !v)}
-          />
-          {detailsOpen ? (
-            <View style={styles.detailsBody}>
-              <Text variant="caption" tone="muted">
-                {t("label.people", { count: req.groupSize })}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {t("label.suitableFor")}:{" "}
-                {req.requirements.length > 0 ? req.requirements.join(" · ") : t("label.general")}
-              </Text>
-              <Text variant="monoData" tone="muted">
-                {`${req.id.toUpperCase()} · v${req.version} · ${formatLocalTime(req.createdAt)}`}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      <View style={styles.footerRow}>
-        <FreshnessCaption updatedAt={query.dataUpdatedAt || req?.createdAt} isStale={isStale} />
-        <ButtonSecondary
-          testID={TEST_IDS.myStatusRefreshBtn}
-          label={t("btn.refresh")}
-          icon="refresh"
-          fullWidth={false}
-          loading={query.isRefetching}
-          onPress={() => void query.refetch()}
+        <StatusTimeline
+          testID={TEST_IDS.myStatusTimeline}
+          currentStatus={currentStatus}
+          selfTravel={selfTravel}
         />
-      </View>
-    </ScrollView>
+
+        {req ? (
+          <View style={[styles.detailsCard, getElevationStyle("card")]}>
+            <ButtonText
+              label={t("btn.details")}
+              icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
+              onPress={() => setDetailsOpen((v) => !v)}
+            />
+            {detailsOpen ? (
+              <>
+                <DashedDivider />
+                <View style={styles.detailsBody}>
+                  <Text variant="captionItalic" tone="muted">
+                    {t("label.people", { count: req.groupSize })}
+                  </Text>
+                  <Text variant="captionItalic" tone="muted">
+                    {t("label.suitableFor")}:{" "}
+                    {req.requirements.length > 0
+                      ? req.requirements.join(" · ")
+                      : t("label.general")}
+                  </Text>
+                  <Text variant="dataSm" tone="muted">
+                    {`${req.id.toUpperCase()} · v${req.version} · ${formatLocalTime(req.createdAt)}`}
+                  </Text>
+                </View>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View style={styles.footerRow}>
+          <FreshnessCaption updatedAt={query.dataUpdatedAt || req?.createdAt} isStale={isStale} />
+          <ButtonSecondary
+            testID={TEST_IDS.myStatusRefreshBtn}
+            label={t("btn.refresh")}
+            icon="refresh"
+            fullWidth={false}
+            loading={query.isRefetching}
+            onPress={() => void query.refetch()}
+          />
+        </View>
+      </ScrollView>
+    </PaperBackground>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
   },
   content: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
     paddingBottom: space.xxl,
   },
   heroCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.xl,
     alignItems: "center",
     gap: space.sm,
   },
-  statusIconCircle: {
-    width: 64,
-    height: 64,
+  statusWashWrap: {
     borderRadius: radius.full,
-    backgroundColor: color.ice,
-    alignItems: "center",
-    justifyContent: "center",
     marginBottom: space.xs,
   },
   detailsCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.md,
     gap: space.xs,
@@ -217,8 +234,6 @@ const styles = StyleSheet.create({
   detailsBody: {
     gap: space.xs,
     paddingTop: space.xs,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
   },
   footerRow: {
     flexDirection: "row",
@@ -228,12 +243,12 @@ const styles = StyleSheet.create({
   },
   skeletonHero: {
     height: 160,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
   skeletonTimeline: {
     height: 100,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
 });

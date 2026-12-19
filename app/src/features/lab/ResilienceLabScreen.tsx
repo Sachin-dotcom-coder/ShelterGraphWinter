@@ -9,6 +9,7 @@ import { ButtonSecondary } from "@/components/ui/Button";
 import { ChipStrip } from "@/components/ui/ChipStrip";
 import { Strip } from "@/components/ui/HairlineGrid";
 import { GroupHeader, ListRow } from "@/components/ui/ListRow";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Text } from "@/components/ui/Text";
 import { buildCoarseDemandGrid, CoarseGridOverlayCaption } from "@/features/map/GridLayer";
@@ -17,7 +18,7 @@ import type { MapCellItem, MapLineItem, MapMarkerItem } from "@/features/map/Win
 import type { SimulationComparisonMetrics } from "@/mocks/fixtures/data";
 import { queryKeys } from "@/state/queryClient";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { INITIAL_PLAYBACK_STATE, playbackReducer, type PlaybackSpeed } from "./playbackReducer";
 
 type LabLayer = "SHELTERS" | "DEMAND_GRID" | "FLOWS";
@@ -179,7 +180,7 @@ export function ResilienceLabScreen(): ReactElement {
   };
 
   return (
-    <View style={styles.root}>
+    <PaperBackground>
       <Strip
         testID={TEST_IDS.simulationBanner}
         mono
@@ -199,7 +200,7 @@ export function ResilienceLabScreen(): ReactElement {
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           {state.lineage.length > 1 ? (
-            <Text variant="monoData" tone="muted">
+            <Text variant="dataSm" tone="muted">
               {state.lineage[state.lineage.length - 1]}
             </Text>
           ) : null}
@@ -244,15 +245,18 @@ export function ResilienceLabScreen(): ReactElement {
           />
 
           <GroupHeader label={t("title.labCompare")} />
-          <View testID={TEST_IDS.labComparisonTable} style={styles.table}>
+          <View
+            testID={TEST_IDS.labComparisonTable}
+            style={[styles.table, getElevationStyle("card")]}
+          >
             <View style={styles.tableHeaderRow}>
-              <Text variant="caption" style={styles.colMetric}>
+              <Text variant="captionItalic" style={styles.colMetric}>
                 {t("label.metric")}
               </Text>
-              <Text variant="caption" style={styles.colVal}>
+              <Text variant="captionItalic" style={styles.colVal}>
                 {t("label.greedy")}
               </Text>
-              <Text variant="caption" style={styles.colVal}>
+              <Text variant="captionItalic" style={styles.colVal}>
                 {t("label.optimized")}
               </Text>
             </View>
@@ -267,15 +271,15 @@ export function ResilienceLabScreen(): ReactElement {
               return (
                 <View key={row.label} style={styles.tableRow}>
                   <View style={styles.colMetric}>
-                    <Text variant="caption">{row.label}</Text>
+                    <Text variant="captionItalic">{row.label}</Text>
                   </View>
                   <View style={[styles.colVal, greedyBetter ? styles.cellWinner : undefined]}>
-                    <Text variant="monoData" tone={greedyBetter ? "inverse" : "default"}>
+                    <Text variant="dataSm" tone={greedyBetter ? "inverse" : "default"}>
                       {row.greedy}
                     </Text>
                   </View>
                   <View style={[styles.colVal, optBetter ? styles.cellWinner : undefined]}>
-                    <Text variant="monoData" tone={optBetter ? "inverse" : "default"}>
+                    <Text variant="dataSm" tone={optBetter ? "inverse" : "default"}>
                       {row.optimized}
                     </Text>
                   </View>
@@ -283,7 +287,7 @@ export function ResilienceLabScreen(): ReactElement {
               );
             })}
             <View style={styles.tableFooter}>
-              <Text variant="monoData" tone="muted">
+              <Text variant="dataSm" tone="muted">
                 {t("label.labCompareHint", {
                   seed: state.run.seed,
                   id: state.run.id.toUpperCase(),
@@ -341,37 +345,33 @@ export function ResilienceLabScreen(): ReactElement {
           ))}
         </ScrollView>
       )}
-    </View>
+    </PaperBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: color.surface,
-  },
   pad: {
-    padding: space.md,
+    padding: space.gutter,
   },
   content: {
-    padding: space.md,
+    padding: space.gutter,
     gap: space.md,
     paddingBottom: space.xl,
   },
   table: {
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.border,
-    gap: 1,
+    backgroundColor: color.surfaceAlt,
+    borderRadius: radius.lg,
+    overflow: "hidden",
+    gap: 2,
   },
   tableHeaderRow: {
     flexDirection: "row",
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
   },
   tableRow: {
     flexDirection: "row",
-    backgroundColor: color.border,
-    gap: 1,
+    backgroundColor: color.surface,
+    gap: 2,
   },
   colMetric: {
     flex: 2,
@@ -387,13 +387,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   cellWinner: {
-    backgroundColor: color.onSurface,
+    backgroundColor: color.primaryStrong,
   },
   tableFooter: {
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     padding: space.sm,
   },
   mapBox: {
     height: 240,
+    borderRadius: radius.lg,
+    overflow: "hidden",
   },
 });

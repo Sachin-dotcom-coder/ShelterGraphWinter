@@ -21,12 +21,13 @@ import { ChipStrip } from "@/components/ui/ChipStrip";
 import { Checkbox } from "@/components/ui/Inputs";
 import { GroupHeader } from "@/components/ui/ListRow";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { formatDurationSeconds } from "@/lib/format";
 import { queryKeys } from "@/state/queryClient";
 import { useOnlineFocusWiring } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { CoordinatorHeaderStrip, NeedsReviewStrip } from "./CoordinatorHeaderStrip";
 import { useApprovePlanMutation, useCreatePlanMutation } from "./mutations";
 import { translateUnassignedReason } from "./reasonCopy";
@@ -182,7 +183,7 @@ export function PlanScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <View style={styles.root}>
+      <PaperBackground>
         <CoordinatorHeaderStrip state={state} unmatchedCount={plan?.unassigned.length ?? 0} />
         <NeedsReviewStrip
           workspaceId={workspaceId}
@@ -191,10 +192,13 @@ export function PlanScreen(): ReactElement {
         />
 
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.labEntryCard} testID={TEST_IDS.labEntryCard}>
+          <View
+            style={[styles.labEntryCard, getElevationStyle("card")]}
+            testID={TEST_IDS.labEntryCard}
+          >
             <View style={styles.labEntryText}>
-              <Text variant="label">{t("title.lab")}</Text>
-              <Text variant="caption" tone="muted">
+              <Text variant="labelMd">{t("title.lab")}</Text>
+              <Text variant="captionItalic" tone="muted">
                 {t("msg.simBanner")}
               </Text>
             </View>
@@ -303,7 +307,7 @@ export function PlanScreen(): ReactElement {
             <View style={styles.planSection}>
               <View style={styles.planMetaRow}>
                 <StatusBadge status={isPlanSnapshotStale ? "STALE" : plan.status} />
-                <Text variant="monoData">
+                <Text variant="dataSm">
                   {plan.solver.toUpperCase()} · {plan.solverStatus} ·{" "}
                   {t("label.msValue", { value: plan.runtimeMs })}
                 </Text>
@@ -334,7 +338,7 @@ export function PlanScreen(): ReactElement {
               <GroupHeader
                 label={t("label.proposedAssignments", { count: plan.assignments.length })}
                 right={
-                  <Text variant="caption" tone="muted">
+                  <Text variant="captionItalic" tone="muted">
                     {t("label.selectUpTo", { count: MAX_BATCH_APPROVAL })}
                   </Text>
                 }
@@ -348,7 +352,7 @@ export function PlanScreen(): ReactElement {
                   <View
                     key={asg.id}
                     testID={TEST_IDS.planAssignmentRow(asg.id)}
-                    style={styles.proposedCard}
+                    style={[styles.proposedCard, getElevationStyle("cardSoft")]}
                   >
                     <View style={styles.proposedTop}>
                       <Checkbox
@@ -361,7 +365,7 @@ export function PlanScreen(): ReactElement {
                       <StatusBadge status="PROPOSED" dashed />
                     </View>
                     <View style={styles.proposedMeta}>
-                      <Text variant="monoData">
+                      <Text variant="dataSm">
                         {t("label.teamColon", {
                           team: asg.teamId ? asg.teamId.toUpperCase() : t("label.selfTravel"),
                         })}
@@ -415,7 +419,7 @@ export function PlanScreen(): ReactElement {
                   />
                   {plan.unassigned.map((item) => (
                     <View key={item.requestId} style={styles.unassignedRow}>
-                      <Text variant="cardTitle">{item.requestId.toUpperCase()}</Text>
+                      <Text variant="headlineMd">{item.requestId.toUpperCase()}</Text>
                       <Text variant="bodyMd" align="left">
                         {translateUnassignedReason(item.reason)}
                       </Text>
@@ -457,8 +461,8 @@ export function PlanScreen(): ReactElement {
               {t("msg.approveCommits", { version: plan?.snapshotVersion ?? 0 })}
             </Text>
             {selectedAssignments.map((a) => (
-              <View key={a.id} style={styles.confirmItem}>
-                <Text variant="monoData">
+              <View key={a.id} style={[styles.confirmItem, getElevationStyle("cardSoft")]}>
+                <Text variant="dataSm">
                   {a.requestId.toUpperCase()} → {a.shelterId.toUpperCase()} ·{" "}
                   {a.teamId ? a.teamId.toUpperCase() : t("label.selfTravel")}
                 </Text>
@@ -466,26 +470,20 @@ export function PlanScreen(): ReactElement {
             ))}
           </View>
         </BottomSheet>
-      </View>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: color.surface,
-  },
   content: {
-    padding: space.md,
+    padding: space.gutter,
     gap: space.md,
     paddingBottom: space.xl,
   },
   labEntryCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.md,
     flexDirection: "row",
     alignItems: "center",
@@ -509,10 +507,10 @@ const styles = StyleSheet.create({
   },
   proposedCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
+    borderWidth: 1.5,
+    borderColor: color.inkFaint,
     borderStyle: "dashed",
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     padding: space.sm,
     gap: space.xs,
   },
@@ -524,7 +522,6 @@ const styles = StyleSheet.create({
   },
   proposedCheck: {
     flex: 1,
-    borderWidth: 0,
   },
   proposedMeta: {
     flexDirection: "row",
@@ -537,16 +534,14 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   unassignedRow: {
-    backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.tintNeutral,
+    borderRadius: radius.md,
     padding: space.md,
     gap: space.xs,
   },
   confirmItem: {
     padding: space.sm,
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.surface,
+    borderRadius: radius.md,
+    backgroundColor: color.surfaceAlt,
   },
 });

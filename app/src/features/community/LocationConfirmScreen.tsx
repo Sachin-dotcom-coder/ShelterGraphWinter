@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Inputs";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { environment } from "@/config/environment";
 import { WinterMap } from "@/features/map/WinterMap";
@@ -19,7 +20,7 @@ import { coarsen, type LatLng } from "@/lib/geo";
 import { getForegroundFix } from "@/location/foreground";
 import { useDevScenarioStore, useRequestDraftStore } from "@/state/stores";
 import { TEST_IDS } from "@/testing/ids";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 type GpsState =
   "locating" | "available" | "denied" | "disabled" | "timeout" | "unavailable" | "manual";
@@ -188,7 +189,7 @@ export function LocationStepPanel({
     <View style={styles.panel}>
       {singleBanner}
 
-      <View style={styles.mapBox}>
+      <View style={[styles.mapBox, getElevationStyle("cardSoft")]}>
         <WinterMap
           testID="map-container"
           center={pin}
@@ -212,7 +213,7 @@ export function LocationStepPanel({
         />
       ) : null}
 
-      <View style={styles.consentCard}>
+      <View style={[styles.consentCard, getElevationStyle("card")]}>
         <View style={styles.consentRow}>
           <Text variant="bodyMd" style={styles.consentText}>
             {isReport ? t("msg.consentReport") : t("msg.consentSelf")}
@@ -256,14 +257,16 @@ export function LocationConfirmScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <ScrollView style={styles.root} contentContainerStyle={styles.scrollContent}>
-        <Text variant="headlineLg">{t("title.shareLocation")}</Text>
-        <LocationStepPanel
-          primaryLabel={t("btn.next")}
-          primaryTestID={TEST_IDS.locationConfirmBtn}
-          onPrimaryConfirmed={() => router.push("/community/request")}
-        />
-      </ScrollView>
+      <PaperBackground>
+        <ScrollView style={styles.root} contentContainerStyle={styles.scrollContent}>
+          <Text variant="displayMd">{t("title.shareLocation")}</Text>
+          <LocationStepPanel
+            primaryLabel={t("btn.next")}
+            primaryTestID={TEST_IDS.locationConfirmBtn}
+            onPrimaryConfirmed={() => router.push("/community/request")}
+          />
+        </ScrollView>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
@@ -271,10 +274,10 @@ export function LocationConfirmScreen(): ReactElement {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
   },
   scrollContent: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
     paddingBottom: space.xxl,
   },
@@ -288,8 +291,6 @@ const styles = StyleSheet.create({
   },
   consentCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
     gap: space.sm,

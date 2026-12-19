@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useLanguageStore } from "@/state/languageStore";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 export interface LanguageToggleProps {
@@ -36,7 +36,7 @@ export function LanguageToggle({ testID = "language-toggle" }: LanguageTogglePro
         }}
         style={[styles.segment, lang === "en" ? styles.segmentActive : undefined]}
       >
-        <Text variant="label" tone={lang === "en" ? "inverse" : "default"} numberOfLines={1}>
+        <Text variant="labelMd" tone={lang === "en" ? "primary" : "muted"} numberOfLines={1}>
           EN
         </Text>
       </Pressable>
@@ -51,7 +51,7 @@ export function LanguageToggle({ testID = "language-toggle" }: LanguageTogglePro
         }}
         style={[styles.segment, lang === "hi" ? styles.segmentActive : undefined]}
       >
-        <Text variant="label" tone={lang === "hi" ? "inverse" : "default"} numberOfLines={1}>
+        <Text variant="labelMd" tone={lang === "hi" ? "primary" : "muted"} numberOfLines={1}>
           हिं
         </Text>
       </Pressable>
@@ -63,22 +63,21 @@ const styles = StyleSheet.create({
   pillWrap: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.full,
-    padding: 2,
+    padding: space.xs,
     minHeight: 48,
   },
   segment: {
-    minHeight: 42,
-    minWidth: 42,
+    minHeight: 40,
+    minWidth: 40,
     paddingHorizontal: space.md,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
   segmentActive: {
-    backgroundColor: color.navy,
+    backgroundColor: color.surfaceAlt,
+    ...getElevationStyle("iconButton"),
   },
 });

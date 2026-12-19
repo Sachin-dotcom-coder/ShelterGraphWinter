@@ -11,22 +11,15 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_USE_MOCKS": "true"
+        "EXPO_PUBLIC_USE_MOCKS": "true",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "true"
       }
     },
     "development-live": {
       "extends": "development",
       "env": {
         "EXPO_PUBLIC_USE_MOCKS": "false",
-        "EXPO_PUBLIC_API_BASE_URL": "https://ou5j5z4cul.execute-api.ap-southeast-2.amazonaws.com/dev",
-        "EXPO_PUBLIC_COGNITO_AUTH_URL": "https://winterlink-774051615661-dev.auth.ap-southeast-2.amazoncognito.com",
-        "EXPO_PUBLIC_COGNITO_CLIENT_ID": "2inqiqlr7j6joj089ua9jlkiig"
-      }
-    },
-    "preview-live": {
-      "extends": "preview",
-      "env": {
-        "EXPO_PUBLIC_USE_MOCKS": "false",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "true",
         "EXPO_PUBLIC_API_BASE_URL": "https://ou5j5z4cul.execute-api.ap-southeast-2.amazonaws.com/dev",
         "EXPO_PUBLIC_COGNITO_AUTH_URL": "https://winterlink-774051615661-dev.auth.ap-southeast-2.amazoncognito.com",
         "EXPO_PUBLIC_COGNITO_CLIENT_ID": "2inqiqlr7j6joj089ua9jlkiig"
@@ -38,12 +31,32 @@
         "buildType": "apk"
       }
     },
+    "preview-demo": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_USE_MOCKS": "true",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "true",
+        "EXPO_PUBLIC_ENABLE_MAP": "true"
+      }
+    },
+    "preview-live": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_USE_MOCKS": "false",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "false",
+        "EXPO_PUBLIC_ENABLE_MAP": "true",
+        "EXPO_PUBLIC_API_BASE_URL": "https://ou5j5z4cul.execute-api.ap-southeast-2.amazonaws.com/dev",
+        "EXPO_PUBLIC_COGNITO_AUTH_URL": "https://winterlink-774051615661-dev.auth.ap-southeast-2.amazoncognito.com",
+        "EXPO_PUBLIC_COGNITO_CLIENT_ID": "2inqiqlr7j6joj089ua9jlkiig"
+      }
+    },
     "production": {
       "android": {
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_USE_MOCKS": "false"
+        "EXPO_PUBLIC_USE_MOCKS": "false",
+        "EXPO_PUBLIC_ENABLE_DEV_PANEL": "false"
       }
     }
   },

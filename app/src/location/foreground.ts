@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import { logWarn } from "@/lib/logger";
 
 export type Coordinates = { lat: number; lng: number };
 export type LocationFix = {
@@ -13,8 +14,18 @@ export type LocationResult =
 export async function getForegroundFix(timeoutMs = 10000): Promise<LocationResult> {
   let cancelTimeout: (() => void) | undefined;
   try {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted) return { status: "denied" };
+    let permission: { granted?: boolean } | undefined;
+    try {
+      if (typeof Location.getForegroundPermissionsAsync === "function") {
+        permission = await Location.getForegroundPermissionsAsync();
+      }
+    } catch {
+      permission = undefined;
+    }
+    if (!permission?.granted) {
+      permission = await Location.requestForegroundPermissionsAsync();
+    }
+    if (!permission?.granted) return { status: "denied" };
     if (!(await Location.hasServicesEnabledAsync())) return { status: "disabled" };
     const position = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
@@ -41,7 +52,8 @@ export async function getForegroundFix(timeoutMs = 10000): Promise<LocationResul
         ...(accuracy !== null ? { accuracyMeters: accuracy } : {}),
       },
     };
-  } catch {
+  } catch (err) {
+    logWarn("location", err);
     return { status: "unavailable" };
   } finally {
     cancelTimeout?.();

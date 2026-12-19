@@ -3,12 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { PublicShelter, Shelter } from "@/api/client";
 import { StatusBadge } from "@/components/ui/Badges";
-import { ButtonSecondary } from "@/components/ui/Button";
+import { ButtonSecondary, guardPressHandler } from "@/components/ui/Button";
+import { DashedDivider } from "@/components/ui/HairlineGrid";
+import { Icon } from "@/components/ui/Icon";
 import { StatCell } from "@/components/ui/ListRow";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Text } from "@/components/ui/Text";
+import { WatercolorWash } from "@/components/ui/WatercolorWash";
 import { formatBeds, formatDistance, type FormatLang } from "@/lib/format";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 export type ShelterLike = PublicShelter | Shelter;
 
@@ -70,20 +73,38 @@ export function ShelterCard({
       testID={testID}
       style={[
         styles.card,
+        getElevationStyle("card"),
         isCoordinator ? styles.cardCompact : undefined,
         selected ? styles.cardSelected : undefined,
         isClosed ? styles.cardClosed : undefined,
       ]}
     >
       <View style={styles.header}>
-        <Text variant="cardTitle" numberOfLines={2} style={styles.titleText}>
-          {shelter.name}
-        </Text>
-        <StatusBadge status={status} />
+        <WatercolorWash seedId={shelter.id} size={52}>
+          <Icon
+            name={isClosed ? "lock-keyhole" : "home-2"}
+            size={22}
+            colorToken="surface"
+          />
+        </WatercolorWash>
+        <View style={styles.titleBlock}>
+          <View style={styles.titleTopRow}>
+            <Text variant="headlineMd" numberOfLines={2} style={styles.titleText}>
+              {shelter.name}
+            </Text>
+            <StatusBadge status={status} />
+          </View>
+          {!isCoordinator ? (
+            <Text variant="dataSm" tone="muted" numberOfLines={1}>
+              {communitySummary}
+            </Text>
+          ) : null}
+        </View>
       </View>
 
       {isCoordinator ? (
         <>
+          <DashedDivider />
           <View style={styles.coordGrid}>
             <View style={styles.coordCell}>
               <StatCell label={t("label.capacity")} value={String(capacity ?? "--")} mono />
@@ -126,11 +147,7 @@ export function ShelterCard({
             ) : null}
           </View>
         </>
-      ) : (
-        <Text variant="monoData" tone="muted" numberOfLines={1}>
-          {communitySummary}
-        </Text>
-      )}
+      ) : null}
     </View>
   );
 
@@ -139,7 +156,7 @@ export function ShelterCard({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={a11ySummary}
-        onPress={onPress}
+        onPress={guardPressHandler(onPress, "shelter-card")}
         style={({ pressed }) => [styles.pressable, pressed ? styles.pressed : undefined]}
       >
         {cardBody}
@@ -159,15 +176,13 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   pressed: {
-    opacity: 0.9,
+    transform: [{ scale: 0.98 }],
   },
   card: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
-    gap: space.sm,
+    gap: space.md,
   },
   cardCompact: {
     padding: space.cardPaddingCompact,
@@ -175,14 +190,23 @@ const styles = StyleSheet.create({
   },
   cardSelected: {
     borderWidth: 2,
-    borderColor: color.borderStrong,
+    borderColor: color.atmospheric,
   },
   cardClosed: {
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
+    gap: space.md,
+  },
+  titleBlock: {
+    flex: 1,
+    gap: space.xs,
+  },
+  titleTopRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: space.sm,
   },
@@ -197,9 +221,7 @@ const styles = StyleSheet.create({
   coordCell: {
     flexBasis: "48%",
     flexGrow: 1,
-    borderWidth: 1,
-    borderColor: color.borderSubtle,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     overflow: "hidden",
   },
   coordActions: {

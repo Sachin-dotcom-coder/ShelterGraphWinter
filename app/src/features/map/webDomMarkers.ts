@@ -1,7 +1,7 @@
 import type { GeoJSONSource, Map as MLMap, Marker as MLMarker } from "maplibre-gl";
+import type { WinterIconName } from "@/components/ui/Icon";
 import { color, radius, space } from "@/theme/tokens";
-import type { SolarIconName } from "../../../assets/icons/solar";
-import { SOLAR_SVG_BODIES } from "../../../assets/icons/solar/svgBodies";
+import { PHOSPHOR_MAP_SVGS, type MapSvgKey } from "../../../assets/icons/phosphorMapSvgs";
 import { cellsToGeoJson, linesToGeoJson } from "./geo";
 import { iconForKind } from "./mapConfig";
 import type { LatLng, MapCellItem, MapLineItem, MapMarkerItem } from "./WinterMap.types";
@@ -10,45 +10,63 @@ export const CELLS_SOURCE_ID = "wg-cells";
 export const USER_ACC_SOURCE_ID = "wg-user-acc";
 export const LINES_SOURCE_ID = "wg-lines";
 
-function backgroundForKind(marker: MapMarkerItem): string {
-  if (marker.closed) return color.borderStrong;
+function mapIconToSvgKey(name: WinterIconName): MapSvgKey {
+  switch (name) {
+    case "lock-keyhole":
+      return "lock-key";
+    case "bus":
+      return "bus";
+    case "flag":
+      return "flag";
+    case "map-point":
+      return "map-pin";
+    case "home-2":
+    default:
+      return "house-line";
+  }
+}
+
+function foregroundForKind(marker: MapMarkerItem): string {
+  if (marker.closed) return color.onSurfaceMuted;
   switch (marker.kind) {
     case "team":
-      return color.blue;
+      return color.heavyInk;
     case "pickup":
-      return color.primary;
+      return color.warmInk;
     case "shelter":
     case "destination":
     case "request":
     default:
-      return color.navy;
+      return color.primaryStrong;
   }
 }
 
 export function createMarkerSvgHtml(
-  name: SolarIconName,
+  name: WinterIconName,
   strokeColor: string,
   size: number,
 ): string {
-  const entry = SOLAR_SVG_BODIES[name];
-  const body = entry?.linear ?? "";
-  const viewBox = entry?.viewBox ?? "0 0 24 24";
-  return `<svg width="${size}" height="${size}" viewBox="${viewBox}" fill="none" style="color:${strokeColor};display:block;pointer-events:none;">${body}</svg>`;
+  const key = mapIconToSvgKey(name);
+  const body = PHOSPHOR_MAP_SVGS[key] ?? PHOSPHOR_MAP_SVGS["map-pin"];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 256 256" fill="currentColor" style="color:${strokeColor};display:block;pointer-events:none;">${body}</svg>`;
 }
 
 export function styleDomMarker(el: HTMLDivElement, marker: MapMarkerItem, selected: boolean): void {
-  const size = selected ? 38 : 32;
-  const bg = backgroundForKind(marker);
-  const fg = marker.closed ? color.surface : color.onNavy;
-  const ring = selected ? `0 0 0 3px ${color.primary}` : "none";
+  const size = selected ? 52 : 40;
+  const bg = selected ? color.primary : color.surfaceAlt;
+  const fg = selected ? color.onPrimary : foregroundForKind(marker);
+  const ring = selected
+    ? `0 0 0 6px ${color.tintAtmospheric}, 0 8px 20px ${color.border}`
+    : `0 4px 12px ${color.border}`;
 
   el.style.width = `${size}px`;
   el.style.height = `${size}px`;
-  el.style.borderRadius = `${radius.md}px`;
+  el.style.borderRadius = `${radius.full}px`;
   el.style.backgroundColor = bg;
-  el.style.border = `2px solid ${color.surface}`;
-  el.style.outline = selected ? `3px solid ${color.primary}` : "none";
-  el.style.outlineOffset = "1px";
+  el.style.border = marker.closed
+    ? `1.5px dashed ${color.inkFaint}`
+    : `2px solid ${selected ? color.surfaceAlt : color.border}`;
+  el.style.outline = "none";
   el.style.boxShadow = ring;
   el.style.display = "flex";
   el.style.alignItems = "center";
@@ -59,7 +77,7 @@ export function styleDomMarker(el: HTMLDivElement, marker: MapMarkerItem, select
   el.setAttribute("tabindex", "0");
   el.setAttribute("aria-label", marker.label ?? marker.id);
   el.setAttribute("data-testid", `map-marker-${marker.id}`);
-  el.innerHTML = createMarkerSvgHtml(iconForKind(marker), fg, selected ? 20 : 18);
+  el.innerHTML = createMarkerSvgHtml(iconForKind(marker), fg, selected ? 24 : 20);
 }
 
 export function bindActivateEvents(el: HTMLDivElement, handler: () => void): void {
@@ -78,20 +96,20 @@ export function bindActivateEvents(el: HTMLDivElement, handler: () => void): voi
 
 export function createClusterElement(count: number): HTMLDivElement {
   const el = document.createElement("div");
-  el.style.minWidth = "34px";
-  el.style.height = "34px";
-  el.style.paddingLeft = `${space.xs}px`;
-  el.style.paddingRight = `${space.xs}px`;
-  el.style.borderRadius = `${radius.md}px`;
-  el.style.backgroundColor = color.navy;
-  el.style.color = color.onNavy;
-  el.style.border = `2px solid ${color.surface}`;
+  el.style.minWidth = "44px";
+  el.style.height = "44px";
+  el.style.paddingLeft = `${space.sm}px`;
+  el.style.paddingRight = `${space.sm}px`;
+  el.style.borderRadius = `${radius.full}px`;
+  el.style.backgroundColor = color.surfaceAlt;
+  el.style.color = color.primaryStrong;
+  el.style.border = `2px solid ${color.accentSoft}`;
+  el.style.boxShadow = `0 4px 12px ${color.border}`;
   el.style.display = "flex";
   el.style.alignItems = "center";
   el.style.justifyContent = "center";
   el.style.cursor = "pointer";
-  el.style.fontWeight = "700";
-  el.style.fontSize = "13px";
+  el.style.fontSize = "14px";
   el.setAttribute("role", "button");
   el.setAttribute("tabindex", "0");
   el.setAttribute("data-testid", `map-cluster-${count}`);
@@ -101,22 +119,24 @@ export function createClusterElement(count: number): HTMLDivElement {
 
 export function createUserDotElement(): HTMLDivElement {
   const el = document.createElement("div");
-  el.style.width = "14px";
-  el.style.height = "14px";
+  el.style.width = "16px";
+  el.style.height = "16px";
   el.style.borderRadius = `${radius.full}px`;
-  el.style.backgroundColor = color.primary;
-  el.style.border = `3px solid ${color.surface}`;
+  el.style.backgroundColor = color.atmospheric;
+  el.style.border = `3px solid ${color.surfaceAlt}`;
+  el.style.boxShadow = `0 0 0 6px ${color.tintAtmospheric}`;
   el.setAttribute("data-testid", "map-user-location");
   return el;
 }
 
 export function createPinElement(label: string): HTMLDivElement {
   const el = document.createElement("div");
-  el.style.width = "36px";
-  el.style.height = "36px";
-  el.style.borderRadius = `${radius.md}px`;
+  el.style.width = "44px";
+  el.style.height = "44px";
+  el.style.borderRadius = `${radius.full}px`;
   el.style.backgroundColor = color.primary;
-  el.style.border = `2px solid ${color.surface}`;
+  el.style.border = `2.5px solid ${color.surfaceAlt}`;
+  el.style.boxShadow = `0 0 0 6px ${color.tintAtmospheric}, 0 6px 16px ${color.border}`;
   el.style.display = "flex";
   el.style.alignItems = "center";
   el.style.justifyContent = "center";
@@ -124,7 +144,7 @@ export function createPinElement(label: string): HTMLDivElement {
   el.setAttribute("role", "button");
   el.setAttribute("aria-label", label);
   el.setAttribute("data-testid", "map-draggable-pin");
-  el.innerHTML = createMarkerSvgHtml("map-point", color.surface, 20);
+  el.innerHTML = createMarkerSvgHtml("map-point", color.onPrimary, 22);
   return el;
 }
 
@@ -139,7 +159,7 @@ export function setupMapSourcesAndLayers(map: MLMap): void {
       type: "fill",
       source: CELLS_SOURCE_ID,
       paint: {
-        "fill-color": color.navy,
+        "fill-color": color.primary,
         "fill-opacity": ["get", "opacity"],
       },
     });
@@ -155,8 +175,8 @@ export function setupMapSourcesAndLayers(map: MLMap): void {
       type: "fill",
       source: USER_ACC_SOURCE_ID,
       paint: {
-        "fill-color": color.blue,
-        "fill-opacity": 0.15,
+        "fill-color": color.atmospheric,
+        "fill-opacity": 0.2,
       },
     });
   }
@@ -172,8 +192,8 @@ export function setupMapSourcesAndLayers(map: MLMap): void {
       source: LINES_SOURCE_ID,
       filter: ["==", ["get", "kind"], "route"],
       paint: {
-        "line-color": color.navy,
-        "line-width": 3,
+        "line-color": color.primaryStrong,
+        "line-width": 3.5,
       },
     });
     map.addLayer({
@@ -182,7 +202,7 @@ export function setupMapSourcesAndLayers(map: MLMap): void {
       source: LINES_SOURCE_ID,
       filter: ["==", ["get", "kind"], "estimate"],
       paint: {
-        "line-color": color.navy,
+        "line-color": color.onSurfaceVariant,
         "line-width": 2.5,
         "line-dasharray": [2, 2],
       },

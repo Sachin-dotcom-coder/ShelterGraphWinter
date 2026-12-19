@@ -2,10 +2,11 @@ import React from "react";
 import { Platform } from "react-native";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { BottomSheet } from "../../src/components/ui/BottomSheet";
-import { Text } from "../../src/components/ui/Text";
-import { focusForScreenReader } from "../../src/lib/a11y";
-import { useLanguageStore } from "../../src/state/languageStore";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Text } from "@/components/ui/Text";
+import { focusForScreenReader } from "@/lib/a11y";
+import { useLanguageStore } from "@/state/languageStore";
 
 describe("Web compatibility (WEB-2, WEB-5)", () => {
   it("renders BottomSheet cleanly with Platform.OS set to web without throwing", () => {
@@ -38,6 +39,30 @@ describe("Web compatibility (WEB-2, WEB-5)", () => {
       expect(useLanguageStore.getState().hydrated).toBe(true);
     } finally {
       Object.defineProperty(Platform, "OS", { value: originalOs, configurable: true });
+    }
+  });
+
+  it("hides demo console and dev panel when EXPO_PUBLIC_ENABLE_DEV_PANEL and EXPO_PUBLIC_USE_MOCKS are false (APK-B4)", async () => {
+    vi.resetModules();
+    vi.stubEnv("EXPO_PUBLIC_ENABLE_DEV_PANEL", "false");
+    vi.stubEnv("EXPO_PUBLIC_USE_MOCKS", "false");
+    try {
+      const [{ default: IsolatedWelcome }, { AuthProvider: IsolatedAuthProvider }] =
+        await Promise.all([import("../../src/app/index"), import("../../src/auth/AuthProvider")]);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const html = renderToStaticMarkup(
+        <QueryClientProvider client={qc}>
+          <IsolatedAuthProvider>
+            <IsolatedWelcome />
+          </IsolatedAuthProvider>
+        </QueryClientProvider>,
+      );
+      expect(html).toContain("Live API");
+      expect(html).not.toContain("Demo console");
+      expect(html).not.toContain("Developer options");
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
     }
   });
 });

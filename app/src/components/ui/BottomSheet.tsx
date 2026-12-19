@@ -12,8 +12,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { focusForScreenReader } from "@/lib/a11y";
-import { color, overlayScrim, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, overlayScrim, radius, space } from "@/theme/tokens";
 import { ButtonPrimary, ButtonText } from "./Button";
+import { DashedDivider } from "./HairlineGrid";
 import { Text } from "./Text";
 
 export type SheetSnap = "content" | "half" | "full";
@@ -36,8 +37,8 @@ export interface BottomSheetProps {
 }
 
 /**
- * Rounded Theme v2 bottom sheet: opens without blocking transitions,
- * uses top xl corners (24px), pill grabber, 40% navy scrim, and web-safe focus.
+ * Warm Paper v3 bottom sheet: opens without blocking transitions,
+ * uses top xl corners (28px), warm inkFaint pill grabber, 40% warm ink scrim, and web-safe focus.
  */
 export function BottomSheet({
   visible,
@@ -81,7 +82,11 @@ export function BottomSheet({
         <View
           testID={testID}
           accessibilityViewIsModal
-          style={[styles.sheet, { maxHeight, paddingBottom: Math.max(insets.bottom, space.lg) }]}
+          style={[
+            styles.sheet,
+            getElevationStyle("sheet"),
+            { maxHeight, paddingBottom: Math.max(insets.bottom, space.lg) },
+          ]}
         >
           <View style={styles.grabberRow}>
             <View style={styles.grabber} />
@@ -93,26 +98,33 @@ export function BottomSheet({
             style={styles.headerRow}
             {...(Platform.OS === "web" ? ({ tabIndex: -1 } as Record<string, unknown>) : {})}
           >
-            <Text variant="headlineMd" tone="navy" style={styles.title}>
+            <Text variant="headlineMd" tone="default" style={styles.title}>
               {title}
             </Text>
             <ButtonText label={t("btn.close")} onPress={onClose} />
           </View>
+          <DashedDivider />
           <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.bodyContent}>
             {children}
           </ScrollView>
           {confirmAction ? (
-            <View style={styles.confirmFooter}>
-              <ButtonPrimary
-                label={confirmAction.label}
-                onPress={confirmAction.onConfirm}
-                loading={confirmAction.loading}
-                disabled={confirmAction.disabled}
-                pressLockMs={1000}
-                testID={confirmAction.testID}
-              />
-              <ButtonText label={confirmAction.cancelLabel ?? t("btn.cancel")} onPress={onClose} />
-            </View>
+            <>
+              <DashedDivider />
+              <View style={styles.confirmFooter}>
+                <ButtonPrimary
+                  label={confirmAction.label}
+                  onPress={confirmAction.onConfirm}
+                  loading={confirmAction.loading}
+                  disabled={confirmAction.disabled}
+                  pressLockMs={1000}
+                  testID={confirmAction.testID}
+                />
+                <ButtonText
+                  label={confirmAction.cancelLabel ?? t("btn.cancel")}
+                  onPress={onClose}
+                />
+              </View>
+            </>
           ) : null}
         </View>
       </View>
@@ -131,12 +143,9 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: color.surfaceAlt,
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: color.border,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
+    overflow: "hidden",
   },
   grabberRow: {
     alignItems: "center",
@@ -144,9 +153,9 @@ const styles = StyleSheet.create({
     paddingBottom: space.xs,
   },
   grabber: {
-    width: 44,
+    width: 40,
     height: 4,
-    backgroundColor: color.border,
+    backgroundColor: color.inkFaint,
     borderRadius: radius.full,
   },
   headerRow: {
@@ -155,8 +164,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: space.lg,
     paddingBottom: space.sm,
-    borderBottomWidth: 1,
-    borderColor: color.borderSubtle,
   },
   title: {
     flex: 1,
@@ -171,8 +178,6 @@ const styles = StyleSheet.create({
   confirmFooter: {
     paddingHorizontal: space.lg,
     paddingTop: space.md,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
     gap: space.xs,
     alignItems: "center",
   },

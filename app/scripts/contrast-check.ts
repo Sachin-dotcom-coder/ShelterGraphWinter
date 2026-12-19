@@ -25,34 +25,52 @@ interface ContrastCheckPair {
   kind: "text" | "ui";
 }
 
-function parseHex(hex: string): [number, number, number] {
+function parseHexRgba(hex: string): [number, number, number, number] {
   const clean = hex.replace(/^#/, "");
   if (clean.length === 3) {
-    const r = parseInt(clean[0]! + clean[0]!, 16);
-    const g = parseInt(clean[1]! + clean[1]!, 16);
-    const b = parseInt(clean[2]! + clean[2]!, 16);
-    return [r, g, b];
+    return [
+      parseInt(clean[0]! + clean[0]!, 16),
+      parseInt(clean[1]! + clean[1]!, 16),
+      parseInt(clean[2]! + clean[2]!, 16),
+      1,
+    ];
   }
-  if (clean.length !== 6) {
-    throw new Error(`Unsupported hex color format: ${hex}`);
+  if (clean.length === 6) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16),
+      1,
+    ];
   }
-  return [
-    parseInt(clean.slice(0, 2), 16),
-    parseInt(clean.slice(2, 4), 16),
-    parseInt(clean.slice(4, 6), 16),
-  ];
+  if (clean.length === 8) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16),
+      parseInt(clean.slice(6, 8), 16) / 255,
+    ];
+  }
+  throw new Error(`Unsupported hex color format: ${hex}`);
+}
+
+export function compositeHex(fgHex: string, baseHex: string): string {
+  const [fr, fg, fb, fa] = parseHexRgba(fgHex);
+  const [br, bg, bb] = parseHexRgba(baseHex);
+  if (fa >= 1) return `#${[fr, fg, fb].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  const r = Math.round(fr * fa + br * (1 - fa));
+  const g = Math.round(fg * fa + bg * (1 - fa));
+  const b = Math.round(fb * fa + bb * (1 - fa));
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function relativeLuminance(hex: string): number {
-  const [r8, g8, b8] = parseHex(hex);
+  const [r8, g8, b8] = parseHexRgba(hex);
   const channel = (v: number): number => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   };
-  const r = channel(r8);
-  const g = channel(g8);
-  const b = channel(b8);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * channel(r8) + 0.7152 * channel(g8) + 0.0722 * channel(b8);
 }
 
 export function contrastRatio(fgHex: string, bgHex: string): number {
@@ -64,6 +82,8 @@ export function contrastRatio(fgHex: string, bgHex: string): number {
 }
 
 const { colors: c } = loadGeneratedTokens();
+const cream = c.surfaceAlt!;
+const paper = c.surface!;
 
 const PAIRS: ContrastCheckPair[] = [
   {
@@ -71,7 +91,7 @@ const PAIRS: ContrastCheckPair[] = [
     fgName: "on-surface",
     fgHex: c.onSurface!,
     bgName: "surface",
-    bgHex: c.surface!,
+    bgHex: paper,
     minRatio: 4.5,
     kind: "text",
   },
@@ -80,7 +100,7 @@ const PAIRS: ContrastCheckPair[] = [
     fgName: "on-surface",
     fgHex: c.onSurface!,
     bgName: "surface-alt",
-    bgHex: c.surfaceAlt!,
+    bgHex: cream,
     minRatio: 4.5,
     kind: "text",
   },
@@ -89,7 +109,7 @@ const PAIRS: ContrastCheckPair[] = [
     fgName: "on-surface-variant",
     fgHex: c.onSurfaceVariant!,
     bgName: "surface",
-    bgHex: c.surface!,
+    bgHex: paper,
     minRatio: 4.5,
     kind: "text",
   },
@@ -98,124 +118,97 @@ const PAIRS: ContrastCheckPair[] = [
     fgName: "on-surface-variant",
     fgHex: c.onSurfaceVariant!,
     bgName: "surface-alt",
-    bgHex: c.surfaceAlt!,
+    bgHex: cream,
     minRatio: 4.5,
     kind: "text",
   },
   {
-    label: "on-surface / ice",
-    fgName: "on-surface",
-    fgHex: c.onSurface!,
-    bgName: "ice",
-    bgHex: c.ice!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "on-surface / amber-soft",
-    fgName: "on-surface",
-    fgHex: c.onSurface!,
-    bgName: "amber-soft",
-    bgHex: c.amberSoft!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "on-surface / success-soft",
-    fgName: "on-surface",
-    fgHex: c.onSurface!,
-    bgName: "success-soft",
-    bgHex: c.successSoft!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "on-surface / danger-soft",
-    fgName: "on-surface",
-    fgHex: c.onSurface!,
-    bgName: "danger-soft",
-    bgHex: c.dangerSoft!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "white / primary",
-    fgName: "on-primary",
-    fgHex: c.onPrimary!,
-    bgName: "primary",
-    bgHex: c.primary!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "white / navy",
-    fgName: "on-navy",
-    fgHex: c.onNavy!,
-    bgName: "navy",
-    bgHex: c.navy!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "white / blue",
-    fgName: "on-primary",
-    fgHex: c.onPrimary!,
-    bgName: "blue",
-    bgHex: c.blue!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "navy / ice-strong",
-    fgName: "navy",
-    fgHex: c.navy!,
-    bgName: "ice-strong",
-    bgHex: c.iceStrong!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "navy / ice",
-    fgName: "navy",
-    fgHex: c.navy!,
-    bgName: "ice",
-    bgHex: c.ice!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "navy / navy-soft",
-    fgName: "navy",
-    fgHex: c.navy!,
-    bgName: "navy-soft",
-    bgHex: c.navySoft!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "danger / danger-soft",
-    fgName: "danger",
-    fgHex: c.danger!,
-    bgName: "danger-soft",
-    bgHex: c.dangerSoft!,
-    minRatio: 4.5,
-    kind: "text",
-  },
-  {
-    label: "border / surface",
-    fgName: "border",
-    fgHex: c.border!,
+    label: "on-surface-muted / surface",
+    fgName: "on-surface-muted",
+    fgHex: c.onSurfaceMuted!,
     bgName: "surface",
-    bgHex: c.surface!,
+    bgHex: paper,
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "on-primary / primary-strong",
+    fgName: "on-primary",
+    fgHex: c.onPrimary!,
+    bgName: "primary-strong",
+    bgHex: c.primaryStrong!,
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "primary-strong / surface-alt",
+    fgName: "primary-strong",
+    fgHex: c.primaryStrong!,
+    bgName: "surface-alt",
+    bgHex: cream,
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "positive-ink / tint-positive (over cream)",
+    fgName: "positive-ink",
+    fgHex: c.positiveInk!,
+    bgName: "tint-positive",
+    bgHex: compositeHex(c.tintPositive!, cream),
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "heavy-ink / tint-heavy (over cream)",
+    fgName: "heavy-ink",
+    fgHex: c.heavyInk!,
+    bgName: "tint-heavy",
+    bgHex: compositeHex(c.tintHeavy!, cream),
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "warm-ink / tint-warm (over cream)",
+    fgName: "warm-ink",
+    fgHex: c.warmInk!,
+    bgName: "tint-warm",
+    bgHex: compositeHex(c.tintWarm!, cream),
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "atmospheric-ink / tint-atmospheric (over cream)",
+    fgName: "atmospheric-ink",
+    fgHex: c.atmosphericInk!,
+    bgName: "tint-atmospheric",
+    bgHex: compositeHex(c.tintAtmospheric!, cream),
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "on-surface-variant / tint-alert (over cream)",
+    fgName: "on-surface-variant",
+    fgHex: c.onSurfaceVariant!,
+    bgName: "tint-alert",
+    bgHex: compositeHex(c.tintAlert!, cream),
+    minRatio: 4.5,
+    kind: "text",
+  },
+  {
+    label: "alert / tint-alert (icon/non-text UI)",
+    fgName: "alert",
+    fgHex: c.alert!,
+    bgName: "tint-alert",
+    bgHex: compositeHex(c.tintAlert!, cream),
     minRatio: 3.0,
     kind: "ui",
   },
   {
-    label: "border / surface-alt",
-    fgName: "border",
-    fgHex: c.border!,
-    bgName: "surface-alt",
-    bgHex: c.surfaceAlt!,
+    label: "on-primary / primary (icon-only FAB)",
+    fgName: "on-primary",
+    fgHex: c.onPrimary!,
+    bgName: "primary",
+    bgHex: c.primary!,
     minRatio: 3.0,
     kind: "ui",
   },
@@ -253,20 +246,19 @@ function main() {
   if (process.argv.includes("--write-doc")) {
     const repoRoot = path.resolve(import.meta.dirname, "..", "..");
     const docPath = path.join(repoRoot, "docs", "a11y-audit.md");
-    const doc = `# Accessibility & Contrast Audit (Theme v2 / THEME-6)
+    const doc = `# Accessibility & Contrast Audit (Warm Paper v3)
 
 ## Color Contrast Ratios
-Measured using WCAG 2.1 relative luminance formula against \`design.md\` v2 tokens via \`node app/scripts/contrast-check.ts\`:
+Measured using WCAG 2.1 relative luminance formula against \`design.md\` v3 tokens via \`node app/scripts/contrast-check.ts\`:
 
 ${[header, sep, ...mdRows].join("\n")}
 
 ## Non-Color, Touch Target, and Multilingual Accessibility Compliance
-- Every status (\`StatusBadge\`), urgency (\`UrgencyBadge\`), and capacity indicator (\`ShelterCard\` + \`ProgressBar\`) pairs a Solar icon + concise text/mono label.
-- Primary red (\`#E30613\`) is reserved for the single primary CTA per screen, selected map marker ring, and user location dot. Errors and validation states use darker \`danger\` (\`#B3141B\`) with \`danger-soft\` backgrounds and a \`danger-circle\` / \`danger-triangle\` icon.
-- Interactive elements (\`ButtonPrimary\`, \`ButtonSecondary\`, \`ButtonText\`, \`ChipStrip\`, \`Stepper\`, \`Checkbox\`, \`TabBar\`, \`LanguageToggle\`) enforce \`minHeight >= 48\` and \`minWidth >= 48\` (\`IconButton\` 44 px visual with \`hitSlop >= 4\` -> >= 48 dp target).
-- Minimum font size is **12 px** across every typography token (\`label\`, \`caption\`, \`monoData\`, \`tabLabel\`). Hindi uses Noto Sans Devanagari with \`letterSpacing: 0\` and \`lineHeight >= fontSize * 1.5\`.
-- Bottom sheet focus moves safely to the sheet title via \`focusForScreenReader\` (web DOM \`.focus()\` with \`tabIndex={-1}\`, Android/iOS \`AccessibilityInfo.setAccessibilityFocus\`).
-- TalkBack reads Hindi cleanly when a Hindi TTS voice is installed on the Android device; numeric values use Latin digits (\`hi-IN-u-nu-latn\`) in JetBrains Mono.
+- Every status (\`StatusBadge\`), urgency (\`UrgencyBadge\`), and capacity indicator (\`ShelterCard\` + \`ProgressBar\`) pairs a Phosphor duotone icon + concise label.
+- Primary terracotta (\`#C76F4A\`) is used for non-text icons/markers/FAB; all text and labeled primary buttons use AA-passing \`primary-strong\` (\`#A8532F\`). Errors use \`alert\` (\`#B5523B\`) with \`tint-alert\` and a \`warning-circle\` icon.
+- Interactive elements (\`ButtonPrimary\`, \`ButtonSecondary\`, \`ButtonText\`, \`ChipStrip\`, \`Stepper\`, \`Checkbox\`, \`TabBar\`, \`LanguageToggle\`) maintain >= 48 dp touch targets (\`IconButton\` 44 px visual with \`hitSlop >= 4\` -> >= 48 dp target).
+- Readable text is >= 12 px (interactive chips >= 11 px; 10 px eyebrows are decorative only). Hindi uses Noto Serif Devanagari and Noto Sans Devanagari with \`letterSpacing: 0\`, \`italic: false\`, and \`lineHeight >= fontSize * 1.55\`.
+- Bottom sheet focus moves safely to the sheet title via \`focusForScreenReader\`.
 - Responder pickup screen enables \`expo-screen-capture\` \`usePreventScreenCapture()\` (\`FLAG_SECURE\` on Android).
 `;
     fs.writeFileSync(docPath, doc, "utf8");

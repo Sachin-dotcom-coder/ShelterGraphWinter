@@ -2,409 +2,768 @@
 // Run `make tokens` (or `node app/scripts/gen-tokens.ts`) to regenerate.
 
 export const generatedTokens = {
-  "version": 2,
-  "name": "WinterLink Soft Winter Mobile",
+  "version": 3,
+  "name": "WinterLink Warm Paper Mobile",
   "colors": {
-    "primary": "#E30613",
-    "primaryPressed": "#B80510",
+    "primary": "#C76F4A",
+    "primaryStrong": "#A8532F",
     "onPrimary": "#FFFFFF",
-    "navy": "#0B2A4A",
-    "navySoft": "#DCE7F5",
-    "onNavy": "#FFFFFF",
-    "blue": "#1F6FEB",
-    "ice": "#E6F0FA",
-    "iceStrong": "#C9DDF2",
-    "amber": "#F5A623",
-    "amberSoft": "#FFF1D6",
-    "success": "#167A4C",
-    "successSoft": "#DDF3E7",
-    "danger": "#B3141B",
-    "dangerSoft": "#FDE3E4",
-    "surface": "#F3F7FB",
-    "surfaceAlt": "#FFFFFF",
-    "surfaceMuted": "#E3EAF2",
-    "onSurface": "#0A1626",
-    "onSurfaceVariant": "#4A5B70",
-    "onSurfaceMuted": "#C9D6E4",
-    "border": "#768CA3",
-    "borderSubtle": "#C9D6E4",
-    "borderStrong": "#0B2A4A"
+    "surface": "#F5EFE4",
+    "surfaceAlt": "#FBF6EC",
+    "surfaceAlt2": "#EFE7D8",
+    "onSurface": "#2A2622",
+    "onSurfaceVariant": "#6B5F55",
+    "onSurfaceMuted": "#74685D",
+    "inkFaint": "#9A8E82",
+    "border": "#6B5F5526",
+    "accentSoft": "#E6B8A2",
+    "atmospheric": "#B4A7CC",
+    "atmosphericSoft": "#D9CFE6",
+    "semanticPositive": "#9BAE8A",
+    "semanticHeavy": "#6E7E8E",
+    "semanticWarm": "#A77363",
+    "alert": "#B5523B",
+    "positiveInk": "#566B49",
+    "heavyInk": "#4F5E6D",
+    "warmInk": "#8A5546",
+    "atmosphericInk": "#66598A",
+    "tintPrimary": "#C76F4A1A",
+    "tintNeutral": "#6B5F5514",
+    "tintAtmospheric": "#B4A7CC33",
+    "tintPositive": "#9BAE8A33",
+    "tintHeavy": "#6E7E8E26",
+    "tintWarm": "#A7736326",
+    "tintAlert": "#B5523B1F",
+    "inputFill": "#B4A7CC1A",
+    "navFill": "#F5EFE4B8",
+    "scrim": "#2A262266",
+    "illusTerracotta": "#C76F4A",
+    "illusSage": "#9BAE8A",
+    "illusLavender": "#B4A7CC",
+    "illusStorm": "#6E7E8E",
+    "illusClay": "#A77363",
+    "illusPaper": "#F5EFE4",
+    "mapLand": "#F5EFE4",
+    "mapWater": "#C9D3DC",
+    "mapPark": "#DCE5D0",
+    "mapBuilding": "#EBE2D2",
+    "mapRoad": "#FBF6EC",
+    "mapRoadCasing": "#E3D8C6",
+    "mapLabel": "#6B5F55",
+    "mapLabelHalo": "#F5EFE4"
   },
   "typography": {
     "displayXl": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 88,
-      "fontWeight": 700,
-      "lineHeight": 83.6,
-      "letterSpacing": -2.64
+      "fontFamily": "Fraunces",
+      "fontSize": 64,
+      "fontWeight": 400,
+      "lineHeight": 64,
+      "letterSpacing": -1.28
     },
-    "headlineLg": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 24,
-      "fontWeight": 700,
-      "lineHeight": 27.6,
-      "letterSpacing": -0.48
+    "displayLg": {
+      "fontFamily": "Fraunces",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "lineHeight": 34,
+      "letterSpacing": -0.34
+    },
+    "displayMd": {
+      "fontFamily": "Fraunces",
+      "fontSize": 26,
+      "fontWeight": 500,
+      "lineHeight": 29.9,
+      "letterSpacing": -0.13
     },
     "headlineMd": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 18,
-      "fontWeight": 700,
-      "lineHeight": 22.5,
-      "letterSpacing": -0.18
+      "fontFamily": "Fraunces",
+      "fontSize": 20,
+      "fontWeight": 400,
+      "lineHeight": 25,
+      "letterSpacing": 0
     },
-    "bodyMd": {
-      "fontFamily": "Instrument Sans",
+    "bodyLg": {
+      "fontFamily": "Fraunces",
       "fontSize": 16,
       "fontWeight": 400,
-      "lineHeight": 24,
+      "lineHeight": 24.8,
       "letterSpacing": 0
     },
-    "cardTitle": {
-      "fontFamily": "Instrument Sans",
+    "bodyMd": {
+      "fontFamily": "Fraunces",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "lineHeight": 21,
+      "letterSpacing": 0
+    },
+    "bodyNumeric": {
+      "fontFamily": "Fraunces",
       "fontSize": 15,
-      "fontWeight": 700,
-      "lineHeight": 18.75,
-      "letterSpacing": -0.15
+      "fontWeight": 400,
+      "lineHeight": 19.5,
+      "letterSpacing": 0
+    },
+    "dataSm": {
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 500,
+      "lineHeight": 14.4,
+      "letterSpacing": 0.24
+    },
+    "captionItalic": {
+      "fontFamily": "Fraunces",
+      "fontSize": 13,
+      "fontWeight": 400,
+      "lineHeight": 18.2,
+      "letterSpacing": 0
+    },
+    "labelEyebrow": {
+      "fontFamily": "Inter",
+      "fontSize": 10,
+      "fontWeight": 600,
+      "lineHeight": 12,
+      "letterSpacing": 2.8
+    },
+    "labelMeta": {
+      "fontFamily": "Inter",
+      "fontSize": 11,
+      "fontWeight": 500,
+      "lineHeight": 13.2,
+      "letterSpacing": 2.42
+    },
+    "labelMd": {
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 600,
+      "lineHeight": 14.4,
+      "letterSpacing": 0.24
+    },
+    "labelChip": {
+      "fontFamily": "Inter",
+      "fontSize": 11,
+      "fontWeight": 500,
+      "lineHeight": 13.2,
+      "letterSpacing": 0.66
     },
     "button": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 16,
-      "fontWeight": 700,
-      "lineHeight": 19.2,
-      "letterSpacing": 0
-    },
-    "label": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 12,
-      "fontWeight": 700,
-      "lineHeight": 15,
-      "letterSpacing": 0.24
-    },
-    "caption": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 12,
-      "fontWeight": 500,
-      "lineHeight": 16.2,
-      "letterSpacing": 0
-    },
-    "monoData": {
-      "fontFamily": "JetBrains Mono",
-      "fontSize": 12,
-      "fontWeight": 500,
-      "lineHeight": 15,
-      "letterSpacing": 0.24
-    },
-    "tabLabel": {
-      "fontFamily": "Instrument Sans",
-      "fontSize": 12,
-      "fontWeight": 700,
-      "lineHeight": 13.8,
-      "letterSpacing": 0.12
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 600,
+      "lineHeight": 16.8,
+      "letterSpacing": 0.28
     }
   },
+  "fontsHi": {
+    "serif": "Noto Serif Devanagari",
+    "sans": "Noto Sans Devanagari",
+    "lineHeightMultiplier": 1.55,
+    "letterSpacing": 0,
+    "italic": false
+  },
   "rounded": {
-    "none": 0,
-    "sm": 8,
-    "md": 12,
-    "lg": 16,
-    "xl": 24,
+    "sm": 12,
+    "md": 18,
+    "lg": 20,
+    "xl": 28,
     "full": 9999
   },
   "spacing": {
     "xs": 4,
     "sm": 8,
-    "md": 12,
-    "lg": 16,
-    "xl": 24,
-    "xxl": 32,
-    "gutter": 16,
-    "cardPadding": 16,
-    "cardPaddingCompact": 12,
-    "sectionGap": 20
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "gutter": 28,
+    "screenInset": 20,
+    "cardPadding": 24,
+    "cardPaddingCompact": 16,
+    "sectionGap": 40,
+    "touchMin": 48
+  },
+  "shadows": {
+    "card": [
+      {
+        "offsetX": 0,
+        "offsetY": 1,
+        "blurRadius": 0,
+        "spreadDistance": 0,
+        "color": "rgba(255,255,255,0.6)",
+        "inset": true
+      },
+      {
+        "offsetX": 0,
+        "offsetY": 8,
+        "blurRadius": 24,
+        "spreadDistance": -12,
+        "color": "rgba(90,70,50,0.08)"
+      },
+      {
+        "offsetX": 0,
+        "offsetY": 2,
+        "blurRadius": 6,
+        "spreadDistance": -2,
+        "color": "rgba(90,70,50,0.04)"
+      }
+    ],
+    "cardSoft": [
+      {
+        "offsetX": 0,
+        "offsetY": 10,
+        "blurRadius": 30,
+        "spreadDistance": -14,
+        "color": "rgba(90,70,50,0.10)"
+      }
+    ],
+    "cta": [
+      {
+        "offsetX": 0,
+        "offsetY": 8,
+        "blurRadius": 20,
+        "spreadDistance": -6,
+        "color": "rgba(199,111,74,0.55)"
+      }
+    ],
+    "nav": [
+      {
+        "offsetX": 0,
+        "offsetY": 1,
+        "blurRadius": 0,
+        "spreadDistance": 0,
+        "color": "rgba(255,255,255,0.6)",
+        "inset": true
+      },
+      {
+        "offsetX": 0,
+        "offsetY": 18,
+        "blurRadius": 40,
+        "spreadDistance": -18,
+        "color": "rgba(60,40,30,0.25)"
+      }
+    ],
+    "iconButton": [
+      {
+        "offsetX": 0,
+        "offsetY": 4,
+        "blurRadius": 14,
+        "spreadDistance": -6,
+        "color": "rgba(90,70,50,0.15)"
+      }
+    ],
+    "ring": [
+      {
+        "offsetX": 0,
+        "offsetY": 0,
+        "blurRadius": 0,
+        "spreadDistance": 1,
+        "color": "rgba(180,167,204,0.35)"
+      },
+      {
+        "offsetX": 0,
+        "offsetY": 0,
+        "blurRadius": 0,
+        "spreadDistance": 6,
+        "color": "rgba(180,167,204,0.12)"
+      },
+      {
+        "offsetX": 0,
+        "offsetY": 20,
+        "blurRadius": 40,
+        "spreadDistance": -18,
+        "color": "rgba(120,100,150,0.35)"
+      }
+    ],
+    "pin": [
+      {
+        "offsetX": 0,
+        "offsetY": 6,
+        "blurRadius": 14,
+        "spreadDistance": -6,
+        "color": "rgba(60,40,30,0.40)"
+      }
+    ],
+    "sheet": [
+      {
+        "offsetX": 0,
+        "offsetY": -12,
+        "blurRadius": 40,
+        "spreadDistance": -18,
+        "color": "rgba(60,40,30,0.25)"
+      }
+    ]
+  },
+  "gradients": {
+    "cardSoft": [
+      "#FBF6EC",
+      "#F7F0E2"
+    ],
+    "atmosphereTerracotta": {
+      "at": "top-left",
+      "color": "#C76F4A",
+      "alpha": 0.05
+    },
+    "atmosphereLavender": {
+      "at": "bottom-right",
+      "color": "#B4A7CC",
+      "alpha": 0.06
+    }
+  },
+  "motion": {
+    "fast": 150,
+    "base": 220,
+    "easing": "ease-out",
+    "reduceMotion": "replace slides with fades, no parallax or pulses"
   },
   "icons": {
-    "set": "solar",
-    "default_variant": "linear",
-    "active_variant": "bold",
-    "stroke_weight": 1.5,
-    "default_size": 24
+    "set": "phosphor",
+    "default_variant": "duotone",
+    "active_variant": "duotone",
+    "default_size": 22
   },
   "components": {
     "card": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 16,
-      "padding": 16
+      "backgroundColor": "#FBF6EC",
+      "rounded": 20,
+      "padding": 24,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 1,
+          "blurRadius": 0,
+          "spreadDistance": 0,
+          "color": "rgba(255,255,255,0.6)",
+          "inset": true
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 8,
+          "blurRadius": 24,
+          "spreadDistance": -12,
+          "color": "rgba(90,70,50,0.08)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 2,
+          "blurRadius": 6,
+          "spreadDistance": -2,
+          "color": "rgba(90,70,50,0.04)"
+        }
+      ]
+    },
+    "cardSoft": {
+      "gradient": [
+        "#FBF6EC",
+        "#F7F0E2"
+      ],
+      "rounded": 20,
+      "padding": 24,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 10,
+          "blurRadius": 30,
+          "spreadDistance": -14,
+          "color": "rgba(90,70,50,0.10)"
+        }
+      ]
     },
     "buttonPrimary": {
-      "backgroundColor": "#E30613",
-      "pressedBackground": "#B80510",
+      "backgroundColor": "#A8532F",
       "textColor": "#FFFFFF",
       "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 16,
-        "fontWeight": 700,
-        "lineHeight": 19.2,
-        "letterSpacing": 0
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fontWeight": 600,
+        "lineHeight": 16.8,
+        "letterSpacing": 0.28
       },
-      "border": "none",
-      "boxShadow": "none",
-      "rounded": 16,
-      "height": 52,
-      "paddingX": 24
+      "rounded": 9999,
+      "height": 48,
+      "paddingX": 24,
+      "iconSize": 18,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 8,
+          "blurRadius": 20,
+          "spreadDistance": -6,
+          "color": "rgba(199,111,74,0.55)"
+        }
+      ],
+      "pressedBackground": "#8E4426",
+      "disabledBackground": "#EFE7D8",
+      "disabledText": "#74685D"
     },
     "buttonSecondary": {
-      "backgroundColor": "#E6F0FA",
-      "pressedBackground": "#C9DDF2",
-      "textColor": "#0B2A4A",
+      "backgroundColor": "#C76F4A1A",
+      "textColor": "#A8532F",
       "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 16,
-        "fontWeight": 700,
-        "lineHeight": 19.2,
-        "letterSpacing": 0
+        "fontFamily": "Inter",
+        "fontSize": 14,
+        "fontWeight": 600,
+        "lineHeight": 16.8,
+        "letterSpacing": 0.28
       },
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 16,
-      "height": 52,
-      "paddingX": 24
+      "rounded": 9999,
+      "height": 48,
+      "paddingX": 24,
+      "iconSize": 18,
+      "pressedBackground": "#C76F4A2E"
     },
     "buttonText": {
       "backgroundColor": "transparent",
-      "textColor": "#0B2A4A",
+      "textColor": "#A8532F",
       "typography": {
-        "fontFamily": "Instrument Sans",
+        "fontFamily": "Inter",
         "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 15,
+        "fontWeight": 600,
+        "lineHeight": 14.4,
         "letterSpacing": 0.24
       },
-      "border": "none",
-      "boxShadow": "none",
-      "rounded": 12,
-      "paddingX": 16,
-      "paddingY": 8
+      "paddingX": 0,
+      "paddingY": 12,
+      "gap": 4,
+      "iconSize": 14
     },
-    "buttonIcon": {
-      "backgroundColor": "#E6F0FA",
-      "textColor": "#0B2A4A",
-      "border": "none",
-      "boxShadow": "none",
-      "rounded": 9999,
+    "iconButton": {
+      "backgroundColor": "#FBF6EC",
       "size": 44,
-      "iconSize": 20,
-      "pressedBackground": "#C9DDF2"
+      "hitSize": 48,
+      "rounded": 9999,
+      "iconSize": 22,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 4,
+          "blurRadius": 14,
+          "spreadDistance": -6,
+          "color": "rgba(90,70,50,0.15)"
+        }
+      ]
     },
     "inputText": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
+      "backgroundColor": "#B4A7CC1A",
+      "textColor": "#2A2622",
       "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 16,
+        "fontFamily": "Fraunces",
+        "fontSize": 14,
         "fontWeight": 400,
-        "lineHeight": 24,
+        "lineHeight": 21,
         "letterSpacing": 0
       },
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 12,
-      "height": 52,
-      "paddingX": 16,
-      "focusRingColor": "#0B2A4A"
+      "rounded": 18,
+      "paddingX": 20,
+      "paddingY": 16,
+      "focusRing": "#B4A7CC"
     },
     "chip": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
+      "backgroundColor": "#6B5F5514",
+      "textColor": "#6B5F55",
       "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 15,
-        "letterSpacing": 0.24
+        "fontFamily": "Inter",
+        "fontSize": 11,
+        "fontWeight": 500,
+        "lineHeight": 13.2,
+        "letterSpacing": 0.66
       },
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
       "rounded": 9999,
-      "height": 40,
-      "paddingX": 16,
-      "paddingY": 8
+      "paddingX": 12,
+      "paddingY": 6
     },
     "chipActive": {
-      "backgroundColor": "#0B2A4A",
-      "textColor": "#FFFFFF",
+      "backgroundColor": "#C76F4A1A",
+      "textColor": "#A8532F",
       "typography": {
-        "fontFamily": "Instrument Sans",
+        "fontFamily": "Inter",
         "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 15,
+        "fontWeight": 600,
+        "lineHeight": 14.4,
         "letterSpacing": 0.24
       },
-      "borderColor": "#0B2A4A",
-      "borderWidth": 1,
-      "boxShadow": "none",
       "rounded": 9999,
-      "height": 40,
       "paddingX": 16,
-      "paddingY": 8
+      "paddingY": 10,
+      "gap": 8
     },
-    "badgePill": {
-      "backgroundColor": "#E6F0FA",
-      "textColor": "#0B2A4A",
+    "segmentedControl": {
+      "backgroundColor": "#6B5F5514",
+      "rounded": 9999,
+      "padding": 4,
+      "segmentHeight": 40,
+      "activeBackground": "#FBF6EC",
+      "activeText": "#A8532F",
+      "inactiveText": "#6B5F55",
       "typography": {
-        "fontFamily": "Instrument Sans",
+        "fontFamily": "Inter",
         "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 15,
+        "fontWeight": 600,
+        "lineHeight": 14.4,
         "letterSpacing": 0.24
+      }
+    },
+    "statusPill": {
+      "typography": {
+        "fontFamily": "Inter",
+        "fontSize": 11,
+        "fontWeight": 500,
+        "lineHeight": 13.2,
+        "letterSpacing": 0.66
       },
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
       "rounded": 9999,
       "paddingX": 10,
-      "paddingY": 4
-    },
-    "avatar": {
-      "backgroundColor": "#E6F0FA",
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 9999,
-      "size": 56
-    },
-    "listRow": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 16,
-      "paddingX": 16,
-      "paddingY": 12,
-      "gap": 12
-    },
-    "progressBar": {
-      "backgroundColor": "#E3EAF2",
-      "textColor": "#0B2A4A",
-      "border": "none",
-      "boxShadow": "none",
-      "rounded": 9999,
-      "height": 8
-    },
-    "topAppBar": {
-      "backgroundColor": "#F3F7FB",
-      "textColor": "#0A1626",
-      "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 15,
-        "letterSpacing": 0.24
-      },
-      "borderColor": "#C9D6E4",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 0,
-      "height": 56
-    },
-    "tabBar": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
-      "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 13.8,
-        "letterSpacing": 0.12
-      },
-      "borderColor": "#C9D6E4",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 24,
-      "height": 64
-    },
-    "tabItemActive": {
-      "backgroundColor": "#DCE7F5",
-      "textColor": "#0B2A4A",
-      "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 13.8,
-        "letterSpacing": 0.12
-      },
-      "border": "none",
-      "boxShadow": "none",
-      "rounded": 16
-    },
-    "tabItemInactive": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#4A5B70",
-      "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 13.8,
-        "letterSpacing": 0.12
-      },
-      "border": "none",
-      "boxShadow": "none",
-      "rounded": 16
+      "paddingY": 5,
+      "gap": 6,
+      "iconSize": 14
     },
     "noticeBanner": {
-      "backgroundColor": "#E6F0FA",
-      "textColor": "#0A1626",
+      "backgroundColor": "#B4A7CC33",
+      "textColor": "#6B5F55",
       "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 500,
-        "lineHeight": 16.2,
+        "fontFamily": "Fraunces",
+        "fontSize": 14,
+        "fontWeight": 400,
+        "lineHeight": 21,
         "letterSpacing": 0
       },
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 12,
-      "minHeight": 36
+      "rounded": 18,
+      "padding": 14,
+      "gap": 10,
+      "iconSize": 20
     },
     "shelterCard": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 16,
-      "padding": 16
+      "backgroundColor": "#FBF6EC",
+      "rounded": 20,
+      "padding": 16,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 1,
+          "blurRadius": 0,
+          "spreadDistance": 0,
+          "color": "rgba(255,255,255,0.6)",
+          "inset": true
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 8,
+          "blurRadius": 24,
+          "spreadDistance": -12,
+          "color": "rgba(90,70,50,0.08)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 2,
+          "blurRadius": 6,
+          "spreadDistance": -2,
+          "color": "rgba(90,70,50,0.04)"
+        }
+      ],
+      "washSize": 52
     },
-    "statusTimelineStep": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
-      "typography": {
-        "fontFamily": "Instrument Sans",
-        "fontSize": 12,
-        "fontWeight": 700,
-        "lineHeight": 15,
-        "letterSpacing": 0.24
-      },
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "rounded": 16,
-      "minHeight": 56
+    "avatar": {
+      "size": 52,
+      "rounded": 9999
+    },
+    "avatarHero": {
+      "size": 168,
+      "rounded": 9999,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 0,
+          "blurRadius": 0,
+          "spreadDistance": 1,
+          "color": "rgba(180,167,204,0.35)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 0,
+          "blurRadius": 0,
+          "spreadDistance": 6,
+          "color": "rgba(180,167,204,0.12)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 20,
+          "blurRadius": 40,
+          "spreadDistance": -18,
+          "color": "rgba(120,100,150,0.35)"
+        }
+      ]
+    },
+    "listRow": {
+      "backgroundColor": "transparent",
+      "paddingY": 20,
+      "gap": 20
+    },
+    "progressBar": {
+      "height": 8,
+      "rounded": 9999,
+      "track": "#6B5F5514",
+      "fill": "#C76F4A"
+    },
+    "stepperDots": {
+      "dotSize": 12,
+      "dotActiveSize": 16,
+      "line": "#6B5F5526",
+      "done": "#C76F4A",
+      "currentRing": [
+        {
+          "offsetX": 0,
+          "offsetY": 0,
+          "blurRadius": 0,
+          "spreadDistance": 1,
+          "color": "rgba(180,167,204,0.35)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 0,
+          "blurRadius": 0,
+          "spreadDistance": 6,
+          "color": "rgba(180,167,204,0.12)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 20,
+          "blurRadius": 40,
+          "spreadDistance": -18,
+          "color": "rgba(120,100,150,0.35)"
+        }
+      ]
     },
     "bottomSheet": {
-      "backgroundColor": "#FFFFFF",
-      "textColor": "#0A1626",
-      "borderColor": "#768CA3",
-      "borderWidth": 1,
-      "boxShadow": "none",
-      "rounded": 24
+      "backgroundColor": "#FBF6EC",
+      "roundedTop": 28,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": -12,
+          "blurRadius": 40,
+          "spreadDistance": -18,
+          "color": "rgba(60,40,30,0.25)"
+        }
+      ],
+      "grabber": {
+        "width": 40,
+        "height": 4,
+        "color": "#9A8E82"
+      },
+      "scrim": "#2A262266"
+    },
+    "topAppBar": {
+      "backgroundColor": "transparent",
+      "height": 56,
+      "paddingX": 28
+    },
+    "tabBar": {
+      "backgroundColor": "#F5EFE4B8",
+      "rounded": 28,
+      "height": 64,
+      "paddingX": 12,
+      "paddingY": 10,
+      "blur": 18,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 1,
+          "blurRadius": 0,
+          "spreadDistance": 0,
+          "color": "rgba(255,255,255,0.6)",
+          "inset": true
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 18,
+          "blurRadius": 40,
+          "spreadDistance": -18,
+          "color": "rgba(60,40,30,0.25)"
+        }
+      ],
+      "fallbackBackground": "#F5EFE4F2"
+    },
+    "tabItemActive": {
+      "backgroundColor": "#C76F4A1A",
+      "textColor": "#A8532F",
+      "typography": {
+        "fontFamily": "Inter",
+        "fontSize": 12,
+        "fontWeight": 600,
+        "lineHeight": 14.4,
+        "letterSpacing": 0.24
+      },
+      "rounded": 9999,
+      "paddingX": 16,
+      "paddingY": 10,
+      "gap": 8
+    },
+    "tabItemInactive": {
+      "backgroundColor": "transparent",
+      "textColor": "#6B5F55",
+      "rounded": 9999,
+      "paddingX": 12,
+      "paddingY": 10,
+      "iconSize": 22
+    },
+    "fab": {
+      "backgroundColor": "#C76F4A",
+      "textColor": "#FFFFFF",
+      "size": 48,
+      "rounded": 9999,
+      "iconSize": 20,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 8,
+          "blurRadius": 20,
+          "spreadDistance": -6,
+          "color": "rgba(199,111,74,0.55)"
+        }
+      ]
+    },
+    "mapPin": {
+      "size": 40,
+      "sizeSelected": 52,
+      "backgroundColor": "#FBF6EC",
+      "iconColor": "#A8532F",
+      "rounded": 9999,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 6,
+          "blurRadius": 14,
+          "spreadDistance": -6,
+          "color": "rgba(60,40,30,0.40)"
+        }
+      ]
+    },
+    "mapControl": {
+      "backgroundColor": "#FBF6EC",
+      "size": 44,
+      "rounded": 9999,
+      "shadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 4,
+          "blurRadius": 14,
+          "spreadDistance": -6,
+          "color": "rgba(90,70,50,0.15)"
+        }
+      ]
+    },
+    "emptyState": {
+      "washSize": 120,
+      "titleTypography": {
+        "fontFamily": "Fraunces",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "lineHeight": 25,
+        "letterSpacing": 0
+      },
+      "bodyTypography": {
+        "fontFamily": "Fraunces",
+        "fontSize": 14,
+        "fontWeight": 400,
+        "lineHeight": 21,
+        "letterSpacing": 0
+      }
     }
   }
 } as const;
@@ -414,3 +773,4 @@ export type ColorToken = keyof typeof generatedTokens.colors;
 export type TypographyToken = keyof typeof generatedTokens.typography;
 export type SpacingToken = keyof typeof generatedTokens.spacing;
 export type RoundedToken = keyof typeof generatedTokens.rounded;
+export type ShadowToken = keyof typeof generatedTokens.shadows;

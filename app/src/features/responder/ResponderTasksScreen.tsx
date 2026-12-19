@@ -16,7 +16,9 @@ import {
   ButtonText,
   ScreenRedGuardProvider,
 } from "@/components/ui/Button";
+import { DashedDivider } from "@/components/ui/HairlineGrid";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { estimateTravelMinutes, haversineKm } from "@/lib/geo";
 import { formatEta, type FormatLang } from "@/lib/format";
@@ -26,7 +28,7 @@ import { queryKeys } from "@/state/queryClient";
 import { useApiMutation } from "@/state/useApiMutation";
 import { useOnlineFocusWiring, usePollWhileFocused } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { useScreenCaptureGuard } from "./useScreenCaptureGuard";
 
 export function ResponderTasksScreen(): ReactElement {
@@ -166,77 +168,85 @@ export function ResponderTasksScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <ScrollView
-        style={styles.root}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={assignmentsQuery.isRefetching}
-            onRefresh={() => void assignmentsQuery.refetch()}
-          />
-        }
-      >
-        {singleBanner}
-
-        <View style={styles.jobCard} testID={TEST_IDS.responderHeroGroup}>
-          <View style={styles.jobTopRow}>
-            <Text variant="headlineLg" style={styles.jobTitle}>
-              {groupLabel}
-            </Text>
-            <StatusBadge status={activeAssignment.status} />
-          </View>
-          <Text variant="bodyMd">{destName}</Text>
-          <Text variant="monoData" tone="muted">
-            {estEta !== null ? formatEta(estEta, lang) : t("label.etaUnavailable")}
-          </Text>
-        </View>
-
-        {activeAssignment.status === "NEEDS_REVIEW" ? null : nextAction && friendlyActionLabel ? (
-          <ButtonPrimary
-            testID={TEST_IDS.responderNextActionBtn}
-            label={isOnline ? friendlyActionLabel : t("msg.offlineDisabled")}
-            icon={nextAction.nextStatus === "PICKED_UP" ? "bus" : "home-2"}
-            disabled={!isOnline}
-            onPress={() => {
-              transitionMutation.clearErrors();
-              setConfirmOpen(true);
-            }}
-          />
-        ) : null}
-
-        <ButtonSecondary
-          label={t("btn.openMap")}
-          icon="routing-2"
-          onPress={() => router.push("/responder/map")}
-        />
-
-        <View style={styles.detailsCard}>
-          <View style={styles.detailsHeader}>
-            <ButtonText
-              label={t("btn.details")}
-              icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
-              onPress={() => setDetailsOpen((v) => !v)}
+      <PaperBackground>
+        <ScrollView
+          style={styles.root}
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={assignmentsQuery.isRefetching}
+              onRefresh={() => void assignmentsQuery.refetch()}
             />
-            <FreshnessCaption
-              updatedAt={assignmentsQuery.dataUpdatedAt}
-              isStale={assignmentsQuery.isError}
-            />
-          </View>
-          {detailsOpen ? (
-            <View style={styles.detailsBody}>
-              <Text variant="monoData" tone="muted">
-                {t("label.pickupCoords")}:{" "}
-                {pickupCoords
-                  ? `${pickupCoords.lat.toFixed(5)}, ${pickupCoords.lng.toFixed(5)}`
-                  : t("label.approximate")}
+          }
+        >
+          {singleBanner}
+
+          <View
+            style={[styles.jobCard, getElevationStyle("card")]}
+            testID={TEST_IDS.responderHeroGroup}
+          >
+            <View style={styles.jobTopRow}>
+              <Text variant="displayMd" style={styles.jobTitle}>
+                {groupLabel}
               </Text>
-              <Text variant="monoData" tone="muted">
-                {`${activeAssignment.id.toUpperCase()} · ${activeAssignment.requestId.toUpperCase()} · v${activeAssignment.version}`}
-              </Text>
+              <StatusBadge status={activeAssignment.status} />
             </View>
+            <Text variant="bodyMd">{destName}</Text>
+            <Text variant="dataSm" tone="muted">
+              {estEta !== null ? formatEta(estEta, lang) : t("label.etaUnavailable")}
+            </Text>
+          </View>
+
+          {activeAssignment.status === "NEEDS_REVIEW" ? null : nextAction && friendlyActionLabel ? (
+            <ButtonPrimary
+              testID={TEST_IDS.responderNextActionBtn}
+              label={isOnline ? friendlyActionLabel : t("msg.offlineDisabled")}
+              icon={nextAction.nextStatus === "PICKED_UP" ? "bus" : "home-2"}
+              disabled={!isOnline}
+              onPress={() => {
+                transitionMutation.clearErrors();
+                setConfirmOpen(true);
+              }}
+            />
           ) : null}
-        </View>
-      </ScrollView>
+
+          <ButtonSecondary
+            label={t("btn.openMap")}
+            icon="routing-2"
+            onPress={() => router.push("/responder/map")}
+          />
+
+          <View style={[styles.detailsCard, getElevationStyle("card")]}>
+            <View style={styles.detailsHeader}>
+              <ButtonText
+                label={t("btn.details")}
+                icon={detailsOpen ? "alt-arrow-up" : "alt-arrow-down"}
+                onPress={() => setDetailsOpen((v) => !v)}
+              />
+              <FreshnessCaption
+                updatedAt={assignmentsQuery.dataUpdatedAt}
+                isStale={assignmentsQuery.isError}
+              />
+            </View>
+            {detailsOpen ? (
+              <>
+                <DashedDivider />
+                <View style={styles.detailsBody}>
+                  <Text variant="dataSm" tone="muted">
+                    {t("label.pickupCoords")}:{" "}
+                    {pickupCoords
+                      ? `${pickupCoords.lat.toFixed(5)}, ${pickupCoords.lng.toFixed(5)}`
+                      : t("label.approximate")}
+                  </Text>
+                  <Text variant="dataSm" tone="muted">
+                    {`${activeAssignment.id.toUpperCase()} · ${activeAssignment.requestId.toUpperCase()} · v${activeAssignment.version}`}
+                  </Text>
+                </View>
+              </>
+            ) : null}
+          </View>
+        </ScrollView>
+      </PaperBackground>
 
       <BottomSheet
         visible={confirmOpen && Boolean(nextAction)}
@@ -287,21 +297,19 @@ export function ResponderTasksScreen(): ReactElement {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
   },
   content: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
     paddingBottom: space.xxl,
   },
   pad: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
   },
   jobCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
     gap: space.sm,
@@ -317,8 +325,6 @@ const styles = StyleSheet.create({
   },
   detailsCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.md,
     gap: space.xs,
@@ -331,8 +337,6 @@ const styles = StyleSheet.create({
   detailsBody: {
     gap: space.xs,
     paddingTop: space.xs,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
   },
   freshnessWrap: {
     alignItems: "flex-start",
@@ -341,17 +345,17 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   skeletonWrap: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
   },
   skeletonHero: {
     height: 150,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
   skeletonBox: {
     height: 180,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.lg,
   },
 });

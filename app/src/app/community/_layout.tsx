@@ -7,10 +7,13 @@ import { BottomSheet } from "../../components/ui/BottomSheet";
 import { Icon } from "../../components/ui/Icon";
 import { TabBar, TopAppBar } from "../../components/ui/NavigationChrome";
 import { NoticeBanner } from "../../components/ui/NoticeBanner";
+import { PaperBackground } from "../../components/ui/PaperBackground";
 import { Text } from "../../components/ui/Text";
 import { useOnlineFocusWiring } from "../../state/useOnlineFocus";
 import { TEST_IDS } from "../../testing/ids";
-import { color, space } from "../../theme/tokens";
+import { radius, space } from "../../theme/tokens";
+
+export { RouteErrorBoundary as ErrorBoundary } from "../../components/RouteErrorBoundary";
 
 export default function CommunityLayout() {
   const { t } = useTranslation();
@@ -33,15 +36,20 @@ export default function CommunityLayout() {
 
   return (
     <RoleGate allowedRole="COMMUNITY">
-      <View style={styles.container}>
+      <PaperBackground>
         <TopAppBar
           title={t("title.app")}
           onBack={pathname !== "/community" ? () => router.back() : undefined}
         />
         <View style={styles.slimBar} testID={TEST_IDS.disclaimerBanner}>
           <View style={styles.slimLeft}>
-            <Icon name="info-circle" variant="linear" size={16} tone="navy" />
-            <Text variant="caption" tone="navy" numberOfLines={1} style={styles.slimText}>
+            <Icon name="info-circle" size={16} colorToken="atmosphericInk" />
+            <Text
+              variant="captionItalic"
+              tone="atmospheric"
+              numberOfLines={1}
+              style={styles.slimText}
+            >
               {t("msg.disclaimerSlim")}
             </Text>
           </View>
@@ -51,7 +59,7 @@ export default function CommunityLayout() {
             onPress={() => setInfoOpen(true)}
             style={styles.infoHit}
           >
-            <Icon name="info-circle" variant="bold" size={16} tone="navy" />
+            <Icon name="info-circle" size={16} colorToken="atmosphericInk" />
           </Pressable>
         </View>
 
@@ -91,22 +99,19 @@ export default function CommunityLayout() {
         >
           <Text variant="bodyMd">{t("legal.disclaimerFull")}</Text>
         </BottomSheet>
-      </View>
+      </PaperBackground>
     </RoleGate>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: color.surface,
-  },
   slimBar: {
     minHeight: 40,
-    backgroundColor: color.ice,
-    borderBottomWidth: 1,
-    borderColor: color.borderSubtle,
-    paddingLeft: space.lg,
+    backgroundColor: "transparent",
+    marginHorizontal: space.gutter,
+    marginBottom: space.xs,
+    borderRadius: radius.md,
+    paddingLeft: space.md,
     paddingRight: space.xs,
     flexDirection: "row",
     alignItems: "center",

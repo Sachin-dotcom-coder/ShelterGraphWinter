@@ -1,15 +1,17 @@
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { color, radius, space } from "@/theme/tokens";
+import { environment } from "@/config/environment";
 import { TEST_IDS } from "@/testing/ids";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { Badge } from "./Badges";
 import { IconButton } from "./Button";
-import { Icon } from "./Icon";
+import { Icon, type WinterIconName } from "./Icon";
 import { LanguageToggle } from "./LanguageToggle";
 import { Text } from "./Text";
-import type { SolarIconName } from "../../../assets/icons/solar";
+import { WatercolorWash } from "./WatercolorWash";
 
 export type RoleLabel = "COMMUNITY" | "COORDINATOR" | "RESPONDER";
 
@@ -51,17 +53,17 @@ export function TopAppBar({
                 accessibilityLabel={t("btn.back")}
               />
             ) : (
-              <View style={styles.brandMark}>
-                <Icon name="home-2" variant="bold" size={20} colorToken="navy" />
-              </View>
+              <WatercolorWash variant="terracotta" size={40}>
+                <Icon name="home-2" size={20} colorToken="surface" />
+              </WatercolorWash>
             ))}
         </View>
         <View style={styles.appBarTitleCell}>
-          <Text variant="headlineMd" tone="navy" numberOfLines={1}>
+          <Text variant="displayMd" tone="default" numberOfLines={1} style={styles.appBarTitle}>
             {title}
           </Text>
           {showRoleTag && role ? (
-            <Badge label={t(ROLE_KEY[role])} pillTone="ice" testID={TEST_IDS.roleChip} />
+            <Badge label={t(ROLE_KEY[role])} pillTone="atmospheric" testID={TEST_IDS.roleChip} />
           ) : null}
         </View>
         <View style={styles.appBarRight}>{rightAction ?? <LanguageToggle />}</View>
@@ -73,7 +75,7 @@ export function TopAppBar({
 export interface TabBarItem {
   key: string;
   label: string;
-  icon: SolarIconName;
+  icon: WinterIconName;
   accessibilityLabel?: string;
 }
 
@@ -85,79 +87,81 @@ export interface TabBarProps {
 
 export function TabBar({ items, activeKey, onSelect }: TabBarProps): ReactElement {
   const insets = useSafeAreaInsets();
-  const bottomFillerHeight = Math.max(insets.bottom, space.sm);
+  const bottomOffset = Math.max(insets.bottom, space.sm);
+  const iconOnlyInactive = items.length >= 4;
+  const useBlur = !environment.lowFx && Platform.OS !== "web";
 
-  return (
-    <View
-      style={[styles.tabBarWrapper, { paddingBottom: bottomFillerHeight }]}
-      testID={TEST_IDS.tabBar}
-    >
-      <View style={styles.tabGrid}>
-        {items.map((item) => {
-          const active = item.key === activeKey;
-          return (
-            <Pressable
-              key={item.key}
-              testID={TEST_IDS.tabItem(item.key)}
-              accessibilityRole="tab"
-              accessibilityLabel={item.accessibilityLabel ?? item.label}
-              accessibilityState={{ selected: active }}
-              onPress={() => onSelect(item.key)}
-              style={({ pressed }) => [
-                styles.tabItem,
-                active ? styles.tabActive : pressed ? styles.tabPressed : undefined,
-              ]}
-            >
-              <View style={styles.tabInner}>
-                <Icon
-                  name={item.icon}
-                  variant={active ? "bold" : "linear"}
-                  size={20}
-                  colorToken={active ? "navy" : "onSurfaceVariant"}
-                />
+  const tabGrid = (
+    <View style={styles.tabGrid}>
+      {items.map((item) => {
+        const active = item.key === activeKey;
+        const showLabel = active || !iconOnlyInactive;
+        return (
+          <Pressable
+            key={item.key}
+            testID={TEST_IDS.tabItem(item.key)}
+            accessibilityRole="tab"
+            accessibilityLabel={item.accessibilityLabel ?? item.label}
+            accessibilityState={{ selected: active }}
+            onPress={() => onSelect(item.key)}
+            style={({ pressed }) => [
+              styles.tabItem,
+              active ? styles.tabActive : pressed ? styles.tabPressed : undefined,
+            ]}
+          >
+            <View style={styles.tabInner}>
+              <Icon
+                name={item.icon}
+                size={20}
+                colorToken={active ? "primaryStrong" : "onSurfaceVariant"}
+              />
+              {showLabel ? (
                 <Text
-                  variant="tabLabel"
+                  variant="labelMd"
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.8}
-                  style={{
-                    color: active ? color.navy : color.onSurfaceVariant,
-                  }}
+                  tone={active ? "primary" : "muted"}
                 >
                   {item.label}
                 </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+              ) : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  return (
+    <View
+      style={[styles.tabBarOuter, getElevationStyle("nav"), { marginBottom: bottomOffset }]}
+      testID={TEST_IDS.tabBar}
+    >
+      {useBlur ? (
+        <BlurView intensity={18} tint="light" style={styles.tabBarBlur}>
+          {tabGrid}
+        </BlurView>
+      ) : (
+        <View style={[styles.tabBarBlur, styles.tabBarFallback]}>{tabGrid}</View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   appBarOuter: {
-    backgroundColor: color.surface,
-    borderBottomWidth: 1,
-    borderColor: color.borderSubtle,
+    backgroundColor: "transparent",
   },
   appBarRow: {
     minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.gutter,
     gap: space.sm,
   },
   appBarLeft: {
     minWidth: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandMark: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: color.ice,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -166,29 +170,36 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
+    minWidth: 0,
+  },
+  appBarTitle: {
+    flexShrink: 1,
   },
   appBarRight: {
     alignItems: "flex-end",
     justifyContent: "center",
   },
-  tabBarWrapper: {
-    backgroundColor: color.surfaceAlt,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    paddingTop: space.sm,
+  tabBarOuter: {
+    marginHorizontal: space.md,
+    borderRadius: radius.xl,
+    overflow: "hidden",
+  },
+  tabBarBlur: {
+    paddingVertical: space.sm,
     paddingHorizontal: space.sm,
   },
+  tabBarFallback: {
+    backgroundColor: color.navFill,
+  },
   tabGrid: {
-    minHeight: 60,
+    minHeight: 52,
     flexDirection: "row",
     gap: space.xs,
   },
   tabItem: {
     flex: 1,
-    minHeight: 52,
-    borderRadius: radius.lg,
+    minHeight: 48,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.xs,
@@ -201,9 +212,9 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   tabActive: {
-    backgroundColor: color.navySoft,
+    backgroundColor: color.tintPrimary,
   },
   tabPressed: {
-    backgroundColor: color.ice,
+    backgroundColor: color.tintNeutral,
   },
 });

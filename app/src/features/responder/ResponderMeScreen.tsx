@@ -12,8 +12,9 @@ import { queryKeys } from "@/state/queryClient";
 import { StatusBadge } from "@/components/ui/Badges";
 import { ButtonSecondary, ScreenRedGuardProvider } from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 export function ResponderMeScreen(): ReactElement {
   const { t } = useTranslation();
@@ -28,49 +29,53 @@ export function ResponderMeScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        <View style={styles.headerCard}>
-          <Text variant="headlineLg">{t("title.responderProfile")}</Text>
-          <RoleChip role={role} />
-        </View>
+      <PaperBackground>
+        <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+          <View style={[styles.headerCard, getElevationStyle("card")]}>
+            <Text variant="displayMd">{t("title.responderProfile")}</Text>
+            <RoleChip role={role} />
+          </View>
 
-        <DataGrid
-          items={[
-            { label: t("label.userId"), value: membership?.id.toUpperCase() ?? "--", mono: true },
-            {
-              label: t("label.workspace"),
-              value: membership?.workspaceId.toUpperCase() ?? "--",
-              mono: true,
-            },
-            { label: t("label.availability"), value: t("label.open") },
-            {
-              label: t("label.build"),
-              value: isMockMode ? t("label.demoData") : t("label.liveApi"),
-              mono: true,
-            },
-            {
-              label: t("label.activeJobs"),
-              value: assignments.data ? String(assignments.data.length) : t("label.statusUnknown"),
-              mono: true,
-            },
-          ]}
-        />
+          <DataGrid
+            items={[
+              { label: t("label.userId"), value: membership?.id.toUpperCase() ?? "--", mono: true },
+              {
+                label: t("label.workspace"),
+                value: membership?.workspaceId.toUpperCase() ?? "--",
+                mono: true,
+              },
+              { label: t("label.availability"), value: t("label.open") },
+              {
+                label: t("label.build"),
+                value: isMockMode ? t("label.demoData") : t("label.liveApi"),
+                mono: true,
+              },
+              {
+                label: t("label.activeJobs"),
+                value: assignments.data
+                  ? String(assignments.data.length)
+                  : t("label.statusUnknown"),
+                mono: true,
+              },
+            ]}
+          />
 
-        <View style={styles.statusWrap}>
-          <StatusBadge status="AVAILABLE" />
-          <NoticeBanner variant="info" message={t("msg.availabilityMvp")} />
-        </View>
+          <View style={styles.statusWrap}>
+            <StatusBadge status="AVAILABLE" />
+            <NoticeBanner variant="info" message={t("msg.availabilityMvp")} />
+          </View>
 
-        <ButtonSecondary
-          label={t("btn.devPanel")}
-          icon="test-tube"
-          onPress={() => router.push("/dev/panel")}
-        />
+          <ButtonSecondary
+            label={t("btn.devPanel")}
+            icon="test-tube"
+            onPress={() => router.push("/dev/panel")}
+          />
 
-        {auth.status === "signed-in" ? (
-          <ButtonSecondary label={t("btn.signOut")} onPress={() => void auth.logout()} />
-        ) : null}
-      </ScrollView>
+          {auth.status === "signed-in" ? (
+            <ButtonSecondary label={t("btn.signOut")} onPress={() => void auth.logout()} />
+          ) : null}
+        </ScrollView>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
@@ -78,16 +83,14 @@ export function ResponderMeScreen(): ReactElement {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
   },
   content: {
-    padding: space.lg,
+    padding: space.gutter,
     gap: space.md,
   },
   headerCard: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
     flexDirection: "row",

@@ -21,7 +21,7 @@ export function getDensityForRole(role: Role): DensityTokens {
       cardPadding: spacing.cardPaddingCompact,
       rowPaddingY: spacing.md,
       rowGap: spacing.sm,
-      sectionGap: spacing.md,
+      sectionGap: spacing.lg,
     };
   }
   return {

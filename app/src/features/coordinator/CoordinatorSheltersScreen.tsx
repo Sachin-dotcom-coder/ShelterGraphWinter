@@ -15,13 +15,14 @@ import { ScreenRedGuardProvider } from "@/components/ui/Button";
 import { ChipStrip } from "@/components/ui/ChipStrip";
 import { HeroNumeral } from "@/components/ui/HeroNumeral";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
+import { PaperBackground } from "@/components/ui/PaperBackground";
 import { Text } from "@/components/ui/Text";
 import { getMockSheltersDetailed } from "@/mocks/transport";
 import { queryKeys } from "@/state/queryClient";
 import { useMapSelectionStore } from "@/state/stores";
 import { useOnlineFocusWiring } from "@/state/useOnlineFocus";
 import { TEST_IDS } from "@/testing/ids";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { CoordinatorHeaderStrip } from "./CoordinatorHeaderStrip";
 import { useCloseShelterMutation } from "./mutations";
 
@@ -101,7 +102,7 @@ export function CoordinatorSheltersScreen(): ReactElement {
 
   return (
     <ScreenRedGuardProvider>
-      <View style={styles.root}>
+      <PaperBackground>
         <CoordinatorHeaderStrip state={state} />
 
         <FlashList
@@ -171,8 +172,8 @@ export function CoordinatorSheltersScreen(): ReactElement {
                 accessibilityLabel={`${affectedCommitments.length} ${t("title.affectedCommitments")}`}
               />
               {affectedCommitments.map((asg) => (
-                <View key={asg.id} style={styles.affectedRow}>
-                  <Text variant="monoData">
+                <View key={asg.id} style={[styles.affectedRow, getElevationStyle("cardSoft")]}>
+                  <Text variant="dataSm">
                     {`${asg.requestId.toUpperCase()} · ${asg.status} · ${
                       asg.teamId ?? t("label.selfTravel")
                     }`}
@@ -189,21 +190,17 @@ export function CoordinatorSheltersScreen(): ReactElement {
             </View>
           ) : null}
         </BottomSheet>
-      </View>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: color.surface,
-  },
   header: {
-    padding: space.md,
+    padding: space.gutter,
   },
   cardWrap: {
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.gutter,
     paddingBottom: space.sm,
   },
   sheetBody: {
@@ -211,9 +208,7 @@ const styles = StyleSheet.create({
   },
   affectedRow: {
     padding: space.sm,
-    borderWidth: 1,
-    borderColor: color.borderSubtle,
     borderRadius: radius.md,
-    backgroundColor: color.surface,
+    backgroundColor: color.surfaceAlt,
   },
 });

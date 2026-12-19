@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type YamlValue = string | number | boolean | null | YamlObject;
+export type YamlValue = string | number | boolean | null | YamlValue[] | YamlObject;
 export type YamlObject = { [key: string]: YamlValue };
 
 export interface ConvertedTypography {
@@ -12,18 +12,43 @@ export interface ConvertedTypography {
   letterSpacing: number;
 }
 
+export interface BoxShadowObject {
+  offsetX: number;
+  offsetY: number;
+  blurRadius: number;
+  spreadDistance: number;
+  color: string;
+  inset?: boolean;
+}
+
+export interface HindiFontConfig {
+  serif: string;
+  sans: string;
+  lineHeightMultiplier: number;
+  letterSpacing: number;
+  italic: boolean;
+}
+
 export interface GeneratedTokens {
   version: number;
   name: string;
   colors: Record<string, string>;
   typography: Record<string, ConvertedTypography>;
+  fontsHi: HindiFontConfig;
   rounded: Record<string, number>;
   spacing: Record<string, number>;
+  shadows: Record<string, BoxShadowObject[]>;
+  gradients: Record<string, unknown>;
+  motion: {
+    fast: number;
+    base: number;
+    easing: string;
+    reduceMotion: string;
+  };
   icons: {
     set: string;
     default_variant: string;
     active_variant: string;
-    stroke_weight: number;
     default_size: number;
   };
   components: Record<string, Record<string, unknown>>;
@@ -38,8 +63,66 @@ export function extractFrontMatter(markdown: string): string {
   return match[1];
 }
 
-function parseScalar(raw: string): string | number | boolean | null {
-  const trimmed = raw.trim();
+function stripInlineComment(raw: string): string {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === "'" && !inDouble) {
+      inSingle = !inSingle;
+    } else if (ch === '"' && !inSingle) {
+      inDouble = !inDouble;
+    } else if (ch === "#" && !inSingle && !inDouble && (i === 0 || /\s/.test(raw[i - 1]!))) {
+      return raw.slice(0, i).trimEnd();
+    }
+  }
+  return raw;
+}
+
+function splitTopLevelCommas(inner: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let start = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (!inSingle && !inDouble) {
+      if (ch === "(" || ch === "[" || ch === "{") depth++;
+      else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+      else if (ch === "," && depth === 0) {
+        parts.push(inner.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+  }
+  const tail = inner.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+function parseScalar(raw: string): YamlValue {
+  const trimmed = stripInlineComment(raw).trim();
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    const inner = trimmed.slice(1, -1).trim();
+    return inner ? splitTopLevelCommas(inner).map((item) => parseScalar(item)) : [];
+  }
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    const inner = trimmed.slice(1, -1).trim();
+    const obj: YamlObject = {};
+    if (inner) {
+      for (const entry of splitTopLevelCommas(inner)) {
+        const colonIdx = entry.indexOf(":");
+        if (colonIdx === -1) throw new Error(`Invalid inline YAML object entry: ${entry}`);
+        const k = entry.slice(0, colonIdx).trim();
+        const v = entry.slice(colonIdx + 1).trim();
+        obj[k] = parseScalar(v);
+      }
+    }
+    return obj;
+  }
   if (
     (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
     (trimmed.startsWith("'") && trimmed.endsWith("'"))
@@ -60,26 +143,38 @@ export function parseSimpleYaml(yamlText: string): YamlObject {
   const stack: { indent: number; target: YamlObject }[] = [{ indent: -1, target: root }];
   const lines = yamlText.replace(/\r\n/g, "\n").split("\n");
 
-  for (const rawLine of lines) {
-    if (!rawLine.trim() || rawLine.trim().startsWith("#")) {
+  for (let idx = 0; idx < lines.length; idx++) {
+    const rawLine = lines[idx]!;
+    const stripped = stripInlineComment(rawLine);
+    if (!stripped.trim()) {
       continue;
     }
-    const indentMatch = rawLine.match(/^(\s*)/);
+    const indentMatch = stripped.match(/^(\s*)/);
     const indent = indentMatch?.[1]?.length ?? 0;
-    const trimmed = rawLine.trim();
+    const trimmed = stripped.trim();
     const colonIdx = trimmed.indexOf(":");
     if (colonIdx === -1) {
       throw new Error(`Invalid YAML line: ${rawLine}`);
     }
     const key = trimmed.slice(0, colonIdx).trim();
-    const rest = trimmed.slice(colonIdx + 1).trim();
+    let rest = trimmed.slice(colonIdx + 1).trim();
 
     while (stack.length > 1 && stack[stack.length - 1]!.indent >= indent) {
       stack.pop();
     }
     const parent = stack[stack.length - 1]!.target;
 
-    if (rest === "") {
+    if (rest === ">" || rest === "|") {
+      const folded: string[] = [];
+      while (idx + 1 < lines.length) {
+        const nextLine = lines[idx + 1]!;
+        const nextIndent = nextLine.match(/^(\s*)/)?.[1]?.length ?? 0;
+        if (nextLine.trim() && nextIndent <= indent) break;
+        idx++;
+        if (nextLine.trim()) folded.push(nextLine.trim());
+      }
+      parent[key] = folded.join(" ");
+    } else if (rest === "") {
       const child: YamlObject = {};
       parent[key] = child;
       stack.push({ indent, target: child });
@@ -93,9 +188,21 @@ export function parseSimpleYaml(yamlText: string): YamlObject {
 
 export function stripPx(value: string | number): number {
   if (typeof value === "number") return value;
-  const match = value.trim().match(/^(-?\d+(?:\.\d+)?)px$/);
+  const trimmed = value.trim();
+  if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
+  const match = trimmed.match(/^(-?\d+(?:\.\d+)?)px$/);
   if (!match || match[1] === undefined) {
     throw new Error(`Expected px value, received: ${value}`);
+  }
+  return Number(match[1]);
+}
+
+export function stripMs(value: string | number): number {
+  if (typeof value === "number") return value;
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(\d+(?:\.\d+)?)ms$/);
+  if (!match || match[1] === undefined) {
+    throw new Error(`Expected ms value, received: ${value}`);
   }
   return Number(match[1]);
 }
@@ -122,6 +229,34 @@ export function lineHeightToPx(value: string | number, fontSizePx: number): numb
     throw new Error(`Invalid lineHeight value: ${String(value)}`);
   }
   return Number((numeric * fontSizePx).toFixed(4));
+}
+
+export function parseCssBoxShadows(raw: string): BoxShadowObject[] {
+  const layers = splitTopLevelCommas(raw);
+  return layers.map((layer) => {
+    const tokens = layer.match(/(?:rgba?\([^)]+\)|#[0-9a-fA-F]+|[^\s]+)/g) ?? [];
+    let inset = false;
+    let color = "rgba(0,0,0,0.1)";
+    const nums: number[] = [];
+    for (const tok of tokens) {
+      if (tok === "inset") {
+        inset = true;
+      } else if (tok.startsWith("rgb") || tok.startsWith("#")) {
+        color = tok;
+      } else {
+        nums.push(stripPx(tok));
+      }
+    }
+    const shadow: BoxShadowObject = {
+      offsetX: nums[0] ?? 0,
+      offsetY: nums[1] ?? 0,
+      blurRadius: nums[2] ?? 0,
+      spreadDistance: nums[3] ?? 0,
+      color,
+    };
+    if (inset) shadow.inset = true;
+    return shadow;
+  });
 }
 
 export function toCamelCase(input: string): string {
@@ -194,17 +329,49 @@ export function buildTokensFromMarkdown(markdown: string): GeneratedTokens {
     spacing[toCamelCase(key)] = stripPx(val);
   }
 
+  const rawShadows = (raw.shadows ?? {}) as Record<string, string>;
+  const shadows: Record<string, BoxShadowObject[]> = {};
+  for (const [key, val] of Object.entries(rawShadows)) {
+    shadows[toCamelCase(key)] = parseCssBoxShadows(String(val));
+  }
+
+  const rawGradients = (raw.gradients ?? {}) as Record<string, YamlValue>;
+  const gradients: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(rawGradients)) {
+    gradients[toCamelCase(key)] = val;
+  }
+
+  const rawMotion = (raw.motion ?? {}) as Record<string, string | number>;
+  const motion = {
+    fast: stripMs(rawMotion.fast ?? "150ms"),
+    base: stripMs(rawMotion.base ?? "220ms"),
+    easing: String(rawMotion.easing ?? "ease-out"),
+    reduceMotion: String(rawMotion["reduce-motion"] ?? ""),
+  };
+
   const rawTypography = (raw.typography ?? {}) as Record<string, YamlObject>;
   const typography: Record<string, ConvertedTypography> = {};
+  let fontsHi: HindiFontConfig = {
+    serif: "Noto Serif Devanagari",
+    sans: "Noto Sans Devanagari",
+    lineHeightMultiplier: 1.55,
+    letterSpacing: 0,
+    italic: false,
+  };
+
   for (const [key, spec] of Object.entries(rawTypography)) {
     const camelKey = toCamelCase(key);
-    if (camelKey === "labelUppercaseSm") {
-      throw new Error("label-uppercase-sm was removed in Design v2 (min fontSize is 12px).");
+    if (camelKey === "fontsHi") {
+      fontsHi = {
+        serif: String(spec.serif ?? fontsHi.serif),
+        sans: String(spec.sans ?? fontsHi.sans),
+        lineHeightMultiplier: Number(spec.lineHeightMultiplier ?? 1.55),
+        letterSpacing: emToPx((spec.letterSpacing as string | number) ?? "0em", 14),
+        italic: Boolean(spec.italic ?? false),
+      };
+      continue;
     }
     const fontSize = stripPx(spec.fontSize as string | number);
-    if (fontSize < 12) {
-      throw new Error(`Typography token '${key}' fontSize (${fontSize}px) is below 12px minimum.`);
-    }
     typography[camelKey] = {
       fontFamily: String(spec.fontFamily),
       fontSize,
@@ -214,7 +381,7 @@ export function buildTokensFromMarkdown(markdown: string): GeneratedTokens {
     };
   }
 
-  for (const reqRadius of ["none", "sm", "md", "lg", "xl", "full"]) {
+  for (const reqRadius of ["sm", "md", "lg", "xl", "full"]) {
     if (!(reqRadius in rounded)) {
       throw new Error(`Missing required rounded token '${reqRadius}' in design.md.`);
     }
@@ -225,11 +392,10 @@ export function buildTokensFromMarkdown(markdown: string): GeneratedTokens {
 
   const rawIcons = (raw.icons ?? {}) as Record<string, string | number>;
   const icons = {
-    set: String(rawIcons.set ?? "solar"),
-    default_variant: String(rawIcons.default_variant ?? "linear"),
-    active_variant: String(rawIcons.active_variant ?? "bold"),
-    stroke_weight: stripPx(rawIcons.stroke_weight ?? "1.5px"),
-    default_size: stripPx(rawIcons.default_size ?? "24px"),
+    set: String(rawIcons.set ?? "phosphor"),
+    default_variant: String(rawIcons.default_variant ?? "duotone"),
+    active_variant: String(rawIcons.active_variant ?? "duotone"),
+    default_size: stripPx(rawIcons.default_size ?? "22px"),
   };
 
   const baseRoot: Record<string, unknown> = {
@@ -237,6 +403,9 @@ export function buildTokensFromMarkdown(markdown: string): GeneratedTokens {
     typography,
     rounded,
     spacing,
+    shadows,
+    gradients,
+    motion,
     icons,
   };
 
@@ -247,12 +416,16 @@ export function buildTokensFromMarkdown(markdown: string): GeneratedTokens {
   }
 
   return {
-    version: Number(raw.version ?? 1),
-    name: String(raw.name ?? "WinterLink"),
+    version: Number(raw.version ?? 3),
+    name: String(raw.name ?? "WinterLink Warm Paper Mobile"),
     colors,
     typography,
+    fontsHi,
     rounded,
     spacing,
+    shadows,
+    gradients,
+    motion,
     icons,
     components,
   };
@@ -271,6 +444,7 @@ export type ColorToken = keyof typeof generatedTokens.colors;
 export type TypographyToken = keyof typeof generatedTokens.typography;
 export type SpacingToken = keyof typeof generatedTokens.spacing;
 export type RoundedToken = keyof typeof generatedTokens.rounded;
+export type ShadowToken = keyof typeof generatedTokens.shadows;
 `;
 }
 

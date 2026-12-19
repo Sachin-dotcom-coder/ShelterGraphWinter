@@ -6,7 +6,8 @@ import {
   type ViewStyle,
   useWindowDimensions,
 } from "react-native";
-import { color, radius, space } from "@/theme/tokens";
+import Svg, { Line } from "react-native-svg";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 export type CellBackground = "surface" | "surfaceAlt" | "muted" | "inverse";
@@ -14,7 +15,7 @@ export type CellBackground = "surface" | "surfaceAlt" | "muted" | "inverse";
 const CELL_BG_MAP: Record<CellBackground, string> = {
   surface: color.surface,
   surfaceAlt: color.surfaceAlt,
-  muted: color.surfaceMuted,
+  muted: color.surfaceAlt2,
   inverse: color.onSurface,
 };
 
@@ -42,6 +43,7 @@ export function Cell({
         {
           backgroundColor: CELL_BG_MAP[background],
           padding,
+          borderRadius: radius.md,
         },
         flex !== undefined ? { flex } : undefined,
         style,
@@ -70,7 +72,7 @@ export function resolveGridColumns(requested: number, width: number, collapse = 
 
 export function HairlineGrid({
   columns = 2,
-  bordered = true,
+  bordered = false,
   collapseAtSmallWidth = true,
   style,
   children,
@@ -87,7 +89,7 @@ export function HairlineGrid({
   return (
     <View
       testID={testID}
-      style={[styles.gridContainer, bordered ? styles.gridBordered : undefined, style]}
+      style={[styles.gridContainer, bordered ? getElevationStyle("card") : undefined, style]}
     >
       {rows.map((row, rowIndex) => (
         <View key={rowIndex} style={styles.row}>
@@ -106,6 +108,27 @@ export function HairlineGrid({
   );
 }
 
+/**
+ * SVG dashed separator (8 on / 8 off, 1px border color) per design.md §4.
+ */
+export function DashedDivider({ style }: { style?: StyleProp<ViewStyle> }): ReactElement {
+  return (
+    <View style={[styles.dashedSvgWrap, style]}>
+      <Svg width="100%" height={2}>
+        <Line
+          x1="0"
+          y1="1"
+          x2="100%"
+          y2="1"
+          stroke={color.border}
+          strokeWidth={1}
+          strokeDasharray="8, 8"
+        />
+      </Svg>
+    </View>
+  );
+}
+
 export function Divider({
   vertical = false,
   dashed = false,
@@ -115,15 +138,10 @@ export function Divider({
   dashed?: boolean;
   style?: StyleProp<ViewStyle>;
 }): ReactElement {
-  return (
-    <View
-      style={[
-        vertical ? styles.dividerVertical : styles.dividerHorizontal,
-        dashed ? styles.dividerDashed : undefined,
-        style,
-      ]}
-    />
-  );
+  if (!vertical && dashed) {
+    return <DashedDivider style={style} />;
+  }
+  return <View style={[vertical ? styles.dividerVertical : styles.dividerHorizontal, style]} />;
 }
 
 export function Strip({
@@ -141,7 +159,12 @@ export function Strip({
 }): ReactElement {
   return (
     <View testID={testID} style={[styles.strip, style]}>
-      <Text variant={mono ? "monoData" : "label"} numberOfLines={2} style={styles.stripLabel}>
+      <Text
+        variant={mono ? "dataSm" : "labelEyebrow"}
+        tone="primary"
+        numberOfLines={2}
+        style={styles.stripLabel}
+      >
         {label}
       </Text>
       {right}
@@ -151,48 +174,40 @@ export function Strip({
 
 const styles = StyleSheet.create({
   gridContainer: {
-    backgroundColor: color.borderSubtle,
-    borderRadius: radius.lg,
-    overflow: "hidden",
-    gap: 1,
-  },
-  gridBordered: {
-    borderWidth: 1,
-    borderColor: color.border,
+    gap: space.sm,
   },
   row: {
     flexDirection: "row",
-    gap: 1,
+    gap: space.sm,
   },
   slot: {
     flex: 1,
-    backgroundColor: color.surfaceAlt,
+    backgroundColor: color.surfaceAlt2,
+    borderRadius: radius.md,
+    overflow: "hidden",
   },
   filler: {
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
+  },
+  dashedSvgWrap: {
+    width: "100%",
+    height: 2,
+    justifyContent: "center",
   },
   dividerHorizontal: {
     height: 1,
     width: "100%",
-    backgroundColor: color.borderSubtle,
+    backgroundColor: color.border,
   },
   dividerVertical: {
     width: 1,
     height: "100%",
-    backgroundColor: color.borderSubtle,
-  },
-  dividerDashed: {
-    backgroundColor: "transparent",
-    borderTopWidth: 1,
-    borderColor: color.border,
-    borderStyle: "dashed",
+    backgroundColor: color.border,
   },
   strip: {
     minHeight: 34,
-    backgroundColor: color.ice,
-    borderWidth: 1,
-    borderColor: color.borderSubtle,
-    borderRadius: radius.md,
+    backgroundColor: color.tintAtmospheric,
+    borderRadius: radius.full,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     flexDirection: "row",

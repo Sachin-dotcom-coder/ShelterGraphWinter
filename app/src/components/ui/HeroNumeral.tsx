@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, space } from "@/theme/tokens";
+import { color, radius, space } from "@/theme/tokens";
 import { getTypographyStyle } from "@/theme/typography";
 import { Text } from "./Text";
+import { WatercolorRibbon, type WatercolorRibbonVariant } from "./WatercolorWash";
 
 export interface HeroNumeralProps {
   value: string | number;
@@ -10,6 +11,8 @@ export interface HeroNumeralProps {
   caption?: string;
   accessibilityLabel: string;
   showHairlines?: boolean;
+  ribbonVariant?: WatercolorRibbonVariant;
+  showRibbon?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -26,14 +29,16 @@ export function HeroNumeral({
   kicker,
   caption,
   accessibilityLabel,
+  ribbonVariant = "sunrise",
+  showRibbon = true,
   testID,
   style,
 }: HeroNumeralProps): ReactElement {
   const text = String(value);
-  const baseStyle = getTypographyStyle("displayXl");
+  const baseStyle = getTypographyStyle("displayXl", true);
   const fontSize = computeHeroFontSize(text);
-  const lineHeight = Math.round(fontSize * 1.0);
-  const letterSpacing = Number((fontSize * -0.03).toFixed(2));
+  const lineHeight = Math.round(fontSize * 1.02);
+  const letterSpacing = Number((fontSize * -0.025).toFixed(2));
 
   return (
     <View
@@ -43,12 +48,18 @@ export function HeroNumeral({
       accessibilityLabel={accessibilityLabel}
       style={[styles.container, style]}
     >
-      <Text variant="label" tone="muted">
+      {showRibbon ? (
+        <View style={styles.ribbonWrap} pointerEvents="none">
+          <WatercolorRibbon variant={ribbonVariant} height={112} opacity={0.35} />
+        </View>
+      ) : null}
+      <Text variant="labelEyebrow" tone="muted">
         {kicker}
       </Text>
       <Text
         variant="displayXl"
-        tone="navy"
+        tone="default"
+        italic
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.6}
@@ -57,7 +68,7 @@ export function HeroNumeral({
         {text}
       </Text>
       {caption ? (
-        <Text variant="caption" tone="muted" numberOfLines={1}>
+        <Text variant="captionItalic" tone="muted" numberOfLines={1}>
           {caption}
         </Text>
       ) : null}
@@ -67,9 +78,18 @@ export function HeroNumeral({
 
 const styles = StyleSheet.create({
   container: {
+    position: "relative",
+    overflow: "hidden",
     backgroundColor: color.surface,
+    borderRadius: radius.lg,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     gap: space.xs,
+  },
+  ribbonWrap: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
   },
 });

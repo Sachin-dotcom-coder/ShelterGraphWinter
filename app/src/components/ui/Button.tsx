@@ -10,26 +10,42 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, radius, space } from "@/theme/tokens";
-import { Icon, type IconVariant } from "./Icon";
+import { reportUiError } from "@/lib/logger";
+import { color, componentRecipes, getElevationStyle, radius, space } from "@/theme/tokens";
+import { Icon, type WinterIconName, type IconVariant } from "./Icon";
 import { Text } from "./Text";
-import type { SolarIconName } from "../../../assets/icons/solar";
 
-interface RedGuardContextValue {
-  registerPrimary(): () => void;
+const RedGuardContext = createContext<{ registerPrimary: () => () => void } | null>(null);
+
+/**
+ * Wraps press handlers so unexpected synchronous or async errors fail safely
+ * without terminating the React tree (design.md §7.2 / SAFE-2).
+ */
+export function guardPressHandler<A extends unknown[]>(
+  fn: (...args: A) => unknown,
+  context = "press",
+): (...args: A) => void {
+  return (...args: A) => {
+    try {
+      const result = fn(...args);
+      if (result && typeof (result as Promise<unknown>).catch === "function") {
+        void (result as Promise<unknown>).catch((err) => {
+          reportUiError(context, err);
+        });
+      }
+    } catch (err) {
+      reportUiError(context, err);
+    }
+  };
 }
-
-const RedGuardContext = createContext<RedGuardContextValue | null>(null);
 
 export function ScreenRedGuardProvider({ children }: { children: ReactNode }): ReactElement {
   const countRef = useRef(0);
   const registerPrimary = useCallback(() => {
     countRef.current += 1;
     const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : process.env.NODE_ENV !== "production";
-    if (isDev && countRef.current > 1) {
-      console.warn(
-        `[DesignRule] Mounted ${countRef.current} ButtonPrimary instances in one screen; design.md allows at most one red CTA per screen.`,
-      );
+    if (countRef.current > 1 && isDev) {
+      console.warn("[DesignGuard] More than one ButtonPrimary mounted in the same screen.");
     }
     return () => {
       countRef.current = Math.max(0, countRef.current - 1);
@@ -47,7 +63,7 @@ export interface ButtonProps {
   disabled?: boolean;
   loading?: boolean;
   pressLockMs?: number;
-  icon?: SolarIconName;
+  icon?: WinterIconName;
   iconVariant?: IconVariant;
   testID?: string;
   accessibilityLabel?: string;
@@ -76,7 +92,7 @@ function usePressGuard(
       setLocked(true);
       timerRef.current = setTimeout(() => setLocked(false), pressLockMs);
     }
-    onPress();
+    guardPressHandler(onPress)();
   }, [disabled, loading, locked, onPress, pressLockMs]);
 
   return { isDisabled: disabled || loading || locked, handlePress };
@@ -89,7 +105,7 @@ export function ButtonPrimary({
   loading = false,
   pressLockMs = 1000,
   icon,
-  iconVariant = "linear",
+  iconVariant = "duotone",
   testID,
   accessibilityLabel,
   style,
@@ -114,6 +130,7 @@ export function ButtonPrimary({
         styles.baseButton,
         fullWidth ? styles.fullWidth : undefined,
         isDisabled ? styles.disabledButton : pressed ? styles.primaryPressed : styles.primaryButton,
+        pressed && !isDisabled ? styles.pressedScale : undefined,
         style,
       ]}
     >
@@ -121,14 +138,14 @@ export function ButtonPrimary({
         <Icon
           name={icon}
           variant={iconVariant}
-          size={20}
-          colorToken={isDisabled ? "onSurfaceVariant" : "onPrimary"}
+          size={18}
+          colorToken={isDisabled ? "onSurfaceMuted" : "onPrimary"}
         />
       ) : null}
       <Text
         variant="button"
         style={{
-          color: isDisabled ? color.onSurfaceVariant : color.onPrimary,
+          color: isDisabled ? color.onSurfaceMuted : color.onPrimary,
         }}
         numberOfLines={2}
       >
@@ -145,7 +162,7 @@ export function ButtonSecondary({
   loading = false,
   pressLockMs = 400,
   icon,
-  iconVariant = "linear",
+  iconVariant = "duotone",
   testID,
   accessibilityLabel,
   style,
@@ -171,6 +188,7 @@ export function ButtonSecondary({
           : pressed
             ? styles.secondaryPressed
             : styles.secondaryButton,
+        pressed && !isDisabled ? styles.pressedScale : undefined,
         style,
       ]}
     >
@@ -179,14 +197,14 @@ export function ButtonSecondary({
           <Icon
             name={icon}
             variant={iconVariant}
-            size={20}
-            colorToken={isDisabled ? "onSurfaceVariant" : "navy"}
+            size={18}
+            colorToken={isDisabled ? "onSurfaceMuted" : "primaryStrong"}
           />
         ) : null}
         <Text
           variant="button"
           style={{
-            color: isDisabled ? color.onSurfaceVariant : color.navy,
+            color: isDisabled ? color.onSurfaceMuted : color.primaryStrong,
           }}
           numberOfLines={2}
         >
@@ -204,7 +222,7 @@ export function ButtonText({
   loading = false,
   pressLockMs = 300,
   icon,
-  iconVariant = "linear",
+  iconVariant = "duotone",
   testID,
   accessibilityLabel,
   style,
@@ -224,6 +242,7 @@ export function ButtonText({
       style={({ pressed }) => [
         styles.textButton,
         pressed && !isDisabled ? styles.textButtonPressed : undefined,
+        pressed && !isDisabled ? styles.pressedScale : undefined,
         style,
       ]}
     >
@@ -233,15 +252,15 @@ export function ButtonText({
             <Icon
               name={icon}
               variant={iconVariant}
-              size={16}
-              colorToken={isDisabled ? "onSurfaceVariant" : "navy"}
+              size={14}
+              colorToken={isDisabled ? "onSurfaceMuted" : "primaryStrong"}
             />
           ) : null}
           <Text
-            variant="label"
+            variant="labelMd"
             style={[
               {
-                color: isDisabled ? color.onSurfaceVariant : color.navy,
+                color: isDisabled ? color.onSurfaceMuted : color.primaryStrong,
               },
               pressed && !isDisabled ? styles.textPressedUnderline : undefined,
             ]}
@@ -255,7 +274,7 @@ export function ButtonText({
 }
 
 export interface IconButtonProps {
-  icon: SolarIconName;
+  icon: WinterIconName;
   iconVariant?: IconVariant;
   onPress: () => void;
   active?: boolean;
@@ -268,13 +287,12 @@ export interface IconButtonProps {
 
 export function IconButton({
   icon,
-  iconVariant = "linear",
+  iconVariant = "duotone",
   onPress,
   active = false,
   disabled = false,
   testID,
   accessibilityLabel,
-  bordered = false,
   style,
 }: IconButtonProps): ReactElement {
   return (
@@ -285,25 +303,25 @@ export function IconButton({
       accessibilityState={{ disabled, selected: active }}
       disabled={disabled}
       hitSlop={4}
-      onPress={onPress}
+      onPress={guardPressHandler(onPress)}
       style={({ pressed }) => [
         styles.iconButton,
-        bordered ? styles.iconButtonBordered : undefined,
         disabled
-          ? styles.disabledButton
+          ? styles.disabledIconButton
           : active
             ? styles.iconButtonActive
             : pressed
-              ? styles.secondaryPressed
+              ? styles.iconButtonPressed
               : undefined,
+        pressed && !disabled ? styles.pressedScale : undefined,
         style,
       ]}
     >
       <Icon
         name={icon}
-        variant={active ? "bold" : iconVariant}
-        size={20}
-        colorToken={disabled ? "onSurfaceVariant" : active ? "onNavy" : "navy"}
+        variant={iconVariant}
+        size={22}
+        colorToken={disabled ? "onSurfaceMuted" : active ? "onPrimary" : "primaryStrong"}
       />
     </Pressable>
   );
@@ -311,11 +329,11 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   baseButton: {
-    minHeight: 52,
+    minHeight: 48,
     minWidth: 48,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.md,
-    borderRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radius.full,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -331,37 +349,35 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   primaryButton: {
-    backgroundColor: color.primary,
+    backgroundColor: color.primaryStrong,
+    ...getElevationStyle("cta"),
   },
   primaryPressed: {
-    backgroundColor: color.primaryPressed,
+    backgroundColor: componentRecipes.buttonPrimary.pressedBackground as string,
   },
   secondaryButton: {
-    backgroundColor: color.ice,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.tintPrimary,
   },
   secondaryPressed: {
-    backgroundColor: color.iceStrong,
-    borderWidth: 1,
-    borderColor: color.borderStrong,
+    backgroundColor: componentRecipes.buttonSecondary.pressedBackground as string,
   },
   disabledButton: {
-    backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderColor: color.borderSubtle,
+    backgroundColor: color.surfaceAlt2,
+  },
+  pressedScale: {
+    transform: [{ scale: 0.98 }],
   },
   textButton: {
     minHeight: 48,
     minWidth: 48,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.xs,
     paddingVertical: space.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
   },
   textButtonPressed: {
-    backgroundColor: color.ice,
+    backgroundColor: color.tintPrimary,
   },
   textPressedUnderline: {
     textDecorationLine: "underline",
@@ -371,16 +387,19 @@ const styles = StyleSheet.create({
     height: 44,
     minWidth: 44,
     minHeight: 44,
-    backgroundColor: color.ice,
+    backgroundColor: color.surfaceAlt,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
+    ...getElevationStyle("iconButton"),
   },
   iconButtonActive: {
-    backgroundColor: color.navy,
+    backgroundColor: color.primaryStrong,
   },
-  iconButtonBordered: {
-    borderWidth: 1,
-    borderColor: color.border,
+  iconButtonPressed: {
+    backgroundColor: color.surfaceAlt2,
+  },
+  disabledIconButton: {
+    backgroundColor: color.surfaceAlt2,
   },
 });

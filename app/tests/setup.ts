@@ -29,6 +29,7 @@ vi.mock("react-native", () => {
     TextInput: createComponent("TextInput"),
     RefreshControl: createComponent("RefreshControl"),
     Modal: createComponent("Modal"),
+    Image: createComponent("Image"),
     Animated: {
       View: createComponent("AnimatedView"),
       Text: createComponent("AnimatedText"),
@@ -162,6 +163,16 @@ vi.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+vi.mock("expo-linear-gradient", () => ({
+  LinearGradient: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement("rn-lineargradient", null, children),
+}));
+
+vi.mock("expo-blur", () => ({
+  BlurView: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement("rn-blurview", null, children),
+}));
+
 vi.mock("expo-crypto", () => {
   let seq = 0;
   return {
@@ -194,6 +205,7 @@ vi.mock("expo-secure-store", () => ({
 
 vi.mock("expo-location", () => ({
   Accuracy: { Balanced: 1 },
+  getForegroundPermissionsAsync: vi.fn(async () => ({ granted: false })),
   requestForegroundPermissionsAsync: vi.fn(async () => ({ granted: false })),
   hasServicesEnabledAsync: vi.fn(async () => false),
   getCurrentPositionAsync: vi.fn(async () => null),

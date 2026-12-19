@@ -6,10 +6,11 @@ import type { CommittedAssignment, CoordinatorState } from "@/api/client";
 import { StatusBadge } from "@/components/ui/Badges";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ButtonSecondary, ButtonText } from "@/components/ui/Button";
+import { DashedDivider } from "@/components/ui/HairlineGrid";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
 import { TEST_IDS } from "@/testing/ids";
-import { color, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import { useCoordinatorAssignmentMutation } from "./mutations";
 
 export function CoordinatorHeaderStrip({
@@ -27,14 +28,17 @@ export function CoordinatorHeaderStrip({
     state?.committedAssignments.filter((a) => a.status === "NEEDS_REVIEW").length ?? 0;
 
   return (
-    <View testID={TEST_IDS.coordStatusStrip} style={styles.stripGrid}>
+    <View
+      testID={TEST_IDS.coordStatusStrip}
+      style={[styles.stripGrid, getElevationStyle("cardSoft")]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${pendingCount} ${t("label.pending")}`}
         onPress={() => router.push("/coordinator")}
         style={styles.stripCell}
       >
-        <Text variant="monoData">{`${t("label.pending")} ${pendingCount}`}</Text>
+        <Text variant="dataSm">{`${t("label.pending")} ${pendingCount}`}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -42,7 +46,7 @@ export function CoordinatorHeaderStrip({
         onPress={() => router.push("/coordinator/plan")}
         style={styles.stripCell}
       >
-        <Text variant="monoData">{`${t("label.unmatched")} ${unmatchedCount}`}</Text>
+        <Text variant="dataSm">{`${t("label.unmatched")} ${unmatchedCount}`}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -50,7 +54,7 @@ export function CoordinatorHeaderStrip({
         onPress={() => router.push("/coordinator")}
         style={[styles.stripCell, needsReviewCount > 0 ? styles.stripCellAlert : undefined]}
       >
-        <Text variant="monoData" tone={needsReviewCount > 0 ? "inverse" : "default"}>
+        <Text variant="dataSm" tone={needsReviewCount > 0 ? "inverse" : "default"}>
           {`${t("label.review")} ${needsReviewCount}`}
         </Text>
       </Pressable>
@@ -83,21 +87,24 @@ export function NeedsReviewStrip({
         actionLabel={onReoptimize ? t("btn.reOptimize") : undefined}
         onAction={onReoptimize}
       />
-      {flagged.map((asg) => (
-        <View key={asg.id} style={styles.reviewRow}>
-          <View style={styles.reviewMeta}>
-            <Text variant="cardTitle">
-              {`${asg.requestId.toUpperCase()} → ${asg.shelterId.toUpperCase()}`}
-            </Text>
-            <Text variant="caption" tone="muted">
-              {`${asg.teamId ?? t("label.selfTravel")}${
-                keptIds.includes(asg.id) ? ` · ${t("btn.keepReview")}` : ""
-              }`}
-            </Text>
-          </View>
-          <View style={styles.reviewActions}>
-            <StatusBadge status="NEEDS_REVIEW" />
-            <ButtonText label={t("btn.resolve")} onPress={() => setActive(asg)} />
+      {flagged.map((asg, index) => (
+        <View key={asg.id}>
+          {index > 0 ? <DashedDivider /> : null}
+          <View style={styles.reviewRow}>
+            <View style={styles.reviewMeta}>
+              <Text variant="headlineMd">
+                {`${asg.requestId.toUpperCase()} → ${asg.shelterId.toUpperCase()}`}
+              </Text>
+              <Text variant="captionItalic" tone="muted">
+                {`${asg.teamId ?? t("label.selfTravel")}${
+                  keptIds.includes(asg.id) ? ` · ${t("btn.keepReview")}` : ""
+                }`}
+              </Text>
+            </View>
+            <View style={styles.reviewActions}>
+              <StatusBadge status="NEEDS_REVIEW" />
+              <ButtonText label={t("btn.resolve")} onPress={() => setActive(asg)} />
+            </View>
           </View>
         </View>
       ))}
@@ -146,27 +153,32 @@ export function NeedsReviewStrip({
 const styles = StyleSheet.create({
   stripGrid: {
     flexDirection: "row",
-    backgroundColor: color.borderSubtle,
-    borderBottomWidth: 1,
-    borderColor: color.borderSubtle,
-    gap: 1,
+    backgroundColor: color.surfaceAlt,
+    borderRadius: radius.md,
+    marginHorizontal: space.gutter,
+    marginBottom: space.xs,
+    padding: space.xs,
+    gap: space.xs,
   },
   stripCell: {
     flex: 1,
     minHeight: 36,
-    backgroundColor: color.ice,
+    backgroundColor: color.tintAtmospheric,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space.xs,
     paddingVertical: space.xs,
   },
   stripCellAlert: {
-    backgroundColor: color.navy,
+    backgroundColor: color.primaryStrong,
   },
   reviewWrap: {
-    borderBottomWidth: 1,
-    borderColor: color.borderSubtle,
-    backgroundColor: color.surface,
+    backgroundColor: color.surfaceAlt,
+    marginHorizontal: space.gutter,
+    marginBottom: space.xs,
+    borderRadius: radius.lg,
+    overflow: "hidden",
   },
   reviewRow: {
     flexDirection: "row",
@@ -174,8 +186,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
     backgroundColor: color.surfaceAlt,
     gap: space.sm,
   },

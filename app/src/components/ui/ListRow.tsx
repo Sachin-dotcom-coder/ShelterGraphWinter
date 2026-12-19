@@ -1,18 +1,21 @@
 import type { ReactElement, ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, radius, space } from "@/theme/tokens";
-import { Icon } from "./Icon";
+import { LinearGradient } from "expo-linear-gradient";
+import { environment } from "@/config/environment";
+import { color, getElevationStyle, gradient, radius, space } from "@/theme/tokens";
+import { guardPressHandler } from "./Button";
+import { Icon, type WinterIconName } from "./Icon";
 import { Text } from "./Text";
-import type { SolarIconName } from "../../../assets/icons/solar";
 
 export interface ListRowProps {
-  leadingIcon?: SolarIconName;
+  leadingIcon?: WinterIconName;
   title: string;
   subtitle?: string;
   meta?: string;
   trailingSlot?: ReactNode;
   selected?: boolean;
   dashed?: boolean;
+  timelineThread?: boolean;
   onPress?: () => void;
   testID?: string;
   accessibilityLabel?: string;
@@ -26,6 +29,7 @@ export function ListRow({
   trailingSlot,
   selected = false,
   dashed = false,
+  timelineThread = false,
   onPress,
   testID,
   accessibilityLabel,
@@ -40,17 +44,20 @@ export function ListRow({
       ]}
     >
       {leadingIcon ? (
-        <View style={[styles.iconTile, selected ? styles.iconTileSelected : undefined]}>
-          <Icon
-            name={leadingIcon}
-            variant={selected ? "bold" : "linear"}
-            size={20}
-            colorToken={selected ? "onNavy" : "navy"}
-          />
+        <View style={styles.threadCol}>
+          <View style={[styles.iconTile, selected ? styles.iconTileSelected : undefined]}>
+            <Icon
+              name={leadingIcon}
+              variant="duotone"
+              size={20}
+              colorToken={selected ? "onPrimary" : "primaryStrong"}
+            />
+          </View>
+          {timelineThread ? <View style={styles.threadLine} /> : null}
         </View>
       ) : null}
       <View style={styles.body}>
-        <Text variant="cardTitle" tone={selected ? "inverse" : "default"} numberOfLines={2}>
+        <Text variant="headlineMd" tone={selected ? "inverse" : "default"} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
@@ -59,7 +66,7 @@ export function ListRow({
           </Text>
         ) : null}
         {meta ? (
-          <Text variant="monoData" tone={selected ? "inverse" : "muted"} numberOfLines={1}>
+          <Text variant="dataSm" tone={selected ? "inverse" : "captionMuted"} numberOfLines={1}>
             {meta}
           </Text>
         ) : null}
@@ -76,7 +83,7 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${title}${meta ? `, ${meta}` : ""}`}
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={guardPressHandler(onPress, "list-row")}
       style={({ pressed }) => [
         styles.pressWrap,
         pressed && !selected ? styles.rowPressed : undefined,
@@ -89,17 +96,43 @@ export function ListRow({
 
 export function Card({
   children,
+  soft = false,
   dashed = false,
+  compact = false,
   testID,
   style,
 }: {
   children: ReactNode;
+  soft?: boolean;
   dashed?: boolean;
+  compact?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }): ReactElement {
+  const cardPadding = compact ? space.cardPaddingCompact : space.cardPadding;
+  if (soft && !environment.lowFx) {
+    const [topColor, bottomColor] = gradient.cardSoft as [string, string];
+    return (
+      <LinearGradient
+        testID={testID}
+        colors={[topColor, bottomColor]}
+        style={[
+          styles.card,
+          styles.cardSoft,
+          { padding: cardPadding },
+          dashed ? styles.dashed : undefined,
+          style,
+        ]}
+      >
+        {children}
+      </LinearGradient>
+    );
+  }
   return (
-    <View testID={testID} style={[styles.card, dashed ? styles.dashed : undefined, style]}>
+    <View
+      testID={testID}
+      style={[styles.card, { padding: cardPadding }, dashed ? styles.dashed : undefined, style]}
+    >
       {children}
     </View>
   );
@@ -125,10 +158,10 @@ export function StatCell({
       testID={testID}
       style={[styles.statCell, inverted ? styles.statCellInverted : undefined, style]}
     >
-      <Text variant="caption" tone={inverted ? "inverse" : "muted"} numberOfLines={1}>
+      <Text variant="labelEyebrow" tone={inverted ? "inverse" : "captionMuted"} numberOfLines={1}>
         {label}
       </Text>
-      <Text variant={mono ? "monoData" : "cardTitle"} tone={inverted ? "inverse" : "default"}>
+      <Text variant={mono ? "dataSm" : "headlineMd"} tone={inverted ? "inverse" : "default"}>
         {value}
       </Text>
     </View>
@@ -146,7 +179,7 @@ export function GroupHeader({
 }): ReactElement {
   return (
     <View testID={testID} style={styles.groupHeader}>
-      <Text variant="label" tone="navy">
+      <Text variant="labelEyebrow" tone="muted">
         {label}
       </Text>
       {right}
@@ -165,34 +198,45 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space.md,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     marginBottom: space.xs,
+    ...getElevationStyle("card"),
   },
   rowDefault: {
     backgroundColor: color.surfaceAlt,
   },
   rowPressed: {
-    opacity: 0.9,
+    backgroundColor: color.surfaceAlt2,
+    transform: [{ scale: 0.99 }],
   },
   rowSelected: {
-    backgroundColor: color.navy,
-    borderColor: color.navy,
+    backgroundColor: color.primaryStrong,
   },
   dashed: {
+    borderWidth: 1,
+    borderColor: color.border,
     borderStyle: "dashed",
+  },
+  threadCol: {
+    alignItems: "center",
+    alignSelf: "stretch",
+  },
+  threadLine: {
+    flex: 1,
+    width: 1,
+    backgroundColor: color.border,
+    marginTop: space.xs,
   },
   iconTile: {
     width: 44,
     height: 44,
-    borderRadius: radius.md,
-    backgroundColor: color.ice,
+    borderRadius: radius.full,
+    backgroundColor: color.tintPrimary,
     alignItems: "center",
     justifyContent: "center",
   },
   iconTileSelected: {
-    backgroundColor: color.navySoft,
+    backgroundColor: color.primary,
   },
   body: {
     flex: 1,
@@ -204,25 +248,26 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.cardPadding,
     gap: space.sm,
+    ...getElevationStyle("card"),
+  },
+  cardSoft: {
+    ...getElevationStyle("cardSoft"),
   },
   statCell: {
-    backgroundColor: color.surfaceAlt,
+    backgroundColor: color.surfaceAlt2,
+    borderRadius: radius.md,
     padding: space.md,
     gap: space.xs,
   },
   statCellInverted: {
-    backgroundColor: color.navy,
+    backgroundColor: color.primaryStrong,
   },
   groupHeader: {
-    minHeight: 34,
-    backgroundColor: color.ice,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
+    minHeight: 28,
+    paddingHorizontal: space.xs,
     paddingVertical: space.xs,
     flexDirection: "row",
     alignItems: "center",

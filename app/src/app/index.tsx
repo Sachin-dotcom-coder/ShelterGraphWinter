@@ -15,10 +15,12 @@ import {
 import { ChipStrip } from "../components/ui/ChipStrip";
 import { TopAppBar } from "../components/ui/NavigationChrome";
 import { NoticeBanner } from "../components/ui/NoticeBanner";
+import { PaperBackground } from "../components/ui/PaperBackground";
 import { Text } from "../components/ui/Text";
+import { environment } from "../config/environment";
 import { useDevScenarioStore } from "../state/stores";
 import { TEST_IDS } from "../testing/ids";
-import { color, radius, space } from "../theme/tokens";
+import { color, getElevationStyle, radius, space } from "../theme/tokens";
 
 const ROLE_KEY_MAP: Record<Role, string> = {
   COMMUNITY: "role.community",
@@ -37,7 +39,7 @@ export default function WelcomeScreen() {
   const [devOpen, setDevOpen] = useState(false);
 
   const realHome = roleHome(membership?.role);
-  const showDevSection = __DEV__ || scenario.useMocks;
+  const showDevSection = environment.enableDevPanel || scenario.useMocks;
   const activeRoleValue = membership?.role ?? scenario.activeRole;
 
   async function signIn() {
@@ -94,77 +96,81 @@ export default function WelcomeScreen() {
 
   return (
     <ScreenRedGuardProvider>
-      <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-        <TopAppBar title={t("title.app")} />
-        <View style={styles.bannerPad}>
-          <NoticeBanner
-            testID={TEST_IDS.disclaimerBanner}
-            variant="disclaimer"
-            message={t("msg.disclaimerSlim")}
-          />
-        </View>
-
-        <View style={styles.heroCard}>
-          <Text variant="headlineLg">{t("title.chooseRole")}</Text>
-        </View>
-
-        <View style={styles.gridWrap}>
-          <DataGrid
-            items={[
-              {
-                label: t("label.mode"),
-                value: scenario.useMocks ? t("label.demoData") : t("label.liveApi"),
-              },
-              {
-                label: t("label.activeRole"),
-                value: t(ROLE_KEY_MAP[activeRoleValue]),
-              },
-            ]}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text variant="label" tone="muted">
-            {t("label.demoConsole")}
-          </Text>
-          <ChipStrip<Role>
-            value={scenario.activeRole}
-            onChange={(r) => scenario.setActiveRole(r)}
-            options={[
-              { value: "COMMUNITY", label: t("role.community") },
-              { value: "COORDINATOR", label: t("role.coordinator") },
-              { value: "RESPONDER", label: t("role.responder") },
-            ]}
-          />
-          <ButtonPrimary
-            label={t("btn.openRole", { role: t(ROLE_KEY_MAP[scenario.activeRole]) })}
-            icon="home-2"
-            onPress={() => openRoleWorkspace(scenario.activeRole)}
-          />
-        </View>
-
-        {auth.configured ? cognitoBlock : null}
-
-        {showDevSection ? (
-          <View style={styles.devCard}>
-            <ButtonText
-              label={t("label.developerOptions")}
-              icon={devOpen ? "alt-arrow-up" : "alt-arrow-down"}
-              onPress={() => setDevOpen((v) => !v)}
+      <PaperBackground>
+        <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+          <TopAppBar title={t("title.app")} />
+          <View style={styles.bannerPad}>
+            <NoticeBanner
+              testID={TEST_IDS.disclaimerBanner}
+              variant="disclaimer"
+              message={t("msg.disclaimerSlim")}
             />
-            {devOpen ? (
-              <View style={styles.devBody}>
-                {!auth.configured ? cognitoBlock : null}
-                <ButtonSecondary
-                  label={t("btn.devPanel")}
-                  icon="test-tube"
-                  onPress={() => router.push("/dev/panel")}
-                />
-              </View>
-            ) : null}
           </View>
-        ) : null}
-      </ScrollView>
+
+          <View style={styles.heroCard}>
+            <Text variant="displayMd">{t("title.chooseRole")}</Text>
+          </View>
+
+          <View style={styles.gridWrap}>
+            <DataGrid
+              items={[
+                {
+                  label: t("label.mode"),
+                  value: scenario.useMocks ? t("label.demoData") : t("label.liveApi"),
+                },
+                {
+                  label: t("label.activeRole"),
+                  value: t(ROLE_KEY_MAP[activeRoleValue]),
+                },
+              ]}
+            />
+          </View>
+
+          {showDevSection ? (
+            <View style={styles.section}>
+              <Text variant="labelMd" tone="muted">
+                {t("label.demoConsole")}
+              </Text>
+              <ChipStrip<Role>
+                value={scenario.activeRole}
+                onChange={(r) => scenario.setActiveRole(r)}
+                options={[
+                  { value: "COMMUNITY", label: t("role.community") },
+                  { value: "COORDINATOR", label: t("role.coordinator") },
+                  { value: "RESPONDER", label: t("role.responder") },
+                ]}
+              />
+              <ButtonPrimary
+                label={t("btn.openRole", { role: t(ROLE_KEY_MAP[scenario.activeRole]) })}
+                icon="home-2"
+                onPress={() => openRoleWorkspace(scenario.activeRole)}
+              />
+            </View>
+          ) : null}
+
+          {auth.configured ? cognitoBlock : null}
+
+          {showDevSection ? (
+            <View style={[styles.devCard, getElevationStyle("card")]}>
+              <ButtonText
+                label={t("label.developerOptions")}
+                icon={devOpen ? "alt-arrow-up" : "alt-arrow-down"}
+                onPress={() => setDevOpen((v) => !v)}
+              />
+              {devOpen ? (
+                <View style={styles.devBody}>
+                  {!auth.configured ? cognitoBlock : null}
+                  <ButtonSecondary
+                    label={t("btn.devPanel")}
+                    icon="test-tube"
+                    onPress={() => router.push("/dev/panel")}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </ScrollView>
+      </PaperBackground>
     </ScreenRedGuardProvider>
   );
 }
@@ -172,34 +178,32 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: color.surface,
+    backgroundColor: "transparent",
   },
   content: {
     paddingBottom: space.xxl,
     gap: space.md,
   },
   bannerPad: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
   },
   heroCard: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
     paddingTop: space.xs,
   },
   gridWrap: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
   },
   section: {
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.gutter,
     gap: space.sm,
   },
   btnStack: {
     gap: space.sm,
   },
   devCard: {
-    marginHorizontal: space.lg,
+    marginHorizontal: space.gutter,
     backgroundColor: color.surfaceAlt,
-    borderWidth: 1,
-    borderColor: color.border,
     borderRadius: radius.lg,
     padding: space.sm,
   },

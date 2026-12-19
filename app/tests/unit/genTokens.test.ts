@@ -23,18 +23,18 @@ describe("token generator (A5)", () => {
     const markdown = fs.readFileSync(designPath, "utf8");
     const tokens = buildTokensFromMarkdown(markdown);
 
-    expect(tokens.version).toBe(2);
-    expect(tokens.colors.primary).toBe("#E30613");
-    expect(tokens.colors.navy).toBe("#0B2A4A");
-    expect(tokens.colors.surface).toBe("#F3F7FB");
-    expect(tokens.rounded.lg).toBe(16);
-    expect(tokens.typography.displayXl?.fontSize).toBe(88);
-    expect(tokens.typography.label?.fontSize).toBe(12);
+    expect(tokens.version).toBe(3);
+    expect(tokens.colors.primary).toBe("#C76F4A");
+    expect(tokens.colors.primaryStrong).toBe("#A8532F");
+    expect(tokens.colors.surface).toBe("#F5EFE4");
+    expect(tokens.rounded.lg).toBe(20);
+    expect(tokens.typography.displayXl?.fontSize).toBe(64);
+    expect(tokens.typography.labelMd?.fontSize).toBe(12);
     expect(tokens.typography.labelUppercaseSm).toBeUndefined();
-    expect(tokens.components.buttonPrimary?.backgroundColor).toBe("#E30613");
-    expect(tokens.components.buttonPrimary?.rounded).toBe(16);
-    expect(tokens.components.card?.padding).toBe(16);
-    expect(tokens.components.card?.rounded).toBe(16);
+    expect(tokens.components.buttonPrimary?.backgroundColor).toBe("#A8532F");
+    expect(tokens.components.buttonPrimary?.rounded).toBe(9999);
+    expect(tokens.components.card?.padding).toBe(24);
+    expect(tokens.components.card?.rounded).toBe(20);
   });
 
   it("keeps tokens.generated.ts in sync with design.md", () => {

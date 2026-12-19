@@ -2,16 +2,17 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ButtonSecondary } from "@/components/ui/Button";
+import { DashedDivider } from "@/components/ui/HairlineGrid";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 import type { WinterMapProps } from "./WinterMap.types";
 
 export type { WinterMapProps };
 
 /**
  * Platform-neutral WinterMap fallback (used in Node/SSR tests and fallback states).
- * Never imports react-native-maps or maplibre-gl runtime.
+ * Never imports native or web map runtimes.
  */
 export function WinterMap({
   center,
@@ -25,7 +26,10 @@ export function WinterMap({
   const { t } = useTranslation();
 
   return (
-    <View testID={testID ?? "map-container"} style={[styles.container, style]}>
+    <View
+      testID={testID ?? "map-container"}
+      style={[styles.container, getElevationStyle("cardSoft"), style]}
+    >
       <NoticeBanner
         variant="info"
         message={t("msg.mapLoadError")}
@@ -33,7 +37,7 @@ export function WinterMap({
         onAction={onStatus ? () => onStatus("loading") : undefined}
       />
       <View style={styles.centerBox}>
-        <Text variant="monoData" tone="muted">
+        <Text variant="dataSm" tone="muted">
           {`${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`}
         </Text>
         {onMapPress ? (
@@ -54,11 +58,14 @@ export function WinterMap({
         ) : null}
       </View>
       {attribution ? (
-        <View style={styles.attributionBar}>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {attribution}
-          </Text>
-        </View>
+        <>
+          <DashedDivider />
+          <View style={styles.attributionBar}>
+            <Text variant="captionItalic" tone="muted" numberOfLines={1}>
+              {attribution}
+            </Text>
+          </View>
+        </>
       ) : null}
     </View>
   );
@@ -68,9 +75,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     minHeight: 200,
-    backgroundColor: color.ice,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.surfaceAlt2,
     borderRadius: radius.lg,
     overflow: "hidden",
     justifyContent: "space-between",
@@ -84,8 +89,6 @@ const styles = StyleSheet.create({
   },
   attributionBar: {
     backgroundColor: color.surfaceAlt,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },

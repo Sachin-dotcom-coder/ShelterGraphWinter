@@ -21,10 +21,10 @@ export type {
 } from "./GridLayer.types";
 
 const OPACITY_STEPS = [
-  "rgba(0, 0, 0, 0.10)",
-  "rgba(0, 0, 0, 0.25)",
-  "rgba(0, 0, 0, 0.50)",
-  "rgba(0, 0, 0, 0.75)",
+  "rgba(199, 111, 74, 0.14)",
+  "rgba(199, 111, 74, 0.28)",
+  "rgba(199, 111, 74, 0.45)",
+  "rgba(199, 111, 74, 0.62)",
 ] as const;
 
 export function buildCoarseDemandGrid(
@@ -77,7 +77,7 @@ export function stepFillForCount(count: number, maxCount: number): string {
   return OPACITY_STEPS[0];
 }
 
-// Web fallback: map overlay polygons/circles render nothing without react-native-maps.
+// Platform-neutral fallback: vector/tile overlays render nothing when native/web map runtime is absent.
 export function GridLayer(_props: GridLayerProps): null {
   return null;
 }
@@ -94,9 +94,9 @@ export function CoarseGridOverlayCaption(): ReactElement {
   const { t } = useTranslation();
   return (
     <View style={styles.captionStrip}>
-      <Text variant="monoData">{t("hint.coarseGrid")}</Text>
-      <Text variant="caption" tone="muted">
-        10% / 25% / 50% / 75%
+      <Text variant="dataSm">{t("hint.coarseGrid")}</Text>
+      <Text variant="captionItalic" tone="muted">
+        14% / 28% / 45% / 62%
       </Text>
     </View>
   );
@@ -107,10 +107,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: color.surfaceMuted,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.surfaceAlt2,
+    borderRadius: 0,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
   },

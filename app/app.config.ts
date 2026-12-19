@@ -5,7 +5,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: "WinterLink",
   slug: "sheltergraph",
   scheme: "sheltergraph",
-  version: "0.1.0",
+  version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
@@ -15,29 +15,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.crunchhack.sheltergraph",
+    permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
     blockedPermissions: [
       "android.permission.ACCESS_BACKGROUND_LOCATION",
       "android.permission.FOREGROUND_SERVICE_LOCATION",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.SYSTEM_ALERT_WINDOW",
     ],
     adaptiveIcon: {
-      backgroundColor: "#F3F7FB",
+      backgroundColor: "#F5EFE4",
       foregroundImage: "./assets/android-icon-foreground.png",
       backgroundImage: "./assets/android-icon-background.png",
       monochromeImage: "./assets/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
-    ...(process.env.GOOGLE_MAPS_ANDROID_API_KEY || process.env.ANDROID_GOOGLE_MAPS_API_KEY
-      ? {
-          config: {
-            googleMaps: {
-              apiKey:
-                process.env.GOOGLE_MAPS_ANDROID_API_KEY ?? process.env.ANDROID_GOOGLE_MAPS_API_KEY,
-            },
-          },
-        }
-      : {}),
   },
   web: {
+    bundler: "metro",
+    output: "single",
     favicon: "./assets/favicon.png",
   },
   plugins: [
@@ -45,13 +40,39 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-web-browser",
     "expo-secure-store",
     "expo-font",
-    "expo-splash-screen",
+    [
+      "expo-splash-screen",
+      {
+        backgroundColor: "#F5EFE4",
+        image: "./assets/splash-icon.png",
+      },
+    ],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "WinterLink uses your location only while the app is open, to find nearby shelters.",
+        isAndroidBackgroundLocationEnabled: false,
+      },
+    ],
     "expo-localization",
+    "@maplibre/maplibre-react-native",
   ],
+  experiments: {
+    typedRoutes: true,
+  },
   extra: {
-    nativeMapsConfigured: Boolean(process.env.ANDROID_GOOGLE_MAPS_API_KEY),
+    ...config.extra,
+    nativeMapsConfigured: true,
     useMocks: process.env.EXPO_PUBLIC_USE_MOCKS ?? "true",
-    mapProvider: process.env.EXPO_PUBLIC_MAP_PROVIDER ?? "google",
+    enableDevPanel: process.env.EXPO_PUBLIC_ENABLE_DEV_PANEL ?? "true",
+    enableMap: process.env.EXPO_PUBLIC_ENABLE_MAP ?? "true",
+    mapProvider: process.env.EXPO_PUBLIC_MAP_PROVIDER ?? "maplibre",
+    mapStyleUrl:
+      process.env.EXPO_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/liberty",
     defaultRegion: process.env.EXPO_PUBLIC_DEFAULT_REGION ?? "28.6448,77.2167,0.08,0.08",
+    eas: {
+      projectId: "4d7e0311-9197-4829-9873-ba83dc0735d1",
+    },
   },
 });

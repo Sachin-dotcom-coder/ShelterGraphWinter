@@ -51,6 +51,15 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1     # macOS/Linux: ./sc
    ```
    Open `/dev/panel` (or deep-link `sheltergraph://dev/scenario?name=stale-plan`) to switch roles or inject `409`, `429`, `503`, `timeout`, `offline`, and `gps-denied` states.
 
+## Install (Android)
+1. Open the GitHub Releases page on your Android phone (Android 8+) and download `WinterLink-v1.0.0-demo.apk` (or `WinterLink-v1.0.0-live.apk`).
+2. Tap the downloaded APK. If Android prompts, allow **"Install unknown apps"** for your browser or file manager.
+3. Open **WinterLink**. The demo build (`preview-demo`) needs no login and runs on deterministic synthetic data; switching `EN ↔ हिं` persists on-device.
+4. Live build (`preview-live`): sign in via hosted Cognito with the demo accounts supplied privately.
+5. Verify download integrity if needed with `certutil -hashfile WinterLink-v1.0.0-live.apk SHA256`.
+
+Note: Prototype with synthetic data. In a real emergency call local emergency services.
+
 ## Team Ownership
 | Subsystem | Path | Owner | Stack |
 |---|---|---|---|

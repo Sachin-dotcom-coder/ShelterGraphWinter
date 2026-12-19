@@ -8,6 +8,8 @@ import { useOnlineFocusWiring } from "../../state/useOnlineFocus";
 import { TEST_IDS } from "../../testing/ids";
 import { color } from "../../theme/tokens";
 
+export { RouteErrorBoundary as ErrorBoundary } from "../../components/RouteErrorBoundary";
+
 export default function ResponderLayout() {
   const { t } = useTranslation();
   const router = useRouter();

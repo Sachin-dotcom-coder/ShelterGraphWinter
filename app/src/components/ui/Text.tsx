@@ -7,14 +7,30 @@ import {
   type TextStyle,
 } from "react-native";
 import { useLanguageStore } from "@/state/languageStore";
-import { color, type TypographyToken } from "@/theme/tokens";
-import { getTypographyStyle } from "@/theme/typography";
+import { color } from "@/theme/tokens";
+import {
+  getTypographyStyle,
+  normalizeTypographyVariant,
+  type ExtendedTypographyVariant,
+} from "@/theme/typography";
 
-export type TextTone = "default" | "muted" | "inverse" | "navy" | "danger" | "success";
+export type TextTone =
+  | "default"
+  | "muted"
+  | "captionMuted"
+  | "inverse"
+  | "primary"
+  | "navy"
+  | "danger"
+  | "success"
+  | "warm"
+  | "heavy"
+  | "atmospheric";
 
 export interface TextProps extends Omit<RNTextProps, "style"> {
-  variant?: TypographyToken;
+  variant?: ExtendedTypographyVariant;
   tone?: TextTone;
+  italic?: boolean;
   align?: "left" | "justify" | "center" | "right";
   style?: StyleProp<TextStyle>;
   children?: ReactNode;
@@ -23,21 +39,28 @@ export interface TextProps extends Omit<RNTextProps, "style"> {
 const TONE_COLORS: Record<TextTone, string> = {
   default: color.onSurface,
   muted: color.onSurfaceVariant,
-  inverse: color.onNavy,
-  navy: color.navy,
-  danger: color.danger,
-  success: color.success,
+  captionMuted: color.onSurfaceMuted,
+  inverse: color.onPrimary,
+  primary: color.primaryStrong,
+  navy: color.primaryStrong,
+  danger: color.alert,
+  success: color.positiveInk,
+  warm: color.warmInk,
+  heavy: color.heavyInk,
+  atmospheric: color.atmosphericInk,
 };
 
-function getMaxFontSizeMultiplier(variant: TypographyToken): number {
-  if (variant === "displayXl") return 1.0;
-  if (variant === "bodyMd") return 1.5;
+function getMaxFontSizeMultiplier(variant: ExtendedTypographyVariant): number {
+  const normalized = normalizeTypographyVariant(variant);
+  if (normalized === "displayXl" || normalized === "displayLg") return 1.0;
+  if (normalized === "bodyLg" || normalized === "bodyMd") return 1.5;
   return 1.3;
 }
 
 export function Text({
   variant = "bodyMd",
   tone = "default",
+  italic,
   align,
   style,
   children,
@@ -45,13 +68,17 @@ export function Text({
   ...rest
 }: TextProps): ReactElement {
   const lang = useLanguageStore((s) => s.lang);
-  const baseStyle = getTypographyStyle(variant, true, lang);
+  const baseStyle = getTypographyStyle(variant, true, lang, { italic });
 
   return (
     <RNText
       maxFontSizeMultiplier={maxFontSizeMultiplier ?? getMaxFontSizeMultiplier(variant)}
       android_hyphenationFrequency={
-        Platform.OS === "android" ? (variant === "bodyMd" ? "normal" : "none") : undefined
+        Platform.OS === "android"
+          ? variant === "bodyMd" || variant === "bodyLg"
+            ? "normal"
+            : "none"
+          : undefined
       }
       style={[
         baseStyle,

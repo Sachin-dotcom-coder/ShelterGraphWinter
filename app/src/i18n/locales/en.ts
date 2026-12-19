@@ -98,6 +98,9 @@ export const en = {
   "btn.openGallery": "Open gallery",
   "btn.openBenchmark": "Map benchmark",
   "btn.showExplanations": "Why?",
+  "btn.tryAgain": "Try again",
+  "btn.copyDetails": "Copy details",
+  "label.recentErrors": "Recent errors",
   "btn.hideExplanations": "Hide",
   "btn.clearSim": "Reset sim",
   "btn.focusOnMap": "Focus on map",
@@ -385,6 +388,7 @@ export const en = {
   "msg.pickupUnavailable": "Location consent expired or assignment needs review.",
   "msg.exactPickupUnavailable": "Exact pickup unavailable · consent expired or access changed.",
   "msg.liveSharingUnavailable": "Estimated connection · live sharing off in live mode.",
+  "msg.somethingWrong": "Something went wrong. Please retry.",
 
   // Hints (<= 12 words)
   "hint.tapForDetails": "Tap any shelter for beds and details.",

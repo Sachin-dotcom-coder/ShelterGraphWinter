@@ -44,15 +44,17 @@ describe("Design and isolation lint rules (A6, H1)", () => {
     expect(messages.some((m) => m.includes("Resilience Lab must never import"))).toBe(true);
   }, 30000);
 
-  it("forbids importing react-native-maps outside *.native.tsx while allowing type imports", async () => {
-    const badWebMap = `import MapView from "react-native-maps"; export const M = MapView;`;
+  it("forbids importing @maplibre/maplibre-react-native outside *.native.tsx while allowing type imports", async () => {
+    const badWebMap = `import { Map } from "@maplibre/maplibre-react-native"; export const M = Map;`;
     const [badResult] = await eslint.lintText(badWebMap, {
       filePath: path.join(cwd, "src/features/map/BadWebMap.tsx"),
     });
     const badMsgs = badResult?.messages.map((m) => m.message) ?? [];
-    expect(badMsgs.some((m) => m.includes("react-native-maps is native-only"))).toBe(true);
+    expect(badMsgs.some((m) => m.includes("@maplibre/maplibre-react-native is native-only"))).toBe(
+      true,
+    );
 
-    const okTypeOnly = `import type { Region } from "react-native-maps"; export type R = Region;`;
+    const okTypeOnly = `import type { MapRef } from "@maplibre/maplibre-react-native"; export type R = MapRef;`;
     const [okResult] = await eslint.lintText(okTypeOnly, {
       filePath: path.join(cwd, "src/features/map/GoodTypeOnly.ts"),
     });

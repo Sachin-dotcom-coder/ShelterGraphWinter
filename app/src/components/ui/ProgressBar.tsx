@@ -45,7 +45,7 @@ export function ProgressBar({
         ) : (
           <View />
         )}
-        <Text variant="monoData">{valueLabel}</Text>
+        <Text variant="dataSm">{valueLabel}</Text>
       </View>
 
       <View style={styles.track}>
@@ -59,7 +59,7 @@ export function ProgressBar({
                 patternUnits="userSpaceOnUse"
                 patternTransform="rotate(45)"
               >
-                <Line x1={0} y1={0} x2={0} y2={6} stroke={color.onSurfaceVariant} strokeWidth={1} />
+                <Line x1={0} y1={0} x2={0} y2={6} stroke={color.onSurfaceMuted} strokeWidth={1} />
               </Pattern>
             </Defs>
             <Rect x={0} y={0} width="100%" height={8} fill="url(#progress-hatch)" />
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   track: {
     height: 8,
     width: "100%",
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderRadius: radius.full,
     overflow: "hidden",
   },
@@ -99,9 +99,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   fillNavy: {
-    backgroundColor: color.navy,
+    backgroundColor: color.primaryStrong,
   },
   fillCapacity: {
-    backgroundColor: color.success,
+    backgroundColor: color.primary,
   },
 });

@@ -1,56 +1,33 @@
-import type { MapStyleElement } from "react-native-maps";
+import { color } from "@/theme/tokens";
+
+export type MapStyleElement = Record<string, unknown>;
 
 /**
- * Soft Winter-Blue Map Style (Theme v2 / THEME-7):
- * Cool light gray land with pale icy-blue water and muted roads so navy/red/blue markers pop clearly.
+ * Warm Paper Street Map Style tokens (Design v3).
  */
 export const WINTERLINK_GRAYSCALE_MAP_STYLE: MapStyleElement[] = [
+  { elementType: "geometry", stylers: [{ color: color.mapLand }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: color.mapLabel }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: color.mapLabelHalo }] },
+  { featureType: "administrative.land_parcel", stylers: [{ visibility: "off" }] },
   {
+    featureType: "landscape.man_made",
     elementType: "geometry",
-    stylers: [{ color: "#eef3f8" }],
+    stylers: [{ color: color.mapBuilding }],
   },
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
   {
-    elementType: "labels.icon",
-    stylers: [{ visibility: "off" }],
+    featureType: "poi.park",
+    elementType: "geometry",
+    stylers: [{ visibility: "on" }, { color: color.mapPark }],
   },
-  {
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#4a5b70" }],
-  },
-  {
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#f3f7fb" }],
-  },
-  {
-    featureType: "administrative.land_parcel",
-    stylers: [{ visibility: "off" }],
-  },
-  {
-    featureType: "poi",
-    stylers: [{ visibility: "off" }],
-  },
+  { featureType: "road", elementType: "geometry.fill", stylers: [{ color: color.mapRoad }] },
   {
     featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#dde5ee" }],
+    elementType: "geometry.stroke",
+    stylers: [{ color: color.mapRoadCasing }],
   },
-  {
-    featureType: "road.arterial",
-    elementType: "geometry",
-    stylers: [{ color: "#cfd9e4" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry",
-    stylers: [{ color: "#bdcad9" }],
-  },
-  {
-    featureType: "transit",
-    stylers: [{ visibility: "off" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#d8ecfa" }],
-  },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: color.mapWater }] },
 ];

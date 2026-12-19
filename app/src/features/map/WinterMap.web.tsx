@@ -6,9 +6,12 @@ import type { Map as MLMap, Marker as MLMarker, MarkerOptions } from "maplibre-g
 import { IconButton } from "@/components/ui/Button";
 import { NoticeBanner } from "@/components/ui/NoticeBanner";
 import { Text } from "@/components/ui/Text";
+import { environment } from "@/config/environment";
 import { color, radius, space } from "@/theme/tokens";
+import { useMotion } from "@/theme/useMotion";
 import { boundsOf, circlePolygon, clusterMarkers } from "./geo";
 import { MAP_STYLE } from "./mapConfig";
+import { loadWinterStyle } from "./mapStyle";
 import {
   bindActivateEvents,
   bindPinDragEnd,
@@ -84,11 +87,16 @@ export function WinterMap({
   });
 
   const [ready, setReady] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [hasError, setHasError] = useState(!environment.enableMap);
   const [retryToken, setRetryToken] = useState(0);
   const [viewportTick, setViewportTick] = useState(0);
+  const motionCfg = useMotion();
 
   useEffect(() => {
+    if (!environment.enableMap) {
+      onStatusRef.current?.("error");
+      return;
+    }
     let cancelled = false;
     let resizeObserver: ResizeObserver | undefined;
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
@@ -112,18 +120,24 @@ export function WinterMap({
 
     void (async () => {
       try {
-        const mod = await import("maplibre-gl");
+        const [mod, resolvedStyle] = await Promise.all([
+          import("maplibre-gl"),
+          loadWinterStyle().catch(() => MAP_STYLE),
+        ]);
         const maplibregl = (
           "default" in mod && mod.default
             ? (mod as unknown as { default: typeof mod }).default
             : mod
         ) as typeof mod;
+        if (typeof maplibregl.setWorkerUrl === "function") {
+          maplibregl.setWorkerUrl("/maplibre-gl-worker.js");
+        }
         mlModuleRef.current = maplibregl;
         if (cancelled || !containerRef.current) return;
 
         const map = new maplibregl.Map({
           container: containerRef.current,
-          style: MAP_STYLE,
+          style: resolvedStyle,
           center: [initialCenterRef.current.lng, initialCenterRef.current.lat],
           zoom: initialZoomRef.current,
           minZoom: 4,
@@ -366,7 +380,11 @@ export function WinterMap({
             <IconButton
               icon="map-point"
               onPress={() => {
-                mapRef.current?.easeTo({ center: [center.lng, center.lat], zoom, duration: 0 });
+                mapRef.current?.easeTo({
+                  center: [center.lng, center.lat],
+                  zoom,
+                  duration: motionCfg.ringMs,
+                });
                 onRecenter();
               }}
               accessibilityLabel={t("label.recenterMap")}
@@ -384,7 +402,7 @@ export function WinterMap({
 
       {attribution ? (
         <View style={styles.attributionBar}>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          <Text variant="captionItalic" tone="muted" numberOfLines={1}>
             {attribution}
           </Text>
         </View>
@@ -397,9 +415,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     minHeight: 240,
-    backgroundColor: color.ice,
-    borderWidth: 1,
-    borderColor: color.border,
+    backgroundColor: color.surfaceAlt2,
     borderRadius: radius.lg,
     overflow: "hidden",
   },
@@ -418,8 +434,6 @@ const styles = StyleSheet.create({
   errorWrap: {
     padding: space.sm,
     backgroundColor: color.surface,
-    borderBottomWidth: 1,
-    borderColor: color.border,
   },
   controlsColumn: {
     position: "absolute",
@@ -430,8 +444,6 @@ const styles = StyleSheet.create({
   },
   attributionBar: {
     backgroundColor: color.surfaceAlt,
-    borderTopWidth: 1,
-    borderColor: color.borderSubtle,
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
   },

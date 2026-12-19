@@ -85,14 +85,15 @@ describe("English and Hindi i18n (LANG-1 to LANG-10)", () => {
     expect(checkLocaleBudget("hi", hi)).toEqual([]);
   });
 
-  it("applies Noto Sans Devanagari, zero letterSpacing, and >=1.5x lineHeight in Hindi", () => {
+  it("applies Noto Devanagari, zero letterSpacing, and >=1.55x lineHeight in Hindi", () => {
     const bodyHi = getTypographyStyle("bodyMd", true, "hi");
-    expect(bodyHi.fontFamily).toBe("NotoSansDevanagari_400Regular");
+    expect(bodyHi.fontFamily).toBe("NotoSerifDevanagari_400Regular");
     expect(bodyHi.letterSpacing).toBe(0);
-    expect(bodyHi.lineHeight).toBeGreaterThanOrEqual((bodyHi.fontSize ?? 16) * 1.5);
+    expect(bodyHi.lineHeight).toBeGreaterThanOrEqual((bodyHi.fontSize ?? 16) * 1.55);
 
-    const monoHi = getTypographyStyle("monoData", true, "hi");
-    expect(monoHi.fontFamily).toBe("JetBrainsMono_500Medium");
+    const dataHi = getTypographyStyle("dataSm", true, "hi");
+    expect(dataHi.fontFamily).toBe("NotoSansDevanagari_500Medium");
+    expect(dataHi.letterSpacing).toBe(0);
   });
 
   it("formats Hindi distances, ETAs, and Latin digits via hi-IN-u-nu-latn", () => {

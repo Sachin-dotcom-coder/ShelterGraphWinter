@@ -98,6 +98,9 @@ export const hi: Record<LocaleKey, string> = {
   "btn.measure": "जाँच चलाएं",
   "btn.resetAll": "रीसेट करें",
   "btn.openGallery": "गैलरी खोलें",
+  "btn.tryAgain": "पुनः प्रयास करें",
+  "btn.copyDetails": "विवरण देखें",
+  "label.recentErrors": "हाल की त्रुटियाँ",
   "btn.openBenchmark": "नक्शा जाँच",
   "btn.showExplanations": "क्यों?",
   "btn.hideExplanations": "छिपाएं",
@@ -387,6 +390,7 @@ export const hi: Record<LocaleKey, string> = {
   "msg.pickupUnavailable": "लोकेशन अनुमति समाप्त या कार्य की समीक्षा आवश्यक है।",
   "msg.exactPickupUnavailable": "सटीक स्थान उपलब्ध नहीं · अनुमति समाप्त या पहुँच बदली।",
   "msg.liveSharingUnavailable": "अनुमानित रास्ता · लाइव मोड में साझा बंद है।",
+  "msg.somethingWrong": "कुछ गलत हो गया। कृपया पुनः प्रयास करें।",
 
   // Hints (<= 12 words)
   "hint.tapForDetails": "बिस्तर और विवरण के लिए आश्रय टैप करें।",

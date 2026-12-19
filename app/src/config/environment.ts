@@ -25,13 +25,34 @@ function parseRegion(raw?: string): MapRegion {
   };
 }
 
+const rawStyleUrl = process.env.EXPO_PUBLIC_MAP_STYLE_URL?.trim();
+
 export const environment = {
   apiUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? process.env.EXPO_PUBLIC_API_URL,
   useMocks: (process.env.EXPO_PUBLIC_USE_MOCKS ?? "true") !== "false",
-  mapProvider: (process.env.EXPO_PUBLIC_MAP_PROVIDER ?? "google") as "google" | "maplibre",
+  enableDevPanel:
+    (process.env.EXPO_PUBLIC_ENABLE_DEV_PANEL ??
+      (typeof __DEV__ !== "undefined" && __DEV__ ? "true" : "false")) === "true",
+  enableMap: process.env.EXPO_PUBLIC_ENABLE_MAP !== "false",
+  lowFx: process.env.EXPO_PUBLIC_LOW_FX === "true",
+  mapProvider: (process.env.EXPO_PUBLIC_MAP_PROVIDER ?? "maplibre") as "google" | "maplibre",
+  mapStyleUrl:
+    rawStyleUrl && !rawStyleUrl.includes("REPLACE_ME")
+      ? rawStyleUrl
+      : "https://tiles.openfreemap.org/styles/liberty",
   defaultRegion: parseRegion(process.env.EXPO_PUBLIC_DEFAULT_REGION),
   cognitoUrl: process.env.EXPO_PUBLIC_COGNITO_AUTH_URL,
   cognitoClientId: process.env.EXPO_PUBLIC_COGNITO_CLIENT_ID,
   callback: "sheltergraph://auth/callback",
   logout: "sheltergraph://auth/logout",
 };
+
+export function getConfigValidationIssues(): string[] {
+  const issues: string[] = [];
+  if (!environment.useMocks) {
+    if (!environment.apiUrl || environment.apiUrl.includes("REPLACE_ME")) {
+      issues.push("EXPO_PUBLIC_API_BASE_URL");
+    }
+  }
+  return issues;
+}

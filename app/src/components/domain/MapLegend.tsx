@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Badge } from "@/components/ui/Badges";
 import type { RoleLabel } from "@/components/ui/NavigationChrome";
 import { Text } from "@/components/ui/Text";
-import { color, radius, space } from "@/theme/tokens";
+import { color, getElevationStyle, radius, space } from "@/theme/tokens";
 
 export function MapLegend({
   collapsed = false,
@@ -17,27 +17,27 @@ export function MapLegend({
 }): ReactElement {
   const { t } = useTranslation();
   const inner = (
-    <View testID={testID} style={styles.legend}>
+    <View testID={testID} style={[styles.legend, getElevationStyle("cardSoft")]}>
       <View style={styles.row}>
         <View style={styles.solidSample} />
-        <Text variant="caption" tone="navy">
+        <Text variant="captionItalic" tone="primary">
           {t("label.route")}
         </Text>
       </View>
       <View style={styles.row}>
         <View style={styles.dashedSample} />
-        <Text variant="caption" tone="navy">
+        <Text variant="captionItalic" tone="muted">
           {t("label.estimate")}
         </Text>
       </View>
       <View style={styles.row}>
         <View style={styles.closedSample} />
-        <Text variant="caption" tone="navy">
+        <Text variant="captionItalic" tone="muted">
           {t("label.closed")}
         </Text>
       </View>
       {!collapsed ? (
-        <Text variant="caption" tone="muted">
+        <Text variant="captionItalic" tone="muted">
           {t("label.approximate")}
         </Text>
       ) : null}
@@ -62,9 +62,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: space.md,
-    backgroundColor: color.ice,
-    borderWidth: 1,
-    borderColor: color.borderSubtle,
+    backgroundColor: color.surfaceAlt,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
@@ -76,22 +74,24 @@ const styles = StyleSheet.create({
   },
   solidSample: {
     width: 18,
-    height: 2,
-    backgroundColor: color.navy,
+    height: 3,
+    borderRadius: radius.full,
+    backgroundColor: color.primaryStrong,
   },
   dashedSample: {
     width: 18,
     height: 2,
     borderTopWidth: 2,
-    borderColor: color.navy,
+    borderColor: color.onSurfaceVariant,
     borderStyle: "dashed",
   },
   closedSample: {
     width: 14,
     height: 10,
-    backgroundColor: color.surfaceMuted,
+    backgroundColor: color.tintNeutral,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.inkFaint,
+    borderStyle: "dashed",
     borderRadius: radius.sm,
   },
 });

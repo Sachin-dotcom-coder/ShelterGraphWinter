@@ -5,7 +5,14 @@ const i18nextPlugin = require("eslint-plugin-i18next");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/**", ".expo/**", "web-build/**", "src/api/types.ts", "assets/icons/solar/**"],
+    ignores: [
+      "dist/**",
+      ".expo/**",
+      "web-build/**",
+      "public/**",
+      "src/api/types.ts",
+      "assets/icons/solar/**",
+    ],
   },
   {
     files: ["src/**/*.{ts,tsx}"],
@@ -60,10 +67,10 @@ module.exports = defineConfig([
         {
           paths: [
             {
-              name: "react-native-maps",
+              name: "@maplibre/maplibre-react-native",
               allowTypeImports: true,
               message:
-                "react-native-maps is native-only. Import it only in *.native.tsx files (see tasks.md).",
+                "@maplibre/maplibre-react-native is native-only. Import it only in *.native.tsx files (see tasks.md).",
             },
             {
               name: "expo-screen-capture",
@@ -94,10 +101,10 @@ module.exports = defineConfig([
         {
           paths: [
             {
-              name: "react-native-maps",
+              name: "@maplibre/maplibre-react-native",
               allowTypeImports: true,
               message:
-                "react-native-maps is native-only. Import it only in *.native.tsx files (see tasks.md).",
+                "@maplibre/maplibre-react-native is native-only. Import it only in *.native.tsx files (see tasks.md).",
             },
             {
               name: "expo-screen-capture",
@@ -145,10 +152,10 @@ module.exports = defineConfig([
         {
           paths: [
             {
-              name: "react-native-maps",
+              name: "@maplibre/maplibre-react-native",
               allowTypeImports: true,
               message:
-                "react-native-maps is native-only. Import it only in *.native.tsx files (see tasks.md).",
+                "@maplibre/maplibre-react-native is native-only. Import it only in *.native.tsx files (see tasks.md).",
             },
             {
               name: "expo-screen-capture",
@@ -255,6 +262,9 @@ module.exports = defineConfig([
               "accessibilityRole",
               "accessibilityLiveRegion",
               "animationType",
+              "importantForAccessibility",
+              "resizeMode",
+              "tint",
               "status",
               "urgency",
               "role",
@@ -310,7 +320,11 @@ module.exports = defineConfig([
               "describeAppError",
               "mapErrorToAppError",
               "Linking.openURL",
+              "maplibregl.setWorkerUrl",
               "getTypographyStyle",
+              "getElevationStyle",
+              "guardPressHandler",
+              "pickWashVariant",
               "BackHandler.addEventListener",
               "Linking.addEventListener",
               "includes",
@@ -330,8 +344,8 @@ module.exports = defineConfig([
               "^https?://",
               "^[A-Z0-9_-]+$",
               "^--.*",
-              "^(en|hi|on|off|dark|navy|muted|loading|ready|error|synthetic|route|estimate|cpsat|greedy|available|locating|manual|denied|unknown|invalid|unauthenticated|forbidden|conflict|rateLimited|unavailable|network|signed-in|signed-out|unconfigured|default|string|bodyMd|displayXl|normal|none|index|map|plan|shelters|request|my-status|me|url|WINTERLINK|WinterLink|EN|हिं|हिन्दी|English|Switch to Hindi|winterlink\\.refresh|/oauth2/authorize|/oauth2/token|/logout\\?|openid|winterlink/api)$",
-              "^(home-2|hand-heart|checklist-minimalistic|routing-2|shield-check|user|users-group-rounded|eye|bus|map-point|test-tube)$",
+              "^(en|hi|on|off|dark|light|transparent|regular|duotone|navy|muted|loading|ready|error|synthetic|route|estimate|cpsat|greedy|available|locating|manual|denied|unknown|invalid|unauthenticated|forbidden|conflict|rateLimited|unavailable|network|signed-in|signed-out|unconfigured|default|string|bodyMd|displayXl|normal|none|index|map|plan|shelters|request|my-status|me|url|WINTERLINK|WinterLink|EN|हिं|हिन्दी|English|Switch to Hindi|winterlink\\.refresh|/oauth2/authorize|/oauth2/token|/logout\\?|openid|winterlink/api)$",
+              "^(home-2|hand-heart|checklist-minimalistic|routing-2|shield-check|user|users-group-rounded|eye|bus|map-point|test-tube|ring|pin|card|cardSoft|sheet|nav|iconButton|terracotta|sage|lavender|storm|clay|paper-blend|sunrise|dusk)$",
             ],
           },
         },

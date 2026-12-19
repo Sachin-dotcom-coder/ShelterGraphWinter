@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { color, radius, space, type ColorToken } from "@/theme/tokens";
-import { Icon } from "./Icon";
+import { color, radius, type ColorToken } from "@/theme/tokens";
+import { Icon, type IconVariant, type WinterIconName } from "./Icon";
 import { Text, type TextTone } from "./Text";
 import {
   STATUS_META,
@@ -12,12 +12,11 @@ import {
   type PillSemanticTone,
   type UrgencyLevel,
 } from "./statusMeta";
-import type { SolarIconName } from "../../../assets/icons/solar";
 
 export interface BadgeProps {
   label: string;
-  icon?: SolarIconName;
-  iconVariant?: "linear" | "bold";
+  icon?: WinterIconName;
+  iconVariant?: IconVariant;
   pillTone?: PillSemanticTone;
   inverted?: boolean;
   muted?: boolean;
@@ -28,29 +27,37 @@ export interface BadgeProps {
 }
 
 const PILL_BG: Record<PillSemanticTone, string> = {
-  amber: color.amberSoft,
-  ice: color.iceStrong,
-  success: color.successSoft,
-  muted: color.surfaceMuted,
-  danger: color.dangerSoft,
-  navy: color.navy,
-  default: color.ice,
+  atmospheric: color.tintAtmospheric,
+  heavy: color.tintHeavy,
+  positive: color.tintPositive,
+  warm: color.tintWarm,
+  amber: color.tintWarm,
+  ice: color.tintAtmospheric,
+  success: color.tintPositive,
+  muted: color.tintNeutral,
+  danger: color.tintAlert,
+  navy: color.primaryStrong,
+  default: color.tintNeutral,
 };
 
 const PILL_FG: Record<PillSemanticTone, { text: TextTone; icon: ColorToken }> = {
-  amber: { text: "default", icon: "onSurface" },
-  ice: { text: "navy", icon: "navy" },
-  success: { text: "default", icon: "success" },
+  atmospheric: { text: "atmospheric", icon: "atmosphericInk" },
+  heavy: { text: "heavy", icon: "heavyInk" },
+  positive: { text: "success", icon: "positiveInk" },
+  warm: { text: "warm", icon: "warmInk" },
+  amber: { text: "warm", icon: "warmInk" },
+  ice: { text: "atmospheric", icon: "atmosphericInk" },
+  success: { text: "success", icon: "positiveInk" },
   muted: { text: "muted", icon: "onSurfaceVariant" },
-  danger: { text: "default", icon: "danger" },
-  navy: { text: "inverse", icon: "onNavy" },
-  default: { text: "default", icon: "onSurface" },
+  danger: { text: "muted", icon: "alert" },
+  navy: { text: "inverse", icon: "onPrimary" },
+  default: { text: "muted", icon: "onSurfaceVariant" },
 };
 
 export function Badge({
   label,
   icon,
-  iconVariant = "linear",
+  iconVariant = "duotone",
   pillTone = "default",
   inverted = false,
   muted = false,
@@ -77,8 +84,8 @@ export function Badge({
         style,
       ]}
     >
-      {icon ? <Icon name={icon} variant={iconVariant} size={16} colorToken={fg.icon} /> : null}
-      <Text variant="label" tone={fg.text} numberOfLines={1}>
+      {icon ? <Icon name={icon} variant={iconVariant} size={14} colorToken={fg.icon} /> : null}
+      <Text variant="labelChip" tone={fg.text} numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -112,7 +119,7 @@ export function UrgencyBadge({
 export function StatusBadge({
   status,
   activeOverride,
-  dashed = false,
+  dashed,
   testID,
 }: {
   status: string;
@@ -130,11 +137,11 @@ export function StatusBadge({
       testID={testID}
       label={translatedLabel}
       icon={meta.icon}
-      iconVariant={inverted ? "bold" : "linear"}
+      iconVariant="duotone"
       pillTone={inverted ? "navy" : meta.pillTone}
       inverted={inverted}
       muted={!inverted && Boolean(meta.muted)}
-      dashed={dashed}
+      dashed={dashed ?? Boolean(meta.hatched)}
       accessibilityLabel={translatedLabel}
     />
   );
@@ -145,15 +152,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: space.xs,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: color.borderSubtle,
-    minHeight: 28,
+    minHeight: 26,
   },
   dashed: {
+    borderWidth: 1,
     borderStyle: "dashed",
     borderColor: color.border,
   },

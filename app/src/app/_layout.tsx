@@ -10,12 +10,16 @@ import { SafeAreaProvider, type Metrics } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { MembershipProvider } from "../auth/MembershipProvider";
 import { useEffectiveSession } from "../auth/RoleGate";
+import { environment } from "../config/environment";
+import { installGlobalErrorHandler } from "../lib/logger";
 import { createAppQueryClient } from "../state/queryClient";
 import { useLanguageStore } from "../state/languageStore";
 import { useCurrentRequestStore, useDevScenarioStore } from "../state/stores";
 import { useAppFonts } from "../theme/useAppFonts";
 
-export { ErrorBoundary } from "expo-router";
+export { RouteErrorBoundary as ErrorBoundary } from "../components/RouteErrorBoundary";
+
+installGlobalErrorHandler();
 
 const WEB_INITIAL_METRICS: Metrics = {
   frame: {
@@ -46,7 +50,7 @@ function Routes() {
       <Stack.Protected guard={Boolean(membership) && role === "RESPONDER"}>
         <Stack.Screen name="responder" />
       </Stack.Protected>
-      <Stack.Protected guard={__DEV__ || useMocks}>
+      <Stack.Protected guard={environment.enableDevPanel || useMocks}>
         <Stack.Screen name="dev" />
       </Stack.Protected>
     </Stack>
