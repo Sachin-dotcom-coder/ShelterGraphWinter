@@ -27,7 +27,8 @@ export default function WelcomeScreen(): ReactElement {
   const scenario = useDevScenarioStore();
   const [demoSheetOpen, setDemoSheetOpen] = useState(false);
 
-  const showDemo = environment.enableDevPanel || scenario.useMocks;
+  // A live build (EXPO_PUBLIC_USE_MOCKS=false) must never offer or fall back to demo data.
+  const showDemo = environment.useMocks && (environment.enableDevPanel || scenario.useMocks);
 
   const handleGuest = () => {
     setGuestMode(true);
@@ -39,6 +40,7 @@ export default function WelcomeScreen(): ReactElement {
   };
 
   const handleOpenDemoRole = () => {
+    if (!environment.useMocks) return;
     scenario.setUseMocks(true);
     setGuestMode(false);
     setDemoSheetOpen(false);

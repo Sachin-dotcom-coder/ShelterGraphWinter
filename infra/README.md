@@ -20,7 +20,8 @@ separate dependency paths.
 By default the HTTP API exposes public `GET /health` and `GET /shelters`,
 plus protected membership, request, and assignment APIs. Set
 `PublicWorkspaceId` to the synthetic workspace to list. The default is
-`demo-public`. Proposal generation is available when `EnableOptimizer=true`.
+`demo-video`, the workspace the staff demo accounts use, so the public shelter list matches
+what coordinators manage. Proposal generation is available when `EnableOptimizer=true`.
 
 ## Identity
 

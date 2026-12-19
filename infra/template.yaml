@@ -21,9 +21,9 @@ Parameters:
     Description: Redirect URI registered for Cognito sign-out.
   PublicWorkspaceId:
     Type: String
-    Default: demo-public
+    Default: demo-video
     AllowedPattern: "demo-[a-z0-9-]{1,48}"
-    Description: Synthetic workspace whose shelter availability is public.
+    Description: Synthetic workspace whose shelter availability is public. Use the same workspace as the staff demo accounts so community and coordinator views agree.
   EnableOptimizer:
     Type: String
     Default: "false"
