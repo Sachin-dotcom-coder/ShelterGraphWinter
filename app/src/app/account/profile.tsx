@@ -48,9 +48,7 @@ export default function ProfileScreen(): ReactElement {
             <WatercolorWash size={72}>
               <Icon name="user" size={32} colorToken="surface" />
             </WatercolorWash>
-            <Text variant="displayMd">
-              {profile.displayName || t("role.community")}
-            </Text>
+            <Text variant="displayMd">{profile.displayName || t("role.community")}</Text>
             <View style={styles.badges}>
               <Badge label={activeRole} pillTone="atmospheric" />
             </View>

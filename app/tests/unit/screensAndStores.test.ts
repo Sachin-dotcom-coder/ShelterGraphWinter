@@ -87,18 +87,13 @@ describe("decideInitialRoute", () => {
 
 describe("profileEditSchema", () => {
   it("accepts valid displayName and optional phone", () => {
-    expect(
-      profileEditSchema.safeParse({ displayName: "Asha", phone: "9999999999" })
-        .success,
-    ).toBe(true);
-    expect(profileEditSchema.safeParse({ displayName: "Asha" }).success).toBe(
+    expect(profileEditSchema.safeParse({ displayName: "Asha", phone: "9999999999" }).success).toBe(
       true,
     );
+    expect(profileEditSchema.safeParse({ displayName: "Asha" }).success).toBe(true);
   });
 
   it("rejects blank displayName", () => {
-    expect(profileEditSchema.safeParse({ displayName: "   " }).success).toBe(
-      false,
-    );
+    expect(profileEditSchema.safeParse({ displayName: "   " }).success).toBe(false);
   });
 });

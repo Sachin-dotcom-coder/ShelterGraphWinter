@@ -37,7 +37,11 @@ export default function OnboardingLanguageScreen(): ReactElement {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: active }}
                 onPress={() => pick(code)}
-                style={[styles.tile, getElevationStyle("card"), active ? styles.tileActive : undefined]}
+                style={[
+                  styles.tile,
+                  getElevationStyle("card"),
+                  active ? styles.tileActive : undefined,
+                ]}
               >
                 <Text variant="headlineMd" tone={active ? "inverse" : "default"}>
                   {code === "en" ? "English" : "हिन्दी"}

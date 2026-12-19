@@ -17,7 +17,8 @@ export default function MyRequestsScreen(): ReactElement {
   const currentId = useCurrentRequestStore((s) => s.requestId);
   const setRequestId = useCurrentRequestStore((s) => s.setRequestId);
 
-  const ids = currentId && !historyIds.includes(currentId) ? [currentId, ...historyIds] : historyIds;
+  const ids =
+    currentId && !historyIds.includes(currentId) ? [currentId, ...historyIds] : historyIds;
 
   return (
     <PaperBackground>

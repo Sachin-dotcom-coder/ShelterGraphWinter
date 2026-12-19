@@ -75,15 +75,8 @@ export default function WelcomeScreen(): ReactElement {
         <NoticeBanner variant="disclaimer" message={t("msg.disclaimerSlim")} />
 
         <View style={styles.actions}>
-          <ButtonPrimary
-            label={t("btn.signIn")}
-            onPress={() => router.push("/(auth)/login")}
-          />
-          <ButtonSecondary
-            label={t("btn.exploreGuest")}
-            icon="eye"
-            onPress={handleGuest}
-          />
+          <ButtonPrimary label={t("btn.signIn")} onPress={() => router.push("/(auth)/login")} />
+          <ButtonSecondary label={t("btn.exploreGuest")} icon="eye" onPress={handleGuest} />
           {showDemo ? (
             <ButtonSecondary
               label={t("btn.tryDemo")}
