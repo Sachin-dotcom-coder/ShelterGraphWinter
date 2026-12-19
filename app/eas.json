@@ -58,6 +58,12 @@
         "EXPO_PUBLIC_USE_MOCKS": "false",
         "EXPO_PUBLIC_ENABLE_DEV_PANEL": "false"
       }
+    },
+    "preview-live-sachin": {
+      "extends": "preview-live",
+      "env": {
+        "EAS_PROJECT_ID": "7ba755f1-9f39-43e3-b107-2b73356c9613"
+      }
     }
   },
   "submit": {

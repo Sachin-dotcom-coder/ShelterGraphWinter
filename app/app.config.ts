@@ -72,7 +72,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       process.env.EXPO_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/liberty",
     defaultRegion: process.env.EXPO_PUBLIC_DEFAULT_REGION ?? "28.6448,77.2167,0.08,0.08",
     eas: {
-      projectId: "4d7e0311-9197-4829-9873-ba83dc0735d1",
+      projectId: process.env.EAS_PROJECT_ID ?? "4d7e0311-9197-4829-9873-ba83dc0735d1",
     },
   },
 });

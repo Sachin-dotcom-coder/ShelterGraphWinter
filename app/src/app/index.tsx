@@ -55,6 +55,8 @@ export default function WelcomeScreen() {
   }
 
   const openRoleWorkspace = (role: Role) => {
+    // A live build (EXPO_PUBLIC_USE_MOCKS=false) must never fall back to demo data.
+    if (!environment.useMocks) return;
     scenario.setUseMocks(true);
     scenario.setActiveRole(role);
     const target = roleHome(role);
