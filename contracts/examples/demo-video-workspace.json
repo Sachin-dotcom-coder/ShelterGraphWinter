@@ -1,0 +1,107 @@
+{
+  "shelters": [
+    {
+      "id": "video-shelter-a",
+      "name": "Synthetic Night Shelter A (general)",
+      "coordinates": {
+        "lat": 28.656,
+        "lng": 77.225
+      },
+      "capacity": 12,
+      "occupied": 4,
+      "reserved": 0,
+      "available": 8,
+      "status": "OPEN",
+      "suitability": [
+        "general",
+        "family"
+      ],
+      "updatedAt": "2026-12-19T06:00:00Z",
+      "version": 1
+    },
+    {
+      "id": "video-shelter-b",
+      "name": "Synthetic Night Shelter B (women)",
+      "coordinates": {
+        "lat": 28.639,
+        "lng": 77.209
+      },
+      "capacity": 8,
+      "occupied": 3,
+      "reserved": 0,
+      "available": 5,
+      "status": "OPEN",
+      "suitability": [
+        "women",
+        "family"
+      ],
+      "updatedAt": "2026-12-19T06:00:00Z",
+      "version": 1
+    },
+    {
+      "id": "video-shelter-c",
+      "name": "Synthetic Care Centre C (medical)",
+      "coordinates": {
+        "lat": 28.63,
+        "lng": 77.23
+      },
+      "capacity": 6,
+      "occupied": 2,
+      "reserved": 0,
+      "available": 4,
+      "status": "OPEN",
+      "suitability": [
+        "medical",
+        "elderly",
+        "general"
+      ],
+      "updatedAt": "2026-12-19T06:00:00Z",
+      "version": 1
+    },
+    {
+      "id": "video-shelter-d",
+      "name": "Synthetic Community Hall D (large)",
+      "coordinates": {
+        "lat": 28.67,
+        "lng": 77.2
+      },
+      "capacity": 20,
+      "occupied": 12,
+      "reserved": 0,
+      "available": 8,
+      "status": "OPEN",
+      "suitability": [
+        "general",
+        "family",
+        "elderly"
+      ],
+      "updatedAt": "2026-12-19T06:00:00Z",
+      "version": 1
+    }
+  ],
+  "teams": [
+    {
+      "id": "video-team-a",
+      "seats": 4,
+      "availability": "AVAILABLE",
+      "location": {
+        "lat": 28.64,
+        "lng": 77.215
+      },
+      "memberIds": [],
+      "version": 1
+    },
+    {
+      "id": "video-team-b",
+      "seats": 6,
+      "availability": "AVAILABLE",
+      "location": {
+        "lat": 28.655,
+        "lng": 77.23
+      },
+      "memberIds": [],
+      "version": 1
+    }
+  ],
+  "users": []
+}
